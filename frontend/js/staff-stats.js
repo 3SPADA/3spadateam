@@ -161,6 +161,7 @@ async function loadAllStats() {
         <td>${r.goals}</td>
         <td>${r.assists}</td>
         <td>${r.passes}</td>
+        <td>${r.defense || 0}</td>
         <td>${Number(r.rating).toFixed(1)}</td>
         <td>
           <button type="button" class="row-action edit" data-id="${r.id}">Edit</button>
@@ -179,6 +180,6 @@ async function loadAllStats() {
       btn.addEventListener('click', () => handleDelete(btn.dataset.id));
     });
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="9" style="color:var(--loss)">Gagal memuat data.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="color:var(--loss)">Gagal memuat data.</td></tr>';
   }
 }
