@@ -273,7 +273,7 @@ export default {
           validate: b => String(b.title || "").trim().length > 0 && String(b.title || "").length <= 180 && String(b.description || "").length <= 2000 && String(b.year || "").length <= 12
         }
       };
-      const collectionMatch = url.pathname.match(/^\\/api\\/(events|matches|sponsors|achievements)(?:\\/(\\d+))?$/);
+      const collectionMatch = url.pathname.match(/^\/api\/(events|matches|sponsors|achievements)(?:\/(\d+))?$/);
       if (collectionMatch) {
         const auth = await requireAdmin();
         if (auth.error) return auth.error;
@@ -328,7 +328,7 @@ export default {
         const result = await db.prepare("INSERT INTO attendance (user_id, session_date, status, note) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, session_date) DO UPDATE SET status = excluded.status, note = excluded.note").bind(userId, b.session_date, b.status, String(b.note || "").trim() || null).run();
         return json({ id: result.meta.last_row_id || null, message: "Absensi tersimpan" }, 200, origin);
       }
-      const attendanceIdMatch = url.pathname.match(/^\\/api\\/admin\\/attendance\\/(\\d+)$/);
+      const attendanceIdMatch = url.pathname.match(/^\/api\/admin\/attendance\/(\d+)$/);
       if (attendanceIdMatch && ["PUT","DELETE"].includes(request.method)) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const id = Number(attendanceIdMatch[1]);
