@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
+  token_version INTEGER NOT NULL DEFAULT 0,
   full_name TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'player' CHECK(role IN ('player','staff','admin','community')),
   game_role TEXT,
