@@ -1,3 +1,49 @@
+import bcrypt from "bcryptjs";
+
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+const fromB64url = (value) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4)), c => c.charCodeAt(0));
+async function signToken(payload, secret) {
+  const header = b64url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const body = b64url(encoder.encode(JSON.stringify(payload)));
+  const data = header + "." + body;
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(data));
+  return data + "." + b64url(signature);
+}
+async function verifyToken(token, secret) {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Token tidak valid");
+  const header = JSON.parse(decoder.decode(fromB64url(parts[0])));
+  if (header.alg !== "HS256") throw new Error("Algoritma token tidak valid");
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const valid = await crypto.subtle.verify("HMAC", key, fromB64url(parts[2]), encoder.encode(parts[0] + "." + parts[1]));
+  if (!valid) throw new Error("Tanda tangan token tidak valid");
+  const payload = JSON.parse(decoder.decode(fromB64url(parts[1])));
+  if (!payload.exp || payload.exp <= Math.floor(Date.now() / 1000)) throw new Error("Token kedaluwarsa");
+  return payload;
+}
+async function getAuthUser(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  if (!header.startsWith("Bearer ") || !env.JWT_SECRET) return null;
+  try {
+    const payload = await verifyToken(header.slice(7), env.JWT_SECRET);
+    const user = await env.DB.prepare("SELECT id, username, role, token_version FROM users WHERE id = ?").bind(payload.id).first();
+    if (!user || Number(user.token_version || 0) !== Number(payload.ver || 0)) return null;
+    return user;
+  } catch { return null; }
+}
+const VALID_GAME_ROLES = ["GK", "CB", "WF", "ST"];
+const VALID_RANKS = ["PRO", "WORLD CLASS"];
+async function applyAuthRateLimit(request, env) {
+  if (!env.AUTH_LIMIT || typeof env.AUTH_LIMIT.limit !== "function") return true;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const result = await env.AUTH_LIMIT.limit({ key: ip });
+  return result.success;
+}
+
 const json = (data, status = 200, origin = "*") =>
   new Response(JSON.stringify(data), {
     status,
@@ -93,6 +139,93 @@ export default {
       if (url.pathname === "/" || url.pathname === "/api/health") {
         await db.prepare("SELECT 1").first();
         return json({ status: "ok", service: "3spada-api", database: "connected" }, 200, origin);
+      }
+
+
+      // Authentication & self-service profile endpoints (Cloudflare Workers + D1)
+      if (request.method === "POST" && ["/api/register", "/api/login"].includes(url.pathname)) {
+        if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) return json({ error: "JWT_SECRET belum dikonfigurasi dengan aman" }, 503, origin);
+        if (!(await applyAuthRateLimit(request, env))) return json({ error: "Terlalu banyak percobaan. Coba lagi nanti." }, 429, origin);
+        let body;
+        try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const username = String(body.username || "").trim();
+        const password = String(body.password || "");
+        if (!username || !password) return json({ error: "Username dan password wajib diisi" }, 400, origin);
+
+        if (url.pathname === "/api/register") {
+          const fullName = String(body.full_name || "").trim();
+          const gameRole = body.game_role || null;
+          const rank = body.rank || null;
+          const ign = String(body.ign || "").trim() || null;
+          const age = body.age === "" || body.age === undefined || body.age === null ? null : Number(body.age);
+          if (!fullName) return json({ error: "Nama lengkap wajib diisi" }, 400, origin);
+          if (username.length < 3 || username.length > 32 || !/^[a-zA-Z0-9_.-]+$/.test(username)) return json({ error: "Username 3-32 karakter; gunakan huruf, angka, titik, garis bawah, atau tanda hubung" }, 400, origin);
+          if (password.length < 8) return json({ error: "Password minimal 8 karakter" }, 400, origin);
+          if (gameRole && !VALID_GAME_ROLES.includes(gameRole)) return json({ error: "Role tidak valid" }, 400, origin);
+          if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
+          if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
+          const existing = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+          if (existing) return json({ error: "Username sudah dipakai" }, 409, origin);
+          const passwordHash = await bcrypt.hash(password, 10);
+          try {
+            const result = await db.prepare("INSERT INTO users (username, password_hash, full_name, role, game_role, ign, age, rank_tier) VALUES (?, ?, ?, 'community', ?, ?, ?, ?)")
+              .bind(username, passwordHash, fullName, gameRole, ign, age, rank).run();
+            return json({ id: result.meta.last_row_id, message: "Registrasi berhasil" }, 201, origin);
+          } catch (error) {
+            if (String(error).includes("UNIQUE")) return json({ error: "Username sudah dipakai" }, 409, origin);
+            throw error;
+          }
+        }
+
+        const user = await db.prepare("SELECT id, username, role, password_hash, token_version FROM users WHERE username = ?").bind(username).first();
+        if (!user || !(await bcrypt.compare(password, user.password_hash))) return json({ error: "Username atau password salah" }, 401, origin);
+        const token = await signToken({ id: user.id, username: user.username, role: user.role, ver: Number(user.token_version || 0), iat: Math.floor(Date.now()/1000), exp: Math.floor(Date.now()/1000) + 604800 }, env.JWT_SECRET);
+        return json({ token }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me" && request.method === "GET") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        const profile = await db.prepare("SELECT id, username, full_name, role, game_role, ign, photo_url, age, rank_tier AS rank, joined_at FROM users WHERE id = ?").bind(user.id).first();
+        if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
+        return json(profile, 200, origin);
+      }
+
+      if (url.pathname === "/api/me" && request.method === "PUT") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        let body;
+        try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const fullName = String(body.full_name || "").trim();
+        const ign = String(body.ign || "").trim() || null;
+        const gameRole = body.game_role || null;
+        const rank = body.rank || null;
+        const age = body.age === "" || body.age === undefined || body.age === null ? null : Number(body.age);
+        const photo = body.photo_url || null;
+        if (!fullName || fullName.length > 100) return json({ error: "Nama lengkap wajib diisi (maksimal 100 karakter)" }, 400, origin);
+        if (ign && ign.length > 40) return json({ error: "IGN maksimal 40 karakter" }, 400, origin);
+        if (gameRole && !VALID_GAME_ROLES.includes(gameRole)) return json({ error: "Role tidak valid" }, 400, origin);
+        if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
+        if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
+        if (photo !== null && (typeof photo !== "string" || photo.length > 1400000 || !/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))) return json({ error: "Foto harus PNG/JPG/WEBP dan maksimal sekitar 1 MB" }, 400, origin);
+        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, photo_url = ?, age = ?, rank_tier = ? WHERE id = ?")
+          .bind(fullName, ign, gameRole, photo, age, rank, user.id).run();
+        return json({ message: "Profil diperbarui" }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/password" && request.method === "PUT") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        let body;
+        try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const current = String(body.current_password || "");
+        const next = String(body.new_password || "");
+        if (!current || next.length < 8) return json({ error: "Password lama wajib diisi dan password baru minimal 8 karakter" }, 400, origin);
+        const row = await db.prepare("SELECT password_hash FROM users WHERE id = ?").bind(user.id).first();
+        if (!row || !(await bcrypt.compare(current, row.password_hash))) return json({ error: "Password lama salah" }, 401, origin);
+        const hash = await bcrypt.hash(next, 10);
+        await db.prepare("UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?").bind(hash, user.id).run();
+        return json({ message: "Password berhasil diganti. Silakan login kembali." }, 200, origin);
       }
 
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {
