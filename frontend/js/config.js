@@ -1,2 +1,2 @@
-// Satu-satunya tempat yang perlu diubah setelah backend live di Railway.
-const API_BASE = 'https://3spadateam.up.railway.app/api';
+// API utama 3SPADA: Cloudflare Workers + D1.
+const API_BASE = 'https://api.3spada.my.id/api';
