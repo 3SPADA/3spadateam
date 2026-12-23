@@ -227,7 +227,7 @@ export default {
             .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), defense, rating).run();
           return json({ id: result.meta.last_row_id, rating, message: "Statistik tersimpan" }, 201, origin);
         }
-        const statId = target && /^\\d+$/.test(target) ? Number(target) : null;
+        const statId = target && /^\d+$/.test(target) ? Number(target) : null;
         if (statId && request.method === "PUT") {
           const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
           const b = parsed.body, userId = Number(b.user_id);
