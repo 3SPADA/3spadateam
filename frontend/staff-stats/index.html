@@ -108,7 +108,7 @@
               <input type="number" id="stat-passes" min="0" value="0">
             </div>
           </div>
-          <p style="font-size:13px; color:var(--muted); margin:-6px 0 18px;">Rating dihitung otomatis oleh sistem dari goal, assist, umpan, dan hasil pertandingan — tidak perlu diisi manual.</p>
+          <p style="font-size:13px; color:var(--muted); margin:-6px 0 18px;">Rating dihitung otomatis oleh Worker berdasarkan posisi, goal, assist, umpan sukses, aksi defense, dan hasil pertandingan — tidak perlu diisi manual.</p>
 
           <button type="submit" class="btn-primary" id="stats-submit-btn">Simpan Statistik</button>
           <button type="button" class="btn-primary" id="stats-cancel-btn" style="display:none; background:var(--ink-3); color:var(--paper); border:1px solid var(--line); margin-top:10px;">Batal Edit</button>
@@ -120,10 +120,10 @@
         <h3>Statistik Terakhir Diinput</h3>
         <table class="stat-table">
           <thead>
-            <tr><th>Tanggal</th><th>Player</th><th>Lawan</th><th>Hasil</th><th>Goal</th><th>Assist</th><th>Umpan</th><th>Rating</th><th>Aksi</th></tr>
+            <tr><th>Tanggal</th><th>Player</th><th>Lawan</th><th>Hasil</th><th>Goal</th><th>Assist</th><th>Umpan</th><th>Defense</th><th>Rating</th><th>Aksi</th></tr>
           </thead>
           <tbody id="stats-all-body">
-            <tr><td colspan="9" style="color:var(--muted)">Memuat...</td></tr>
+            <tr><td colspan="10" style="color:var(--muted)">Memuat...</td></tr>
           </tbody>
         </table>
       </div>
