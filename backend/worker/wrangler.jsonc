@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "3spada-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "vars": {
+    "CORS_ORIGIN": "https://3spadateam.pages.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "3spada-db",
+      "database_id": "ff1db959-c1c3-48f4-a02e-b73a54eec61b"
+    }
+  ]
+}
