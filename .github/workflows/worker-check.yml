@@ -1,0 +1,28 @@
+name: Worker validation
+
+on:
+  pull_request:
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/worker-check.yml"
+  push:
+    branches:
+      - main
+      - feature/profile-menu
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/worker-check.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run check

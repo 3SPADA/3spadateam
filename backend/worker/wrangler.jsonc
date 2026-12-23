@@ -5,13 +5,39 @@
   "compatibility_date": "2026-12-23",
   "workers_dev": true,
   "vars": {
-    "CORS_ORIGIN": "https://3spadateam.pages.dev"
+    "CORS_ORIGIN": "https://3spada.my.id,https://3spadateam.pages.dev"
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "3spada-db",
       "database_id": "ff1db959-c1c3-48f4-a02e-b73a54eec61b"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMIT",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "API_LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    },
+    {
+      "name": "PROMOTE_LIMIT",
+      "namespace_id": "1003",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
     }
   ]
 }

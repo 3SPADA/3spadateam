@@ -314,8 +314,10 @@ async function handlePasswordSubmit(e, authHeaders) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal mengganti password');
-    showMsg(msg, 'Password berhasil diganti.', 'success');
+    showMsg(msg, 'Password berhasil diganti. Silakan login kembali...', 'success');
     document.getElementById('password-form').reset();
+    clearToken();
+    setTimeout(() => { window.location.href = '../login/'; }, 1200);
   } catch (err) {
     showMsg(msg, err.message, 'error');
   }

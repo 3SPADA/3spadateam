@@ -68,7 +68,8 @@ async function handleFormSubmit(e) {
     result: document.getElementById('stat-result').value,
     goals: Number(document.getElementById('stat-goals').value) || 0,
     assists: Number(document.getElementById('stat-assists').value) || 0,
-    passes: Number(document.getElementById('stat-passes').value) || 0
+    passes: Number(document.getElementById('stat-passes').value) || 0,
+    defense: Number(document.getElementById('stat-defense').value) || 0
   };
 
   const isEdit = !!editId;
@@ -102,6 +103,7 @@ function enterEditMode(row) {
   document.getElementById('stat-goals').value = row.goals;
   document.getElementById('stat-assists').value = row.assists;
   document.getElementById('stat-passes').value = row.passes;
+  document.getElementById('stat-defense').value = row.defense || 0;
 
   document.getElementById('form-mode-title').textContent = 'Edit Statistik';
   document.getElementById('stats-submit-btn').textContent = 'Simpan Perubahan';
@@ -147,7 +149,7 @@ async function loadAllStats() {
     _statsCache = rows;
 
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted)">Belum ada data.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted)">Belum ada data.</td></tr>';
       return;
     }
     tbody.innerHTML = rows.map(r => `
@@ -159,6 +161,7 @@ async function loadAllStats() {
         <td>${r.goals}</td>
         <td>${r.assists}</td>
         <td>${r.passes}</td>
+        <td>${r.defense || 0}</td>
         <td>${Number(r.rating).toFixed(1)}</td>
         <td>
           <button type="button" class="row-action edit" data-id="${r.id}">Edit</button>
@@ -177,6 +180,6 @@ async function loadAllStats() {
       btn.addEventListener('click', () => handleDelete(btn.dataset.id));
     });
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="9" style="color:var(--loss)">Gagal memuat data.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="color:var(--loss)">Gagal memuat data.</td></tr>';
   }
 }
