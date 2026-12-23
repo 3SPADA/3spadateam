@@ -21,6 +21,55 @@ async function all(db, sql, ...values) {
   return result.results || [];
 }
 
+
+async function buildPerformanceReport(db, userId) {
+  const match = await db.prepare(`
+    SELECT COUNT(*) AS total_matches,
+      COALESCE(SUM(goals), 0) AS total_goals,
+      COALESCE(SUM(assists), 0) AS total_assists,
+      COALESCE(SUM(passes), 0) AS total_passes,
+      COALESCE(AVG(rating), 0) AS avg_rating,
+      COALESCE(SUM(CASE WHEN result = 'menang' THEN 1 ELSE 0 END), 0) AS wins,
+      COALESCE(SUM(CASE WHEN result = 'kalah' THEN 1 ELSE 0 END), 0) AS losses
+    FROM match_stats WHERE user_id = ?
+  `).bind(userId).first();
+
+  const attendance = await db.prepare(`
+    SELECT COALESCE(SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END), 0) AS hadir,
+      COALESCE(SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END), 0) AS izin,
+      COALESCE(SUM(CASE WHEN status = 'alpha' THEN 1 ELSE 0 END), 0) AS alpha,
+      COUNT(*) AS total_sesi
+    FROM attendance WHERE user_id = ?
+  `).bind(userId).first();
+
+  const attendanceRate = attendance.total_sesi > 0
+    ? Math.round((attendance.hadir / attendance.total_sesi) * 1000) / 10
+    : null;
+  let overallScore = null;
+  if (match.total_matches > 0 || attendanceRate !== null) {
+    const ratingPart = match.total_matches > 0 ? match.avg_rating : 0;
+    const attendancePart = attendanceRate !== null ? attendanceRate / 10 : 0;
+    const ratingWeight = match.total_matches > 0 ? 0.7 : 0;
+    const attendanceWeight = attendanceRate !== null ? (match.total_matches > 0 ? 0.3 : 1) : 0;
+    overallScore = Math.round((ratingPart * ratingWeight + attendancePart * attendanceWeight) * 10) / 10;
+  }
+  return {
+    total_matches: match.total_matches,
+    wins: match.wins,
+    losses: match.losses,
+    total_goals: match.total_goals,
+    total_assists: match.total_assists,
+    total_passes: match.total_passes,
+    avg_rating: Math.round(match.avg_rating * 10) / 10,
+    attendance_hadir: attendance.hadir,
+    attendance_izin: attendance.izin,
+    attendance_alpha: attendance.alpha,
+    attendance_total_sesi: attendance.total_sesi,
+    attendance_rate: attendanceRate,
+    overall_score: overallScore
+  };
+}
+
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
@@ -49,6 +98,26 @@ export default {
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {
         const rows = await all(db, "SELECT key, value FROM site_content ORDER BY key");
         return json(Object.fromEntries(rows.map(row => [row.key, row.value])), 200, origin);
+      }
+
+
+      if (request.method === "GET" && url.pathname === "/api/reports/top10") {
+        const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community')");
+        const report = await Promise.all(players.map(async player => ({
+          ...player,
+          ...(await buildPerformanceReport(db, player.id))
+        })));
+        report.sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
+        const top10 = report.slice(0, 10).map((r, i) => ({
+          rank: i + 1,
+          full_name: r.full_name,
+          ign: r.ign,
+          game_role: r.game_role,
+          overall_score: r.overall_score,
+          avg_rating: r.total_matches > 0 ? r.avg_rating : null,
+          total_matches: r.total_matches
+        }));
+        return json(top10, 200, origin);
       }
 
       const publicQueries = {
