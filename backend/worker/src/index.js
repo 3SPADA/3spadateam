@@ -142,6 +142,40 @@ export default {
       }
 
 
+
+      // Dashboard: pengumuman, absensi, statistik, dan laporan pribadi
+      if (url.pathname === "/api/announcements" && request.method === "GET") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Belum login" }, 401, origin);
+        const rows = await all(db, "SELECT a.id, a.title, a.message, a.pinned, a.created_at, u.full_name AS created_by_name FROM announcements a LEFT JOIN users u ON u.id = a.created_by ORDER BY a.pinned DESC, a.created_at DESC");
+        return json(rows, 200, origin);
+      }
+      if (url.pathname === "/api/attendance" && request.method === "POST") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Belum login" }, 401, origin);
+        let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const date = String(body.session_date || "");
+        const status = String(body.status || "");
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["hadir","izin"].includes(status)) return json({ error: "Tanggal atau status absensi tidak valid" }, 400, origin);
+        await db.prepare("INSERT INTO attendance (user_id, session_date, status) VALUES (?, ?, ?) ON CONFLICT(user_id, session_date) DO UPDATE SET status = excluded.status").bind(user.id, date, status).run();
+        return json({ message: "Absensi tersimpan" }, 200, origin);
+      }
+      if (url.pathname === "/api/attendance/me" && request.method === "GET") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Belum login" }, 401, origin);
+        return json(await all(db, "SELECT session_date, status, note FROM attendance WHERE user_id = ? ORDER BY session_date DESC LIMIT 30", user.id), 200, origin);
+      }
+      if (url.pathname === "/api/stats/me" && request.method === "GET") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Belum login" }, 401, origin);
+        return json(await all(db, "SELECT match_date, opponent, result, goals, assists, passes, rating FROM match_stats WHERE user_id = ? ORDER BY match_date DESC", user.id), 200, origin);
+      }
+      if (url.pathname === "/api/reports/me" && request.method === "GET") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Belum login" }, 401, origin);
+        return json(await buildPerformanceReport(db, user.id), 200, origin);
+      }
+
       // Authentication & self-service profile endpoints (Cloudflare Workers + D1)
       if (request.method === "POST" && ["/api/register", "/api/login"].includes(url.pathname)) {
         if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) return json({ error: "JWT_SECRET belum dikonfigurasi dengan aman" }, 503, origin);
