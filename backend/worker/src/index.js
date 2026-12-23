@@ -207,7 +207,7 @@ export default {
         return json(users, 200, origin);
       }
 
-      const roleMatch = url.pathname.match(/^\\/api\\/admin\\/users\\/(\\d+)\\/role$/);
+      const roleMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/role$/);
       if (roleMatch && request.method === "PUT") {
         const admin = await getAuthUser(request, env);
         if (!admin) return json({ error: "Belum login" }, 401, origin);
@@ -226,7 +226,7 @@ export default {
         return json({ message: "Role akun diperbarui" }, 200, origin);
       }
 
-      const deleteUserMatch = url.pathname.match(/^\\/api\\/admin\\/users\\/(\\d+)$/);
+      const deleteUserMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)$/);
       if (deleteUserMatch && request.method === "DELETE") {
         const admin = await getAuthUser(request, env);
         if (!admin) return json({ error: "Belum login" }, 401, origin);
