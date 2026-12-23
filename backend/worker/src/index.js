@@ -84,6 +84,24 @@ async function all(db, sql, ...values) {
 }
 
 
+function calculateMatchRating({ role, goals = 0, assists = 0, passes = 0, defense = 0, result }) {
+  const weights = {
+    GK: { goal: 1.0, defense: 0.25, defenseMax: 2.5 },
+    CB: { goal: 1.0, defense: 0.2, defenseMax: 2.0 },
+    WF: { goal: 0.8, defense: 0.15, defenseMax: 1.0 },
+    ST: { goal: 0.8, defense: 0.15, defenseMax: 1.0 }
+  }[role] || { goal: 0.8, defense: 0.15, defenseMax: 1.0 };
+
+  const score = 5.5
+    + goals * weights.goal
+    + assists * 0.5
+    + Math.min(passes * 0.05, 1.0)
+    + Math.min(defense * weights.defense, weights.defenseMax)
+    + (result === "menang" ? 0.3 : result === "kalah" ? -0.3 : 0);
+
+  return Math.round(Math.min(10, Math.max(1, score)) * 10) / 10;
+}
+
 async function buildPerformanceReport(db, userId) {
   const match = await db.prepare(`
     SELECT COUNT(*) AS total_matches,
@@ -189,7 +207,7 @@ export default {
         if (auth.error) return auth.error;
         const target = statsMatch[1] || null;
         if (request.method === "GET" && target === "all") {
-          return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
+          return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.defense, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
         }
         if (request.method === "POST" && !target) {
           const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
@@ -200,11 +218,14 @@ export default {
               !["goals","assists","passes"].every(k => Number.isInteger(Number(b[k])) && Number(b[k]) >= 0 && Number(b[k]) <= 9999)) {
             return json({ error: "Data statistik tidak valid" }, 400, origin);
           }
-          const targetUser = await db.prepare("SELECT id FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          const defense = Number(b.defense);
+          if (!Number.isInteger(defense) || defense < 0 || defense > 9999) return json({ error: "Jumlah aksi defense tidak valid" }, 400, origin);
+          const targetUser = await db.prepare("SELECT id, game_role FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
           if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
-          const result = await db.prepare("INSERT INTO match_stats (user_id, match_date, opponent, result, goals, assists, passes, rating) VALUES (?, ?, ?, ?, ?, ?, ?, 0)")
-            .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes)).run();
-          return json({ id: result.meta.last_row_id, rating: 0, message: "Statistik tersimpan" }, 201, origin);
+          const rating = calculateMatchRating({ role: targetUser.game_role, goals: Number(b.goals), assists: Number(b.assists), passes: Number(b.passes), defense, result: b.result });
+          const result = await db.prepare("INSERT INTO match_stats (user_id, match_date, opponent, result, goals, assists, passes, defense, rating) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), defense, rating).run();
+          return json({ id: result.meta.last_row_id, rating, message: "Statistik tersimpan" }, 201, origin);
         }
         const statId = target && /^\\d+$/.test(target) ? Number(target) : null;
         if (statId && request.method === "PUT") {
@@ -216,12 +237,15 @@ export default {
               !["goals","assists","passes"].every(k => Number.isInteger(Number(b[k])) && Number(b[k]) >= 0 && Number(b[k]) <= 9999)) {
             return json({ error: "Data statistik tidak valid" }, 400, origin);
           }
-          const targetUser = await db.prepare("SELECT id FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          const defense = Number(b.defense);
+          if (!Number.isInteger(defense) || defense < 0 || defense > 9999) return json({ error: "Jumlah aksi defense tidak valid" }, 400, origin);
+          const targetUser = await db.prepare("SELECT id, game_role FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
           if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
-          const result = await db.prepare("UPDATE match_stats SET user_id = ?, match_date = ?, opponent = ?, result = ?, goals = ?, assists = ?, passes = ? WHERE id = ?")
-            .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), statId).run();
+          const rating = calculateMatchRating({ role: targetUser.game_role, goals: Number(b.goals), assists: Number(b.assists), passes: Number(b.passes), defense, result: b.result });
+          const result = await db.prepare("UPDATE match_stats SET user_id = ?, match_date = ?, opponent = ?, result = ?, goals = ?, assists = ?, passes = ?, defense = ?, rating = ? WHERE id = ?")
+            .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), defense, rating, statId).run();
           if (!result.meta.changes) return json({ error: "Statistik tidak ditemukan" }, 404, origin);
-          return json({ message: "Statistik diperbarui" }, 200, origin);
+          return json({ rating, message: "Statistik diperbarui" }, 200, origin);
         }
         if (statId && request.method === "DELETE") {
           const result = await db.prepare("DELETE FROM match_stats WHERE id = ?").bind(statId).run();
