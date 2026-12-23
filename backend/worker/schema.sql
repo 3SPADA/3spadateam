@@ -1,0 +1,95 @@
+-- 3SPADA D1 schema (SQLite)
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  full_name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'player' CHECK(role IN ('player','staff','admin','community')),
+  game_role TEXT,
+  age INTEGER,
+  rank_tier TEXT,
+  ign TEXT,
+  photo_url TEXT,
+  joined_at TEXT DEFAULT (date('now')),
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS attendance (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_date TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'hadir' CHECK(status IN ('hadir','izin','alpha')),
+  note TEXT,
+  created_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(user_id, session_date)
+);
+
+CREATE TABLE IF NOT EXISTS match_stats (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  match_date TEXT NOT NULL,
+  opponent TEXT NOT NULL,
+  result TEXT NOT NULL CHECK(result IN ('menang','kalah')),
+  goals INTEGER DEFAULT 0,
+  assists INTEGER DEFAULT 0,
+  passes INTEGER DEFAULT 0,
+  rating REAL DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_date TEXT NOT NULL,
+  name TEXT NOT NULL,
+  location TEXT,
+  tag TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS team_matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_date TEXT NOT NULL,
+  opponent TEXT NOT NULL,
+  score TEXT NOT NULL,
+  result TEXT NOT NULL CHECK(result IN ('menang','kalah')),
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sponsors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  kind TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS site_content (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS announcements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  pinned INTEGER DEFAULT 0,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS achievements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  description TEXT,
+  year TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_user ON attendance(user_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(session_date);
+CREATE INDEX IF NOT EXISTS idx_stats_user ON match_stats(user_id);
+CREATE INDEX IF NOT EXISTS idx_stats_date ON match_stats(match_date);
+CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);
+CREATE INDEX IF NOT EXISTS idx_team_matches_date ON team_matches(match_date);
+CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements(created_at);
