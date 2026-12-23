@@ -275,11 +275,17 @@ export default {
       };
       const collectionMatch = url.pathname.match(/^\/api\/(events|matches|sponsors|achievements)(?:\/(\d+))?$/);
       if (collectionMatch) {
-        const auth = await requireAdmin();
-        if (auth.error) return auth.error;
         const config = adminCollections[collectionMatch[1]];
         const id = collectionMatch[2] ? Number(collectionMatch[2]) : null;
-        if (request.method === "GET" && !id) return json(await all(db, config.list), 200, origin);
+        // Public GET reads remain public for the website; mutations require admin.
+        if (request.method === "GET" && !id) {
+          if (url.pathname === "/api/events" || url.pathname === "/api/matches" || url.pathname === "/api/sponsors" || url.pathname === "/api/achievements") {
+            // Continue to the shared public query handler below.
+          } else return json({ error: "Endpoint tidak ditemukan" }, 404, origin);
+        } else {
+          const auth = await requireAdmin();
+          if (auth.error) return auth.error;
+        }
         if (["POST", "PUT"].includes(request.method)) {
           if ((request.method === "POST" && id) || (request.method === "PUT" && !id)) return json({ error: "Rute tidak valid" }, 400, origin);
           const parsed = await readBody(); if (parsed.error) return parsed.error;
