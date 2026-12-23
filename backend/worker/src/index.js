@@ -53,6 +53,13 @@ async function applyApiRateLimit(request, env) {
   return Boolean(result && result.success);
 }
 
+async function applyPromoteRateLimit(request, env) {
+  if (!env.PROMOTE_LIMIT || typeof env.PROMOTE_LIMIT.limit !== "function") return null;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const result = await env.PROMOTE_LIMIT.limit({ key: ip });
+  return Boolean(result && result.success);
+}
+
 const json = (data, status = 200, origin = "*") =>
   new Response(JSON.stringify(data), {
     status,
@@ -189,6 +196,47 @@ export default {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Belum login" }, 401, origin);
         return json(await buildPerformanceReport(db, user.id), 200, origin);
+      }
+
+      // Admin-only account management. Authorization is enforced server-side.
+      if (url.pathname === "/api/admin/users" && request.method === "GET") {
+        const admin = await getAuthUser(request, env);
+        if (!admin) return json({ error: "Belum login" }, 401, origin);
+        if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
+        const users = await all(db, "SELECT id, username, full_name, role, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
+        return json(users, 200, origin);
+      }
+
+      const roleMatch = url.pathname.match(/^\\/api\\/admin\\/users\\/(\\d+)\\/role$/);
+      if (roleMatch && request.method === "PUT") {
+        const admin = await getAuthUser(request, env);
+        if (!admin) return json({ error: "Belum login" }, 401, origin);
+        if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
+        const promotionAllowed = await applyPromoteRateLimit(request, env);
+        if (promotionAllowed === null) return json({ error: "Rate limiter PROMOTE_LIMIT belum dikonfigurasi." }, 503, origin);
+        if (!promotionAllowed) return json({ error: "Terlalu banyak perubahan role. Coba lagi nanti." }, 429, origin);
+        let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const nextRole = String(body.role || "");
+        if (!["community", "player", "staff"].includes(nextRole)) return json({ error: "Role tujuan tidak valid" }, 400, origin);
+        const targetId = Number(roleMatch[1]);
+        const target = await db.prepare("SELECT id, role FROM users WHERE id = ?").bind(targetId).first();
+        if (!target) return json({ error: "Akun tidak ditemukan" }, 404, origin);
+        if (target.role === "admin") return json({ error: "Role admin tidak dapat diubah melalui endpoint ini" }, 403, origin);
+        await db.prepare("UPDATE users SET role = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, targetId).run();
+        return json({ message: "Role akun diperbarui" }, 200, origin);
+      }
+
+      const deleteUserMatch = url.pathname.match(/^\\/api\\/admin\\/users\\/(\\d+)$/);
+      if (deleteUserMatch && request.method === "DELETE") {
+        const admin = await getAuthUser(request, env);
+        if (!admin) return json({ error: "Belum login" }, 401, origin);
+        if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
+        const targetId = Number(deleteUserMatch[1]);
+        const target = await db.prepare("SELECT id, role FROM users WHERE id = ?").bind(targetId).first();
+        if (!target) return json({ error: "Akun tidak ditemukan" }, 404, origin);
+        if (target.role === "admin") return json({ error: "Akun admin tidak dapat dihapus dari endpoint ini" }, 403, origin);
+        await db.prepare("DELETE FROM users WHERE id = ?").bind(targetId).run();
+        return json({ message: "Akun dan data terkait dihapus" }, 200, origin);
       }
 
       // Authentication & self-service profile endpoints (Cloudflare Workers + D1)
