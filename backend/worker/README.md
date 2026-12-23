@@ -1,33 +1,24 @@
-# 3SPADA Cloudflare Worker API
+# 3SPADA Cloudflare Worker
 
-This is the migration track for the existing Express + SQLite backend. The original `backend/server.js` and `backend/db.js` are intentionally preserved while endpoints are ported and verified.
+Backend API tahap awal untuk Cloudflare Workers + Cloudflare D1.
 
-## Local development
+## D1 binding
+Database: `3spada-db`
+Binding: `DB`
+Database ID: `ff1db959-c1c3-48f4-a02e-b73a54eec61b`
 
-1. Install dependencies: `npm install`
-2. Configure a Hyperdrive binding in `wrangler.jsonc`.
-3. Run: `npm run dev`
+## Initialize schema
+Buka Cloudflare Dashboard > Storage & databases > D1 SQL Database > 3spada-db > Console.
+Jalankan isi file `schema.sql` dari folder ini.
 
-## Cloudflare configuration
+## Deploy
+Dari folder `backend/worker`:
+`npm install`
+`npx wrangler deploy`
 
-Create a Hyperdrive configuration pointing to the 3SPADA Supabase PostgreSQL database, then replace the placeholder ID in `wrangler.jsonc`. Do not commit database credentials or JWT secrets.
+Worker URL akan berbentuk `https://3spada-api.<subdomain>.workers.dev`.
+Atur frontend API base URL ke URL Worker setelah deploy.
 
-Set production secrets using Wrangler:
-- `JWT_SECRET`
-- `ADMIN_SETUP_SECRET`
-
-Set `CORS_ORIGIN` to the exact Pages origin and later the custom domain.
-
-## Current migration scope
-
-Initial read-only endpoints:
-- `GET /api/health`
-- `GET /api/site-content`
-- `GET /api/events`
-- `GET /api/team-matches`
-- `GET /api/sponsors`
-- `GET /api/achievements`
-- `GET /api/roster`
-- `GET /api/community-roster`
-
-Authentication, account management, attendance, player statistics, announcements, and admin write endpoints must be ported and tested before switching production traffic away from the old backend.
+## Current scope
+Health check dan public read endpoints sudah menggunakan D1.
+Login/register, role authorization, admin write endpoints, announcements, attendance, match statistics, dan laporan performa masih perlu dipindahkan dari Express sebelum Railway dapat dihentikan. Jangan hapus database atau layanan lama sampai pengujian migrasi lengkap.
