@@ -183,7 +183,7 @@ export default {
         try { return { body: await request.json() }; }
         catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
       };
-      const statsMatch = url.pathname.match(/^\\/api\\/stats(?:\\/(all|\\d+))?$/);
+      const statsMatch = url.pathname.match(/^\/api\/stats(?:\/(all|\d+))?$/);
       if (statsMatch) {
         const auth = await requireStaff();
         if (auth.error) return auth.error;
@@ -231,7 +231,7 @@ export default {
         return json({ error: "Rute statistik tidak ditemukan" }, 404, origin);
       }
 
-      const announcementMatch = url.pathname.match(/^\\/api\\/announcements(?:\\/(\\d+))?$/);
+      const announcementMatch = url.pathname.match(/^\/api\/announcements(?:\/(\d+))?$/);
       if (announcementMatch && ["POST","PUT","DELETE"].includes(request.method)) {
         const auth = await requireStaff();
         if (auth.error) return auth.error;
