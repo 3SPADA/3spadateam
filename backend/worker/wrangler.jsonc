@@ -45,7 +45,7 @@
       "name": "3spada-api-staging",
       "workers_dev": true,
       "vars": {
-        "CORS_ORIGIN": "https://3spada.my.id,https://3spadateam.pages.dev"
+        "CORS_ORIGIN": "https://3spada.my.id,https://3spadateam.pages.dev,https://9a058ded.3spadateam.pages.dev"
       },
       "d1_databases": [
         {
