@@ -38,10 +38,11 @@ async function getAuthUser(request, env) {
 const VALID_GAME_ROLES = ["GK", "CB", "WF", "ST"];
 const VALID_RANKS = ["PRO", "WORLD CLASS"];
 async function applyAuthRateLimit(request, env) {
-  if (!env.AUTH_LIMIT || typeof env.AUTH_LIMIT.limit !== "function") return true;
+  // Fail closed: auth endpoints must never silently run without the configured limiter.
+  if (!env.AUTH_LIMIT || typeof env.AUTH_LIMIT.limit !== "function") return null;
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const result = await env.AUTH_LIMIT.limit({ key: ip });
-  return result.success;
+  return Boolean(result && result.success);
 }
 
 const json = (data, status = 200, origin = "*") =>
@@ -179,7 +180,9 @@ export default {
       // Authentication & self-service profile endpoints (Cloudflare Workers + D1)
       if (request.method === "POST" && ["/api/register", "/api/login"].includes(url.pathname)) {
         if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) return json({ error: "JWT_SECRET belum dikonfigurasi dengan aman" }, 503, origin);
-        if (!(await applyAuthRateLimit(request, env))) return json({ error: "Terlalu banyak percobaan. Coba lagi nanti." }, 429, origin);
+        const rateLimitAllowed = await applyAuthRateLimit(request, env);
+        if (rateLimitAllowed === null) return json({ error: "Rate limiter AUTH_LIMIT belum dikonfigurasi. Hubungi administrator." }, 503, origin);
+        if (!rateLimitAllowed) return json({ error: "Terlalu banyak percobaan. Coba lagi nanti." }, 429, origin);
         let body;
         try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const username = String(body.username || "").trim();
