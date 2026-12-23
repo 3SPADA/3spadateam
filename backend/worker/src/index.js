@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 const fromB64url = (value) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4)), c => c.charCodeAt(0));
 async function signToken(payload, secret) {
   const header = b64url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
@@ -156,7 +156,7 @@ export default {
         let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const date = String(body.session_date || "");
         const status = String(body.status || "");
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["hadir","izin"].includes(status)) return json({ error: "Tanggal atau status absensi tidak valid" }, 400, origin);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !["hadir","izin"].includes(status)) return json({ error: "Tanggal atau status absensi tidak valid" }, 400, origin);
         await db.prepare("INSERT INTO attendance (user_id, session_date, status) VALUES (?, ?, ?) ON CONFLICT(user_id, session_date) DO UPDATE SET status = excluded.status").bind(user.id, date, status).run();
         return json({ message: "Absensi tersimpan" }, 200, origin);
       }
@@ -241,7 +241,7 @@ export default {
         if (gameRole && !VALID_GAME_ROLES.includes(gameRole)) return json({ error: "Role tidak valid" }, 400, origin);
         if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
         if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
-        if (photo !== null && (typeof photo !== "string" || photo.length > 1400000 || !/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))) return json({ error: "Foto harus PNG/JPG/WEBP dan maksimal sekitar 1 MB" }, 400, origin);
+        if (photo !== null && (typeof photo !== "string" || photo.length > 1400000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))) return json({ error: "Foto harus PNG/JPG/WEBP dan maksimal sekitar 1 MB" }, 400, origin);
         await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, photo_url = ?, age = ?, rank_tier = ? WHERE id = ?")
           .bind(fullName, ign, gameRole, photo, age, rank, user.id).run();
         return json({ message: "Profil diperbarui" }, 200, origin);
