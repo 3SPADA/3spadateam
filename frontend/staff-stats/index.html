@@ -104,8 +104,12 @@
           </div>
           <div class="stats-form-grid">
             <div class="field">
-              <label for="stat-passes">Umpan</label>
-              <input type="number" id="stat-passes" min="0" value="0">
+              <label for="stat-passes">Umpan sukses</label>
+              <input type="number" id="stat-passes" min="0" max="9999" value="0">
+            </div>
+            <div class="field">
+              <label for="stat-defense">Aksi defense sukses (GK: save; CB/WF/ST: tackle/intersep)</label>
+              <input type="number" id="stat-defense" min="0" max="9999" value="0">
             </div>
           </div>
           <p style="font-size:13px; color:var(--muted); margin:-6px 0 18px;">Rating dihitung otomatis oleh Worker berdasarkan posisi, goal, assist, umpan sukses, aksi defense, dan hasil pertandingan — tidak perlu diisi manual.</p>
