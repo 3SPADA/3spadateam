@@ -45,6 +45,14 @@ async function applyAuthRateLimit(request, env) {
   return Boolean(result && result.success);
 }
 
+async function applyApiRateLimit(request, env) {
+  // Protect API routes from abusive request volume; fail closed if binding is absent.
+  if (!env.API_LIMIT || typeof env.API_LIMIT.limit !== "function") return null;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const result = await env.API_LIMIT.limit({ key: ip });
+  return Boolean(result && result.success);
+}
+
 const json = (data, status = 200, origin = "*") =>
   new Response(JSON.stringify(data), {
     status,
@@ -133,6 +141,12 @@ export default {
     });
 
     const url = new URL(request.url);
+    // Health check is exempt; all other /api routes use the shared IP limiter.
+    if (url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
+      const apiLimitAllowed = await applyApiRateLimit(request, env);
+      if (apiLimitAllowed === null) return json({ error: "Rate limiter API_LIMIT belum dikonfigurasi." }, 503, origin);
+      if (!apiLimitAllowed) return json({ error: "Terlalu banyak request. Coba lagi nanti." }, 429, origin);
+    }
     const db = env.DB;
     if (!db) return json({ error: "Binding D1 DB belum dikonfigurasi" }, 500, origin);
 
