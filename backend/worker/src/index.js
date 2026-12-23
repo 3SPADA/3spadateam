@@ -172,6 +172,103 @@ export default {
         const rows = await all(db, "SELECT a.id, a.title, a.message, a.pinned, a.created_at, u.full_name AS created_by_name FROM announcements a LEFT JOIN users u ON u.id = a.created_by ORDER BY a.pinned DESC, a.created_at DESC");
         return json(rows, 200, origin);
       }
+      // Staff/admin management: match statistics and announcements.
+      const requireStaff = async () => {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return { error: json({ error: "Belum login" }, 401, origin) };
+        if (actor.role !== "staff" && actor.role !== "admin") return { error: json({ error: "Akses khusus staff/admin" }, 403, origin) };
+        return { actor };
+      };
+      const readStaffBody = async () => {
+        try { return { body: await request.json() }; }
+        catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
+      };
+      const statsMatch = url.pathname.match(/^\\/api\\/stats(?:\\/(all|\\d+))?$/);
+      if (statsMatch) {
+        const auth = await requireStaff();
+        if (auth.error) return auth.error;
+        const target = statsMatch[1] || null;
+        if (request.method === "GET" && target === "all") {
+          return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
+        }
+        if (request.method === "POST" && !target) {
+          const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
+          const b = parsed.body, userId = Number(b.user_id);
+          if (!Number.isInteger(userId) || userId <= 0 || !validDate(b.match_date) ||
+              !String(b.opponent || "").trim() || String(b.opponent).trim().length > 150 ||
+              !["menang","kalah"].includes(b.result) ||
+              !["goals","assists","passes"].every(k => Number.isInteger(Number(b[k])) && Number(b[k]) >= 0 && Number(b[k]) <= 9999)) {
+            return json({ error: "Data statistik tidak valid" }, 400, origin);
+          }
+          const targetUser = await db.prepare("SELECT id FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
+          const result = await db.prepare("INSERT INTO match_stats (user_id, match_date, opponent, result, goals, assists, passes, rating) VALUES (?, ?, ?, ?, ?, ?, ?, 0)")
+            .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes)).run();
+          return json({ id: result.meta.last_row_id, rating: 0, message: "Statistik tersimpan" }, 201, origin);
+        }
+        const statId = target && /^\\d+$/.test(target) ? Number(target) : null;
+        if (statId && request.method === "PUT") {
+          const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
+          const b = parsed.body, userId = Number(b.user_id);
+          if (!Number.isInteger(userId) || userId <= 0 || !validDate(b.match_date) ||
+              !String(b.opponent || "").trim() || String(b.opponent).trim().length > 150 ||
+              !["menang","kalah"].includes(b.result) ||
+              !["goals","assists","passes"].every(k => Number.isInteger(Number(b[k])) && Number(b[k]) >= 0 && Number(b[k]) <= 9999)) {
+            return json({ error: "Data statistik tidak valid" }, 400, origin);
+          }
+          const targetUser = await db.prepare("SELECT id FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
+          const result = await db.prepare("UPDATE match_stats SET user_id = ?, match_date = ?, opponent = ?, result = ?, goals = ?, assists = ?, passes = ? WHERE id = ?")
+            .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), statId).run();
+          if (!result.meta.changes) return json({ error: "Statistik tidak ditemukan" }, 404, origin);
+          return json({ message: "Statistik diperbarui" }, 200, origin);
+        }
+        if (statId && request.method === "DELETE") {
+          const result = await db.prepare("DELETE FROM match_stats WHERE id = ?").bind(statId).run();
+          if (!result.meta.changes) return json({ error: "Statistik tidak ditemukan" }, 404, origin);
+          return json({ message: "Statistik dihapus" }, 200, origin);
+        }
+        return json({ error: "Rute statistik tidak ditemukan" }, 404, origin);
+      }
+
+      const announcementMatch = url.pathname.match(/^\\/api\\/announcements(?:\\/(\\d+))?$/);
+      if (announcementMatch && ["POST","PUT","DELETE"].includes(request.method)) {
+        const auth = await requireStaff();
+        if (auth.error) return auth.error;
+        const id = announcementMatch[1] ? Number(announcementMatch[1]) : null;
+        if ((request.method === "POST" && id) || (request.method !== "POST" && !id)) return json({ error: "Rute pengumuman tidak valid" }, 400, origin);
+        if (request.method === "DELETE") {
+          const result = await db.prepare("DELETE FROM announcements WHERE id = ?").bind(id).run();
+          if (!result.meta.changes) return json({ error: "Pengumuman tidak ditemukan" }, 404, origin);
+          return json({ message: "Pengumuman dihapus" }, 200, origin);
+        }
+        const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
+        const b = parsed.body;
+        const title = String(b.title || "").trim(), message = String(b.message || "").trim();
+        const pinned = b.pinned === true || b.pinned === 1 ? 1 : 0;
+        if (!title || title.length > 180 || !message || message.length > 5000) return json({ error: "Judul/pesan pengumuman tidak valid" }, 400, origin);
+        if (request.method === "POST") {
+          const result = await db.prepare("INSERT INTO announcements (title, message, pinned, created_by) VALUES (?, ?, ?, ?)")
+            .bind(title, message, pinned, auth.actor.id).run();
+          return json({ id: result.meta.last_row_id, message: "Pengumuman diterbitkan" }, 201, origin);
+        }
+        const result = await db.prepare("UPDATE announcements SET title = ?, message = ?, pinned = ? WHERE id = ?")
+          .bind(title, message, pinned, id).run();
+        if (!result.meta.changes) return json({ error: "Pengumuman tidak ditemukan" }, 404, origin);
+        return json({ message: "Pengumuman diperbarui" }, 200, origin);
+      }
+
+      if (url.pathname === "/api/reports/all" && request.method === "GET") {
+        const auth = await requireStaff();
+        if (auth.error) return auth.error;
+        const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community') ORDER BY full_name ASC");
+        const reports = await Promise.all(players.map(async player => ({
+          ...player,
+          ...(await buildPerformanceReport(db, player.id))
+        })));
+        return json(reports, 200, origin);
+      }
+
       if (url.pathname === "/api/attendance" && request.method === "POST") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Belum login" }, 401, origin);
