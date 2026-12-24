@@ -20,7 +20,8 @@ function showStatsModal({ type = 'success', title, message, confirm = false }) {
   document.getElementById('stats-modal-title').textContent = title || (confirm ? 'Konfirmasi' : type === 'error' ? 'Terjadi Kesalahan' : 'Berhasil');
   document.getElementById('stats-modal-message').textContent = message || '';
   cancel.style.display = confirm ? 'block' : 'none';
-  ok.textContent = confirm ? 'Ya, Hapus' : 'OK';
+  cancel.textContent = 'Batal';
+  ok.textContent = confirm ? 'Ya, Hapus' : 'Mengerti';
   modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
   ok.focus();
