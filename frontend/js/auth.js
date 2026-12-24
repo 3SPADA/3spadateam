@@ -110,6 +110,10 @@ if (dashRoot) {
       const me = await meRes.json();
 
       document.getElementById('dash-name').textContent = me.full_name;
+      const welcomeName = document.getElementById('welcome-name');
+      if (welcomeName) welcomeName.textContent = me.full_name || me.username;
+      const welcomeAvatar = document.querySelector('.welcome-avatar');
+      if (welcomeAvatar) welcomeAvatar.textContent = (me.full_name || me.username || '3S').trim().split(/\\s+/).map(x => x[0]).slice(0,2).join('').toUpperCase();
       document.getElementById('dash-role').textContent = (me.game_role || '-') + ' · ' + me.role.toUpperCase();
       _currentRole = me.role;
 
@@ -145,6 +149,7 @@ if (dashRoot) {
       if (me.role === 'staff' || me.role === 'admin') {
         const staffLink = document.getElementById('link-staff-stats');
         if (staffLink) staffLink.style.display = 'inline-flex';
+        ['side-stats','card-stats','side-announcements','card-announcements','side-reports','card-reports'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = id.startsWith('card-') ? 'flex' : 'flex'; });
         const reportsLink = document.getElementById('link-reports');
         if (reportsLink) reportsLink.style.display = 'inline-flex';
         const announcementsLink = document.getElementById('link-announcements');
@@ -153,6 +158,7 @@ if (dashRoot) {
       if (me.role === 'admin') {
         const adminLink = document.getElementById('link-admin-panel');
         if (adminLink) adminLink.style.display = 'inline-flex';
+        const sideAdmin = document.getElementById('side-admin'); if (sideAdmin) sideAdmin.style.display = 'flex';
       }
 
       await loadAnnouncements(authHeaders);
@@ -188,6 +194,7 @@ if (dashRoot) {
     }
   })();
 
+  document.getElementById('sidebar-logout')?.addEventListener('click', () => { clearToken(); window.location.href = '../login/'; });
   document.getElementById('btn-logout')?.addEventListener('click', () => {
     clearToken();
     window.location.href = '../login/';
