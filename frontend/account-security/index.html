@@ -4,70 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css"></head><body>
 <header><div class="navbar"><a class="brand" href="../">♠ <span class="brand-name">3<span>SPADA</span></span></a><nav class="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="../dashboard/">Dashboard</a><a href="../login/" id="account-logout" class="cta-link">Logout</a></nav></div></header>
-<div class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link" href="../dashboard/#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="../dashboard/#performance-section">◫ Performa Saya</a><div class="sidebar-spacer"></div><a class="side-link " href="../profile/">◎ Profil Saya</a><a class="side-link active" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="account-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:56px"><div class="wrap dashboard-wrap"><div class="section-head"><div><span class="section-num">AKUN 3SPADA</span><h1>Keamanan Akun</h1><p>Kelola informasi akun 3SPADA kamu.</p></div></div><div class="dash-grid">        <div class="dash-card">
-          <h3>Edit Profil</h3>
-          <form id="profile-form">
-            <div class="field">
-              <label for="profile-name">Nama Lengkap</label>
-              <input type="text" id="profile-name" required>
-            </div>
-            <div class="field">
-              <label for="profile-ign">In-Game Name (IGN)</label>
-              <input type="text" id="profile-ign">
-            </div>
-            <div class="field">
-              <label for="profile-usia">Usia</label>
-              <input type="number" id="profile-usia" min="5" max="100">
-            </div>
-            <div class="field">
-              <label>Role</label>
-              <div class="radio-group">
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-gk" value="GK">
-                  <label for="profile-role-gk">GK</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-cb" value="CB">
-                  <label for="profile-role-cb">CB</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-wf" value="WF">
-                  <label for="profile-role-wf">WF</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-st" value="ST">
-                  <label for="profile-role-st">ST</label>
-                </span>
-              </div>
-            </div>
-            <div class="field">
-              <label>Rank</label>
-              <div class="radio-group">
-                <span class="radio-pill">
-                  <input type="radio" name="profile-rank" id="profile-rank-pro" value="PRO">
-                  <label for="profile-rank-pro">PRO</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-rank" id="profile-rank-wc" value="WORLD CLASS">
-                  <label for="profile-rank-wc">WORLD CLASS</label>
-                </span>
-              </div>
-            </div>
-            <div class="field">
-              <label for="profile-photo">Foto Profil (opsional)</label>
-              <div style="display:flex; align-items:center; gap:14px;">
-                <img id="profile-photo-preview" src="" alt="" style="width:56px; height:56px; object-fit:cover; border:1px solid var(--line); display:none;">
-                <input type="file" id="profile-photo" accept="image/*">
-              </div>
-              <p style="font-size:12px; color:var(--muted); margin:6px 0 0;">Format JPG/PNG, maksimal 1 MB.</p>
-              <div class="form-msg" id="profile-photo-msg"></div>
-            </div>
-            <button type="submit" class="btn-primary">Simpan Profil</button>
-            <div class="form-msg" id="profile-form-msg"></div>
-          </form>
-        </div>
-
-        <div class="dash-card">
+<div class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link" href="../dashboard/#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="../dashboard/#performance-section">◫ Performa Saya</a><div class="sidebar-spacer"></div><a class="side-link " href="../profile/">◎ Profil Saya</a><a class="side-link active" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="account-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:56px"><div class="wrap dashboard-wrap"><div class="section-head"><div><span class="section-num">AKUN 3SPADA</span><h1>Keamanan Akun</h1><p>Kelola informasi akun 3SPADA kamu.</p></div></div><div class="dash-grid"><div class="dash-card">
           <h3 id="security-section">Keamanan Akun · Ganti Password</h3>
           <form id="password-form">
             <div class="field">
@@ -82,7 +19,6 @@
             <div class="form-msg" id="password-form-msg"></div>
           </form>
         </div>
-      </div>
-</div><div id="account-page-msg" class="form-msg"></div></div></section></main></div>
+      </div></div><div id="account-page-msg" class="form-msg"></div></div></section></main></div>
 <footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer>
 <script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/auth.js"></script></body></html>
