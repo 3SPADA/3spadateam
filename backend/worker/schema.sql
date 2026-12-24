@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   token_version INTEGER NOT NULL DEFAULT 0,
   full_name TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'player' CHECK(role IN ('player','staff','admin','community')),
+  staff_level TEXT NOT NULL DEFAULT 'staff' CHECK(staff_level IN ('staff','manager')),
   game_role TEXT,
   age INTEGER,
   rank_tier TEXT,
