@@ -261,8 +261,9 @@ export default {
           return json({ rating, message: "Statistik diperbarui" }, 200, origin);
         }
         if (statId && request.method === "DELETE") {
-          const adminAuth = await requireAdmin();
-          if (adminAuth.error) return adminAuth.error;
+          const adminActor = await getAuthUser(request, env);
+          if (!adminActor) return json({ error: "Belum login" }, 401, origin);
+          if (adminActor.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
           const result = await db.prepare("DELETE FROM match_stats WHERE id = ?").bind(statId).run();
           if (!result.meta.changes) return json({ error: "Statistik tidak ditemukan" }, 404, origin);
           return json({ message: "Statistik dihapus" }, 200, origin);
