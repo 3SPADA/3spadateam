@@ -6,6 +6,7 @@ const guardMsg = document.getElementById('staff-guard-msg');
 let _authHeaders = null;
 let _statsCache = [];
 let _statsModalResolver = null;
+let _currentStaffUser = null;
 
 function showStatsModal({ type = 'success', title, message, confirm = false }) {
   const modal = document.getElementById('stats-modal');
@@ -61,6 +62,7 @@ if (staffRoot) {
       const meRes = await fetch(API_BASE + '/me', { headers: _authHeaders });
       if (meRes.status === 401) { clearToken(); window.location.href = '../login/'; return; }
       const me = await meRes.json();
+      _currentStaffUser = me;
 
       if (me.role !== 'staff' && me.role !== 'admin') {
         guardMsg.style.display = 'block';
@@ -184,6 +186,22 @@ async function handleDelete(id) {
 
 async function loadAllStats() {
   const tbody = document.getElementById('stats-all-body');
+
+  // Staff biasa boleh input, tetapi tidak boleh melihat statistik seluruh tim.
+  // Jangan panggil endpoint manager-only; tampilkan alasan akses secara jelas.
+  if (_currentStaffUser?.role === 'staff' && _currentStaffUser?.staff_level !== 'manager') {
+    tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted);white-space:normal;line-height:1.7">Akses dibatasi. Staff hanya dapat menginput statistik. Melihat statistik seluruh tim dan mengedit data hanya dapat dilakukan Manager/Admin. Menghapus statistik hanya dapat dilakukan Admin.</td></tr>';
+    if (!loadAllStats._restrictionNotified) {
+      loadAllStats._restrictionNotified = true;
+      await showStatsModal({
+        type: 'error',
+        title: 'Akses Statistik Dibatasi',
+        message: 'Akun Staff hanya memiliki izin untuk menginput statistik pertandingan. Melihat statistik seluruh tim dan mengedit data hanya dapat dilakukan Manager/Admin. Menghapus data hanya dapat dilakukan Admin.'
+      });
+    }
+    return false;
+  }
+
   try {
     const res = await fetch(API_BASE + '/stats/all', { headers: _authHeaders });
     const rows = await res.json();
@@ -223,6 +241,13 @@ async function loadAllStats() {
       btn.addEventListener('click', () => handleDelete(btn.dataset.id));
     });
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="10" style="color:var(--loss)">Gagal memuat data.</td></tr>';
+    const denied = /akses khusus|khusus manager|forbidden/i.test(err.message || '');
+    tbody.innerHTML = `<tr><td colspan="10" style="color:var(--loss)">${denied ? 'Akses dibatasi. Statistik seluruh tim hanya dapat diakses Manager/Admin.' : 'Gagal memuat data. Silakan coba lagi.'}</td></tr>`;
+    if (denied && !loadAllStats._restrictionNotified) {
+      loadAllStats._restrictionNotified = true;
+      await showStatsModal({ type: 'error', title: 'Akses Statistik Dibatasi', message: 'Statistik seluruh tim hanya dapat diakses Manager/Admin. Staff tetap dapat menginput statistik, tetapi tidak dapat melihat atau mengedit data tim. Penghapusan hanya dapat dilakukan Admin.' });
+    }
+    return false;
   }
+  return true;
 }
