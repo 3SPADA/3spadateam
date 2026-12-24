@@ -31,10 +31,10 @@
   </div>
 </header>
 
-<div id="dashboard-root">
+<div id="dashboard-root" class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link active" href="#overview">▦ Dashboard</a><a class="side-link" href="#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="#performance-section">◫ Performa Saya</a><a class="side-link staff-only" id="side-stats" href="../staff-stats/" style="display:none">＋ Input Statistik</a><a class="side-link staff-only" id="side-announcements" href="../announcements/" style="display:none">▤ Kelola Pengumuman</a><a class="side-link staff-only" id="side-reports" href="../reports/" style="display:none">▥ Laporan Tim</a><div class="sidebar-spacer"></div><a class="side-link" href="#profile-section">◎ Profil Saya</a><a class="side-link" href="#security-section">◇ Keamanan Akun</a><button class="side-link" id="sidebar-logout">↪ Keluar</button></aside><main class="dashboard-main">
   <section class="section" style="padding-top:56px;">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head" id="overview">
         <div>
           <div class="section-num">Dashboard</div>
           <h2 id="dash-name" style="font-size:clamp(28px,5vw,40px);">...</h2>
@@ -46,7 +46,7 @@
         <a href="../admin/" id="link-admin-panel" class="hero-cta" style="display:none;">Panel Admin</a>
       </div>
 
-      <div class="dash-card" style="margin-bottom:24px;">
+<div class="dashboard-welcome"><div><span class="eyebrow">3SPADA MEMBER AREA</span><h2>Selamat datang, <span id="welcome-name">...</span></h2><p>Semua aktivitas dan perkembanganmu dalam satu tempat.</p></div><div class="welcome-avatar">3S</div></div><div class="dashboard-menu-grid"><a class="dashboard-menu-card" href="#attendance-section"><b>▣</b><strong>Absensi Latihan</strong><small>Catat kehadiran dan riwayat</small></a><a class="dashboard-menu-card" href="#performance-section"><b>◫</b><strong>Performa Saya</strong><small>Rating dan statistik pertandingan</small></a><a class="dashboard-menu-card staff-only" id="card-stats" href="../staff-stats/" style="display:none"><b>＋</b><strong>Input Statistik</strong><small>Input hasil pertandingan</small></a><a class="dashboard-menu-card staff-only" id="card-announcements" href="../announcements/" style="display:none"><b>▤</b><strong>Kelola Pengumuman</strong><small>Publikasikan informasi</small></a><a class="dashboard-menu-card staff-only" id="card-reports" href="../reports/" style="display:none"><b>▥</b><strong>Laporan Performa Tim</strong><small>Pantau performa anggota</small></a></div>      <div class="dash-card" style="margin-bottom:24px;">
         <h3>📣 Pengumuman</h3>
         <div id="announcements-list" style="margin-top:14px; display:flex; flex-direction:column; gap:14px;">
           <p style="color:var(--muted); font-size:14px; margin:0;">Memuat pengumuman...</p>
@@ -110,7 +110,7 @@
         </table>
       </div>
 
-      <div class="dash-grid" style="margin-top:24px;">
+      <div class="dash-grid" id="profile-section" style="margin-top:24px;">
         <div class="dash-card">
           <h3>Edit Profil</h3>
           <form id="profile-form">
@@ -175,7 +175,7 @@
         </div>
 
         <div class="dash-card">
-          <h3>Ganti Password</h3>
+          <h3 id="security-section">Keamanan Akun · Ganti Password</h3>
           <form id="password-form">
             <div class="field">
               <label for="pw-current">Password Lama</label>
