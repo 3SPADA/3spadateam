@@ -146,14 +146,20 @@ if (dashRoot) {
       document.getElementById('profile-form').addEventListener('submit', (e) => handleProfileSubmit(e, authHeaders));
       document.getElementById('password-form').addEventListener('submit', (e) => handlePasswordSubmit(e, authHeaders));
 
-      if (me.role === 'staff' || me.role === 'admin') {
-        const staffLink = document.getElementById('link-staff-stats');
-        if (staffLink) staffLink.style.display = 'inline-flex';
-        ['side-stats','card-stats','side-announcements','card-announcements','side-reports','card-reports'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = id.startsWith('card-') ? 'flex' : 'flex'; });
-        const reportsLink = document.getElementById('link-reports');
-        if (reportsLink) reportsLink.style.display = 'inline-flex';
-        const announcementsLink = document.getElementById('link-announcements');
-        if (announcementsLink) announcementsLink.style.display = 'inline-flex';
+      const isStaff = me.role === 'staff';
+      const isManager = isStaff && me.staff_level === 'manager';
+      const isAdmin = me.role === 'admin';
+      if (isStaff || isAdmin) {
+        ['link-staff-stats','side-stats','card-stats'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = id.startsWith('card-') ? 'flex' : 'inline-flex';
+        });
+      }
+      if (isManager || isAdmin) {
+        ['side-announcements','card-announcements','side-reports','card-reports','link-reports','link-announcements'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = id.startsWith('card-') || id.startsWith('side-') ? 'flex' : 'inline-flex';
+        });
       }
       if (me.role === 'admin') {
         const adminLink = document.getElementById('link-admin-panel');
