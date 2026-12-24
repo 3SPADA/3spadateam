@@ -31,7 +31,7 @@
   </div>
 </header>
 
-<div id="dashboard-root" class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link active" href="#overview">▦ Dashboard</a><a class="side-link" href="#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="#performance-section">◫ Performa Saya</a><a class="side-link staff-only" id="side-stats" href="../staff-stats/" style="display:none">＋ Input Statistik</a><a class="side-link staff-only" id="side-announcements" href="../announcements/" style="display:none">▤ Kelola Pengumuman</a><a class="side-link staff-only" id="side-reports" href="../reports/" style="display:none">▥ Laporan Tim</a><div class="sidebar-spacer"></div><a class="side-link" href="#profile-section">◎ Profil Saya</a><a class="side-link" href="#security-section">◇ Keamanan Akun</a><button class="side-link" id="sidebar-logout">↪ Keluar</button></aside><main class="dashboard-main">
+<div id="dashboard-root" class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link active" href="#overview">▦ Dashboard</a><a class="side-link" href="#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="#performance-section">◫ Performa Saya</a><a class="side-link staff-only" id="side-stats" href="../staff-stats/" style="display:none">＋ Input Statistik</a><a class="side-link staff-only" id="side-announcements" href="../announcements/" style="display:none">▤ Kelola Pengumuman</a><a class="side-link staff-only" id="side-reports" href="../reports/" style="display:none">▥ Laporan Tim</a><div class="sidebar-spacer"></div><a class="side-link" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="sidebar-logout">↪ Keluar</button></aside><main class="dashboard-main">
   <section class="section" style="padding-top:56px;">
     <div class="wrap dashboard-wrap">
       <div class="section-head" id="overview">
@@ -123,86 +123,6 @@
         </table>
       </div>
 
-      <div class="dash-grid" id="profile-section" style="margin-top:24px;">
-        <div class="dash-card">
-          <h3>Edit Profil</h3>
-          <form id="profile-form">
-            <div class="field">
-              <label for="profile-name">Nama Lengkap</label>
-              <input type="text" id="profile-name" required>
-            </div>
-            <div class="field">
-              <label for="profile-ign">In-Game Name (IGN)</label>
-              <input type="text" id="profile-ign">
-            </div>
-            <div class="field">
-              <label for="profile-usia">Usia</label>
-              <input type="number" id="profile-usia" min="5" max="100">
-            </div>
-            <div class="field">
-              <label>Role</label>
-              <div class="radio-group">
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-gk" value="GK">
-                  <label for="profile-role-gk">GK</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-cb" value="CB">
-                  <label for="profile-role-cb">CB</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-wf" value="WF">
-                  <label for="profile-role-wf">WF</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-role" id="profile-role-st" value="ST">
-                  <label for="profile-role-st">ST</label>
-                </span>
-              </div>
-            </div>
-            <div class="field">
-              <label>Rank</label>
-              <div class="radio-group">
-                <span class="radio-pill">
-                  <input type="radio" name="profile-rank" id="profile-rank-pro" value="PRO">
-                  <label for="profile-rank-pro">PRO</label>
-                </span>
-                <span class="radio-pill">
-                  <input type="radio" name="profile-rank" id="profile-rank-wc" value="WORLD CLASS">
-                  <label for="profile-rank-wc">WORLD CLASS</label>
-                </span>
-              </div>
-            </div>
-            <div class="field">
-              <label for="profile-photo">Foto Profil (opsional)</label>
-              <div style="display:flex; align-items:center; gap:14px;">
-                <img id="profile-photo-preview" src="" alt="" style="width:56px; height:56px; object-fit:cover; border:1px solid var(--line); display:none;">
-                <input type="file" id="profile-photo" accept="image/*">
-              </div>
-              <p style="font-size:12px; color:var(--muted); margin:6px 0 0;">Format JPG/PNG, maksimal 1 MB.</p>
-              <div class="form-msg" id="profile-photo-msg"></div>
-            </div>
-            <button type="submit" class="btn-primary">Simpan Profil</button>
-            <div class="form-msg" id="profile-form-msg"></div>
-          </form>
-        </div>
-
-        <div class="dash-card">
-          <h3 id="security-section">Keamanan Akun · Ganti Password</h3>
-          <form id="password-form">
-            <div class="field">
-              <label for="pw-current">Password Lama</label>
-              <input type="password" id="pw-current" required autocomplete="current-password">
-            </div>
-            <div class="field">
-              <label for="pw-new">Password Baru</label>
-              <input type="password" id="pw-new" required minlength="8" autocomplete="new-password">
-            </div>
-            <button type="submit" class="btn-primary">Ganti Password</button>
-            <div class="form-msg" id="password-form-msg"></div>
-          </form>
-        </div>
-      </div>
     </div>
   </section>
   </main>
