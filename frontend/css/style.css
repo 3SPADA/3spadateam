@@ -484,3 +484,34 @@ footer p{ font-size:13px; margin:0; }
   .event-row{ grid-template-columns:1fr; gap:8px; }
   .event-tag{ justify-self:flex-start; }
 }
+
+
+/* ===== 3SPADA DASHBOARD V2 ===== */
+.dashboard-shell{display:flex;min-height:calc(100vh - 80px);background:var(--ink)}
+.dashboard-sidebar{width:244px;flex:0 0 244px;background:#101014;border-right:1px solid var(--line);padding:26px 16px;display:flex;flex-direction:column;gap:7px;position:sticky;top:0;height:calc(100vh - 0px);align-self:flex-start}
+.sidebar-brand{display:flex;align-items:center;gap:10px;color:var(--paper);font-family:'Big Shoulders Display',sans-serif;font-size:25px;font-weight:800;padding:4px 10px 24px;border-bottom:1px solid var(--line);text-decoration:none}
+.sidebar-brand small{display:block;font:9px 'IBM Plex Mono',monospace;letter-spacing:2px;color:var(--muted);margin-top:3px}
+.sidebar-label{font:10px 'IBM Plex Mono',monospace;letter-spacing:1.6px;color:var(--muted);padding:24px 11px 8px}
+.side-link{display:flex;align-items:center;gap:12px;padding:12px 13px;color:var(--muted);font-size:13px;text-decoration:none;border:1px solid transparent;border-left:3px solid transparent;background:transparent;text-align:left;width:100%;cursor:pointer;font-family:inherit}
+.side-link:hover,.side-link.active{color:var(--paper);background:#1b1b22;border-color:var(--line);border-left-color:var(--blade)}
+.sidebar-spacer{flex:1}
+.sidebar-logout{margin-top:4px}
+.dashboard-main{min-width:0;flex:1}
+.dashboard-wrap{max-width:1280px}
+.dashboard-welcome{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 26px;margin:0 0 22px;background:linear-gradient(110deg,#19191f,#111116);border:1px solid var(--line);border-left:3px solid var(--blade)}
+.dashboard-welcome h2{font-size:clamp(22px,3vw,32px);margin:7px 0}
+.dashboard-welcome p{margin:0;color:var(--muted);font-size:13px}
+.eyebrow{font:10px 'IBM Plex Mono',monospace;letter-spacing:2px;color:var(--blade)}
+.welcome-avatar{width:58px;height:58px;display:grid;place-items:center;background:#24242c;border:1px solid var(--blade);color:var(--blade);font:800 22px 'Big Shoulders Display',sans-serif;flex:0 0 58px}
+.dashboard-menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 24px}
+.dashboard-menu-card{position:relative;min-height:132px;padding:17px 18px;background:#17171d;border:1px solid var(--line);border-bottom:2px solid #34343d;color:var(--paper);text-decoration:none;display:flex;flex-direction:column;align-items:flex-start;gap:7px;transition:border-color .18s,transform .18s}
+.dashboard-menu-card:hover{border-color:var(--blade);border-bottom-color:var(--blade);transform:translateY(-2px)}
+.dashboard-menu-card b{font-size:20px;color:var(--blade);font-weight:500}
+.dashboard-menu-card strong{font-size:14px}
+.dashboard-menu-card small{font-size:11px;line-height:1.5;color:var(--muted);max-width:90%}
+.dashboard-menu-card:after{content:'↗';position:absolute;right:16px;top:17px;color:var(--muted);font-size:14px}
+.dashboard-shell .dash-card{border-radius:2px}
+.dashboard-shell .dash-card h3{letter-spacing:.3px}
+.dashboard-shell .stat{border-radius:0}
+@media(max-width:900px){.dashboard-sidebar{width:205px;flex-basis:205px}.dashboard-wrap{padding-left:22px;padding-right:22px}}
+@media(max-width:680px){.dashboard-shell{display:block}.dashboard-sidebar{position:relative;top:auto;width:100%;height:auto;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border-right:0;border-bottom:1px solid var(--line)}.sidebar-brand{grid-column:1/-1;padding:4px 8px 12px}.sidebar-label,.sidebar-spacer{display:none}.side-link{font-size:11px;padding:10px 8px}.dashboard-welcome{padding:18px}.dashboard-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-menu-card{min-height:124px;padding:14px}.dashboard-wrap{padding-left:16px;padding-right:16px}}
