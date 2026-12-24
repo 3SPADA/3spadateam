@@ -22,6 +22,22 @@
   .row-action.edit:hover{ color:var(--paper); }
   .row-action.delete{ color:var(--loss); }
   .row-action.delete:hover{ opacity:0.75; }
+
+  .stats-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+  .stats-modal.is-open{display:flex}
+  .stats-modal-card{width:min(100%,420px);padding:30px 26px;background:var(--ink-2);border:1px solid var(--line);text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.55);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);animation:statsModalIn .18s ease-out}
+  .stats-modal-icon{width:54px;height:54px;display:grid;place-items:center;margin:0 auto 16px;border:1px solid currentColor;border-radius:50%;font-size:28px;font-weight:700}
+  .stats-modal-card.success .stats-modal-icon{color:var(--win)}
+  .stats-modal-card.error .stats-modal-icon{color:var(--loss)}
+  .stats-modal-card.confirm .stats-modal-icon{color:var(--blade)}
+  .stats-modal-card h3{font-size:25px;margin-bottom:10px}
+  .stats-modal-card p{margin:0 auto 22px;font-size:14px;overflow-wrap:anywhere}
+  .stats-modal-actions{display:flex;gap:10px}
+  .stats-modal-actions button{flex:1;padding:12px 16px;border:1px solid var(--line);cursor:pointer;font:600 14px 'IBM Plex Sans',sans-serif}
+  .stats-modal-ok{background:var(--blade);color:var(--ink)}
+  .stats-modal-cancel{background:var(--ink-3);color:var(--paper)}
+  @keyframes statsModalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.stats-modal-card{animation:none}}
 </style>
 </head>
 <body>
@@ -142,6 +158,18 @@
   </div>
 </footer>
 
+
+<div class="stats-modal" id="stats-modal" aria-hidden="true">
+  <div class="stats-modal-card success" id="stats-modal-card" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title" aria-describedby="stats-modal-message">
+    <div class="stats-modal-icon" id="stats-modal-icon" aria-hidden="true">✓</div>
+    <h3 id="stats-modal-title">Berhasil</h3>
+    <p id="stats-modal-message"></p>
+    <div class="stats-modal-actions">
+      <button type="button" class="stats-modal-cancel" id="stats-modal-cancel" style="display:none">Batal</button>
+      <button type="button" class="stats-modal-ok" id="stats-modal-ok">OK</button>
+    </div>
+  </div>
+</div>
 <script src="../js/anti-inspect.js"></script>
 <script src="../js/config.js"></script>
 <script src="../js/main.js"></script>
