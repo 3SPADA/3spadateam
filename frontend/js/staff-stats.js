@@ -164,8 +164,7 @@ function exitEditMode() {
 }
 
 async function handleDelete(id) {
-  if (!confirm('Hapus data statistik ini? Tidak bisa dibatalkan.')) return;
-  const confirmed = await showStatsModal({ confirm: true, title: 'Hapus Statistik?', message: 'Data statistik ini akan dihapus permanen dan tidak bisa dibatalkan.' });
+    const confirmed = await showStatsModal({ confirm: true, title: 'Hapus Statistik?', message: 'Data statistik ini akan dihapus permanen dan tidak bisa dibatalkan.' });
   if (!confirmed) return;
   try {
     const res = await fetch(`${API_BASE}/stats/${id}`, {
