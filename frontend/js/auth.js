@@ -117,35 +117,6 @@ if (dashRoot) {
       document.getElementById('dash-role').textContent = (me.game_role || '-') + ' · ' + me.role.toUpperCase();
       _currentRole = me.role;
 
-      // Isi form Edit Profil dengan data saat ini
-      document.getElementById('profile-name').value = me.full_name || '';
-      document.getElementById('profile-ign').value = me.ign || '';
-      document.getElementById('profile-usia').value = me.age || '';
-
-      // Foto profil: input sekarang type=file, tidak diisi lewat .value —
-      // cukup tampilkan preview foto yang sudah ada (kalau ada)
-      _currentPhotoUrl = me.photo_url || null;
-      if (_currentPhotoUrl) {
-        const preview = document.getElementById('profile-photo-preview');
-        preview.src = _currentPhotoUrl;
-        preview.style.display = 'block';
-      }
-      document.getElementById('profile-photo').addEventListener('change', function () {
-        handlePhotoFileChange(this);
-      });
-
-      if (me.game_role) {
-        const roleInput = document.querySelector(`input[name="profile-role"][value="${me.game_role}"]`);
-        if (roleInput) roleInput.checked = true;
-      }
-      if (me.rank) {
-        const rankInput = document.querySelector(`input[name="profile-rank"][value="${me.rank}"]`);
-        if (rankInput) rankInput.checked = true;
-      }
-
-      document.getElementById('profile-form').addEventListener('submit', (e) => handleProfileSubmit(e, authHeaders));
-      document.getElementById('password-form').addEventListener('submit', (e) => handlePasswordSubmit(e, authHeaders));
-
       const isStaff = me.role === 'staff';
       const isManager = isStaff && me.staff_level === 'manager';
       const isAdmin = me.role === 'admin';
@@ -503,3 +474,40 @@ async function loadRoleDashboard(me, authHeaders) {
     }
   }
 }
+
+
+// ---------- ACCOUNT PAGES: PROFILE & SECURITY ----------
+const profileForm = document.getElementById('profile-form');
+const passwordForm = document.getElementById('password-form');
+if (profileForm || passwordForm) {
+  (async () => {
+    const token = getToken();
+    if (!token) { window.location.href = '../login/'; return; }
+    const authHeaders = { Authorization: 'Bearer ' + token };
+    try {
+      const res = await fetch(API_BASE + '/me', { headers: authHeaders });
+      if (res.status === 401) { clearToken(); window.location.href = '../login/'; return; }
+      const me = await res.json();
+      if (!res.ok) throw new Error(me.error || 'Gagal memuat akun');
+      _currentPhotoUrl = me.photo_url || null;
+      if (profileForm) {
+        document.getElementById('profile-name').value = me.full_name || '';
+        document.getElementById('profile-ign').value = me.ign || '';
+        document.getElementById('profile-usia').value = me.age || '';
+        if (_currentPhotoUrl) {
+          const preview = document.getElementById('profile-photo-preview');
+          preview.src = _currentPhotoUrl; preview.style.display = 'block';
+        }
+        document.getElementById('profile-photo').addEventListener('change', function(){ handlePhotoFileChange(this); });
+        if (me.game_role) { const el=document.querySelector(`input[name="profile-role"][value="${me.game_role}"]`); if(el) el.checked=true; }
+        if (me.rank) { const el=document.querySelector(`input[name="profile-rank"][value="${me.rank}"]`); if(el) el.checked=true; }
+        profileForm.addEventListener('submit', e => handleProfileSubmit(e, authHeaders));
+      }
+      if (passwordForm) passwordForm.addEventListener('submit', e => handlePasswordSubmit(e, authHeaders));
+    } catch (err) {
+      const msg = document.getElementById('account-page-msg');
+      if (msg) showMsg(msg, err.message || 'Gagal memuat akun', 'error');
+    }
+  })();
+}
+document.getElementById('account-logout')?.addEventListener('click', () => { clearToken(); window.location.href = '../login/'; });
