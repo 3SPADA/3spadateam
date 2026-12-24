@@ -30,7 +30,7 @@ async function getAuthUser(request, env) {
   if (!header.startsWith("Bearer ") || !env.JWT_SECRET) return null;
   try {
     const payload = await verifyToken(header.slice(7), env.JWT_SECRET);
-    const user = await env.DB.prepare("SELECT id, username, role, token_version FROM users WHERE id = ?").bind(payload.id).first();
+    const user = await env.DB.prepare("SELECT id, username, role, staff_level, token_version FROM users WHERE id = ?").bind(payload.id).first();
     if (!user || Number(user.token_version || 0) !== Number(payload.ver || 0)) return null;
     return user;
   } catch { return null; }
@@ -197,6 +197,15 @@ export default {
         if (actor.role !== "staff" && actor.role !== "admin") return { error: json({ error: "Akses khusus staff/admin" }, 403, origin) };
         return { actor };
       };
+      // Manager is a staff account with staff_level='manager'; only admin can assign this level.
+      const requireManager = async () => {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return { error: json({ error: "Belum login" }, 401, origin) };
+        if (actor.role !== "admin" && !(actor.role === "staff" && actor.staff_level === "manager")) {
+          return { error: json({ error: "Akses khusus manager/admin" }, 403, origin) };
+        }
+        return { actor };
+      };
       const readStaffBody = async () => {
         try { return { body: await request.json() }; }
         catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
@@ -207,6 +216,8 @@ export default {
         if (auth.error) return auth.error;
         const target = statsMatch[1] || null;
         if (request.method === "GET" && target === "all") {
+          const managerAuth = await requireManager();
+          if (managerAuth.error) return managerAuth.error;
           return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.defense, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
         }
         if (request.method === "POST" && !target) {
@@ -229,6 +240,8 @@ export default {
         }
         const statId = target && /^\d+$/.test(target) ? Number(target) : null;
         if (statId && request.method === "PUT") {
+          const managerAuth = await requireManager();
+          if (managerAuth.error) return managerAuth.error;
           const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
           const b = parsed.body, userId = Number(b.user_id);
           if (!Number.isInteger(userId) || userId <= 0 || !validDate(b.match_date) ||
@@ -248,6 +261,8 @@ export default {
           return json({ rating, message: "Statistik diperbarui" }, 200, origin);
         }
         if (statId && request.method === "DELETE") {
+          const adminAuth = await requireAdmin();
+          if (adminAuth.error) return adminAuth.error;
           const result = await db.prepare("DELETE FROM match_stats WHERE id = ?").bind(statId).run();
           if (!result.meta.changes) return json({ error: "Statistik tidak ditemukan" }, 404, origin);
           return json({ message: "Statistik dihapus" }, 200, origin);
@@ -257,7 +272,7 @@ export default {
 
       const announcementMatch = url.pathname.match(/^\/api\/announcements(?:\/(\d+))?$/);
       if (announcementMatch && ["POST","PUT","DELETE"].includes(request.method)) {
-        const auth = await requireStaff();
+        const auth = await requireManager();
         if (auth.error) return auth.error;
         const id = announcementMatch[1] ? Number(announcementMatch[1]) : null;
         if ((request.method === "POST" && id) || (request.method !== "POST" && !id)) return json({ error: "Rute pengumuman tidak valid" }, 400, origin);
@@ -283,7 +298,7 @@ export default {
       }
 
       if (url.pathname === "/api/reports/all" && request.method === "GET") {
-        const auth = await requireStaff();
+        const auth = await requireManager();
         if (auth.error) return auth.error;
         const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community') ORDER BY full_name ASC");
         const reports = await Promise.all(players.map(async player => ({
@@ -324,8 +339,26 @@ export default {
         const admin = await getAuthUser(request, env);
         if (!admin) return json({ error: "Belum login" }, 401, origin);
         if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
-        const users = await all(db, "SELECT id, username, full_name, role, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
+        const users = await all(db, "SELECT id, username, full_name, role, staff_level, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
         return json(users, 200, origin);
+      }
+
+      const accessLevelMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/access-level$/);
+      if (accessLevelMatch && request.method === "PUT") {
+        const admin = await getAuthUser(request, env);
+        if (!admin) return json({ error: "Belum login" }, 401, origin);
+        if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
+        const promotionAllowed = await applyPromoteRateLimit(request, env);
+        if (promotionAllowed === null) return json({ error: "Rate limiter PROMOTE_LIMIT belum dikonfigurasi." }, 503, origin);
+        if (!promotionAllowed) return json({ error: "Terlalu banyak perubahan akses. Coba lagi nanti." }, 429, origin);
+        let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const level = String(body.staff_level || "");
+        if (!["staff", "manager"].includes(level)) return json({ error: "Level akses tidak valid" }, 400, origin);
+        const targetId = Number(accessLevelMatch[1]);
+        const target = await db.prepare("SELECT id, role FROM users WHERE id = ?").bind(targetId).first();
+        if (!target || target.role !== "staff") return json({ error: "Target harus merupakan akun staff" }, 400, origin);
+        await db.prepare("UPDATE users SET staff_level = ?, token_version = token_version + 1 WHERE id = ?").bind(level, targetId).run();
+        return json({ message: "Level akses staff diperbarui", staff_level: level }, 200, origin);
       }
 
       const roleMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/role$/);
