@@ -46,7 +46,20 @@
         <a href="../admin/" id="link-admin-panel" class="hero-cta" style="display:none;">Panel Admin</a>
       </div>
 
-<div class="dashboard-welcome"><div><span class="eyebrow">3SPADA MEMBER AREA</span><h2>Selamat datang, <span id="welcome-name">...</span></h2><p>Semua aktivitas dan perkembanganmu dalam satu tempat.</p></div><div class="welcome-avatar">3S</div></div><div class="dashboard-menu-grid"><a class="dashboard-menu-card" href="#attendance-section"><b>▣</b><strong>Absensi Latihan</strong><small>Catat kehadiran dan riwayat</small></a><a class="dashboard-menu-card" href="#performance-section"><b>◫</b><strong>Performa Saya</strong><small>Rating dan statistik pertandingan</small></a><a class="dashboard-menu-card staff-only" id="card-stats" href="../staff-stats/" style="display:none"><b>＋</b><strong>Input Statistik</strong><small>Input hasil pertandingan</small></a><a class="dashboard-menu-card staff-only" id="card-announcements" href="../announcements/" style="display:none"><b>▤</b><strong>Kelola Pengumuman</strong><small>Publikasikan informasi</small></a><a class="dashboard-menu-card staff-only" id="card-reports" href="../reports/" style="display:none"><b>▥</b><strong>Laporan Performa Tim</strong><small>Pantau performa anggota</small></a></div>      <div class="dash-card" style="margin-bottom:24px;">
+<div class="dashboard-welcome"><div><span class="eyebrow">3SPADA MEMBER AREA</span><h2>Selamat datang, <span id="welcome-name">...</span></h2><p>Semua aktivitas dan perkembanganmu dalam satu tempat.</p></div><div class="welcome-avatar">3S</div></div><div class="dashboard-menu-grid"><a class="dashboard-menu-card" href="#attendance-section"><b>▣</b><strong>Absensi Latihan</strong><small>Catat kehadiran dan riwayat</small></a><a class="dashboard-menu-card" href="#performance-section"><b>◫</b><strong>Performa Saya</strong><small>Rating dan statistik pertandingan</small></a><a class="dashboard-menu-card staff-only" id="card-stats" href="../staff-stats/" style="display:none"><b>＋</b><strong>Input Statistik</strong><small>Input hasil pertandingan</small></a><a class="dashboard-menu-card staff-only" id="card-announcements" href="../announcements/" style="display:none"><b>▤</b><strong>Kelola Pengumuman</strong><small>Publikasikan informasi</small></a><a class="dashboard-menu-card staff-only" id="card-reports" href="../reports/" style="display:none"><b>▥</b><strong>Laporan Performa Tim</strong><small>Pantau performa anggota</small></a></div>
+      <section id="role-dashboard" class="dash-card" style="display:none;margin:0 0 24px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div><span class="section-num" id="role-dashboard-kicker">OVERVIEW</span><h3 id="role-dashboard-title" style="margin:4px 0 0;">Ringkasan Dashboard</h3></div>
+          <span id="role-dashboard-period" style="font-size:12px;color:var(--muted);">Data terkini</span>
+        </div>
+        <div id="role-kpi-grid" class="stat-row" style="margin-top:18px;"></div>
+        <div id="role-chart-grid" class="dash-grid" style="margin-top:18px;">
+          <div class="dash-card"><h3 id="role-chart-one-title">Grafik Performa</h3><canvas id="role-chart-one" height="150"></canvas><p id="role-chart-one-empty" style="display:none;color:var(--muted);font-size:13px;">Belum ada data untuk ditampilkan.</p></div>
+          <div class="dash-card"><h3 id="role-chart-two-title">Ringkasan Statistik</h3><canvas id="role-chart-two" height="150"></canvas><p id="role-chart-two-empty" style="display:none;color:var(--muted);font-size:13px;">Belum ada data untuk ditampilkan.</p></div>
+        </div>
+        <div id="staff-dashboard-note" style="display:none;margin-top:16px;color:var(--muted);font-size:13px;line-height:1.7;"></div>
+      </section>
+      <div class="dash-card" style="margin-bottom:24px;">
         <h3>📣 Pengumuman</h3>
         <div id="announcements-list" style="margin-top:14px; display:flex; flex-direction:column; gap:14px;">
           <p style="color:var(--muted); font-size:14px; margin:0;">Memuat pengumuman...</p>
