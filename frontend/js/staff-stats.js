@@ -5,6 +5,49 @@ const guardMsg = document.getElementById('staff-guard-msg');
 
 let _authHeaders = null;
 let _statsCache = [];
+let _statsModalResolver = null;
+
+function showStatsModal({ type = 'success', title, message, confirm = false }) {
+  const modal = document.getElementById('stats-modal');
+  const card = document.getElementById('stats-modal-card');
+  const icon = document.getElementById('stats-modal-icon');
+  const cancel = document.getElementById('stats-modal-cancel');
+  const ok = document.getElementById('stats-modal-ok');
+  if (!modal || !card) return Promise.resolve(!confirm);
+
+  card.className = 'stats-modal-card ' + (confirm ? 'confirm' : type);
+  icon.textContent = confirm ? '!' : (type === 'error' ? '×' : '✓');
+  document.getElementById('stats-modal-title').textContent = title || (confirm ? 'Konfirmasi' : type === 'error' ? 'Terjadi Kesalahan' : 'Berhasil');
+  document.getElementById('stats-modal-message').textContent = message || '';
+  cancel.style.display = confirm ? 'block' : 'none';
+  ok.textContent = confirm ? 'Ya, Hapus' : 'OK';
+  modal.classList.add('is-open');
+  modal.setAttribute('aria-hidden', 'false');
+  ok.focus();
+
+  return new Promise(resolve => { _statsModalResolver = resolve; });
+}
+
+function closeStatsModal(result = false) {
+  const modal = document.getElementById('stats-modal');
+  if (!modal) return;
+  modal.classList.remove('is-open');
+  modal.setAttribute('aria-hidden', 'true');
+  if (_statsModalResolver) {
+    const resolve = _statsModalResolver;
+    _statsModalResolver = null;
+    resolve(result);
+  }
+}
+
+document.getElementById('stats-modal-ok')?.addEventListener('click', () => closeStatsModal(true));
+document.getElementById('stats-modal-cancel')?.addEventListener('click', () => closeStatsModal(false));
+document.getElementById('stats-modal')?.addEventListener('click', e => {
+  if (e.target.id === 'stats-modal') closeStatsModal(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('stats-modal')?.classList.contains('is-open')) closeStatsModal(false);
+});
 
 if (staffRoot) {
   (async () => {
@@ -57,7 +100,6 @@ if (staffRoot) {
 
 async function handleFormSubmit(e) {
   e.preventDefault();
-  const msg = document.getElementById('stats-form-msg');
   const editId = document.getElementById('stat-edit-id').value;
   const select = document.getElementById('stat-player');
 
@@ -86,11 +128,11 @@ async function handleFormSubmit(e) {
     if (!res.ok) throw new Error(data.error || 'Gagal menyimpan statistik');
 
     const ratingMsg = data.rating !== undefined ? ` (rating: ${data.rating})` : '';
-    showMsg(msg, (isEdit ? 'Statistik diperbarui.' : 'Statistik tersimpan.') + ratingMsg, 'success');
     exitEditMode();
     await loadAllStats();
+    await showStatsModal({ type: 'success', title: isEdit ? 'Statistik Diperbarui' : 'Statistik Tersimpan', message: (isEdit ? 'Perubahan statistik berhasil disimpan.' : 'Statistik pertandingan berhasil ditambahkan.') + ratingMsg });
   } catch (err) {
-    showMsg(msg, err.message, 'error');
+    await showStatsModal({ type: 'error', title: 'Gagal Menyimpan', message: err.message });
   }
 }
 
@@ -123,7 +165,8 @@ function exitEditMode() {
 
 async function handleDelete(id) {
   if (!confirm('Hapus data statistik ini? Tidak bisa dibatalkan.')) return;
-  const msg = document.getElementById('stats-form-msg');
+  const confirmed = await showStatsModal({ confirm: true, title: 'Hapus Statistik?', message: 'Data statistik ini akan dihapus permanen dan tidak bisa dibatalkan.' });
+  if (!confirmed) return;
   try {
     const res = await fetch(`${API_BASE}/stats/${id}`, {
       method: 'DELETE',
@@ -131,11 +174,11 @@ async function handleDelete(id) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal menghapus statistik');
-    showMsg(msg, 'Statistik dihapus.', 'success');
     if (document.getElementById('stat-edit-id').value == id) exitEditMode();
     await loadAllStats();
+    await showStatsModal({ type: 'success', title: 'Statistik Dihapus', message: 'Data statistik berhasil dihapus.' });
   } catch (err) {
-    showMsg(msg, err.message, 'error');
+    await showStatsModal({ type: 'error', title: 'Gagal Menghapus', message: err.message });
   }
 }
 
