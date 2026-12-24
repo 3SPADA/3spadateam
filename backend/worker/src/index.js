@@ -371,7 +371,7 @@ export default {
         try { return { body: await request.json() }; }
         catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
       };
-      const validDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      function validDate(value) { return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")); }
       const adminCollections = {
         events: {
           table: "events", list: "SELECT id, event_date, name, location, tag FROM events ORDER BY event_date ASC",
