@@ -40,7 +40,7 @@
 </aside>
 <main class="main">
   <div class="topbar"><div class="crumb">WORKSPACE / OVERVIEW</div><div class="profile"><div class="avatar">A</div><div><strong style="display:block;font-size:12px">Administrator</strong><small class="muted">Super Admin</small></div></div></div>
-  <div class="heading"><div><div class="eyebrow">3SPADA MANAGEMENT SYSTEM</div><h1>ADMIN OVERVIEW</h1></div><p>Selamat datang kembali. Pantau kondisi organisasi dan akses pengelolaan utama dari satu tempat.</p></div>
+  <div class="heading"><div><div class="eyebrow">3SPADA MANAGEMENT SYSTEM</div><h1>ADMIN OVERVIEW</h1></div><p id="admin-greeting" aria-live="polite">Memuat sapaan, Boss...</p></div>
   <section class="grid">
     <article class="stat"><div class="stat-label">Total Anggota</div><div class="stat-value">—</div><div class="stat-foot">PLAYER + STAFF</div></article>
     <article class="stat"><div class="stat-label">Divisi Aktif</div><div class="stat-value">—</div><div class="stat-foot">ACTIVE DIVISIONS</div></article>
@@ -67,5 +67,51 @@
   <div class="notice">Ini adalah preview desain awal Admin V2. Angka statistik, aktivitas, dan tombol navigasi belum terhubung ke API. Bagian User Activity adalah rancangan audit trail dan belum membaca log aktivitas nyata. Setelah layout disetujui, tahap berikutnya mengintegrasikan komponen ini dengan fungsi admin yang sudah ada tanpa mengubah backend.</div>
 </main>
 </div>
+<script>
+(() => {
+  const greeting = document.getElementById('admin-greeting');
+  if (!greeting) return;
+
+  const messages = {
+    morning: [
+      'Jangan lupa ngopi dulu, Boss. Biar otak ikut loading!',
+      'Pagi-pagi sudah produktif. Kopinya jangan sampai ketinggalan!',
+      'Semangat, Boss! Jangan sampai yang panas cuma kopi, kerjaan juga harus panas!'
+    ],
+    noon: [
+      'Wah, sudah makan belum? Jangan sampai perut ikut demo saat rapat!',
+      'Istirahat sebentar, Boss. Server saja butuh jeda!',
+      'Jangan lupa makan. Urusan organisasi bisa lanjut setelah kenyang!'
+    ],
+    afternoon: [
+      'Sudah sore, Boss. Cek progres sebentar sebelum tutup hari!',
+      'Kopi sore boleh, asal pekerjaan jangan ikut tertidur!',
+      'Sedikit lagi, Boss. Rapikan yang tertunda, lalu waktunya istirahat!'
+    ],
+    night: [
+      'Masih lembur, Boss? Jangan lupa istirahat. Admin juga manusia!',
+      'Malam-malam masih mengurus 3SPADA. Dedikasi luar biasa, Boss!',
+      'Kalau sudah selesai, waktunya recharge. Besok kita gas lagi!'
+    ]
+  };
+
+  const getPeriod = hour => {
+    if (hour >= 5 && hour < 11) return ['Selamat pagi, Boss!', messages.morning];
+    if (hour >= 11 && hour < 15) return ['Selamat siang, Boss!', messages.noon];
+    if (hour >= 15 && hour < 18) return ['Selamat sore, Boss!', messages.afternoon];
+    return ['Selamat malam, Boss!', messages.night];
+  };
+
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    hourCycle: 'h23'
+  }).format(now));
+  const [title, options] = getPeriod(hour);
+  const message = options[Math.floor(Math.random() * options.length)];
+  greeting.textContent = title + ' ' + message;
+})();
+</script>
 </body>
 </html>
