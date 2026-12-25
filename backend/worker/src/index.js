@@ -401,6 +401,55 @@ export default {
         if (actor.role !== "admin") return { error: json({ error: "Akses khusus admin" }, 403, origin) };
         return { actor };
       };
+      // Division management API. Each user has one division_id at most.
+      if (url.pathname === "/api/divisions" && request.method === "GET") {
+        const rows = await all(db, "SELECT d.id, d.name, d.slug, d.description, d.logo_url, d.color, d.sort_order, COUNT(u.id) AS member_count FROM divisions d LEFT JOIN users u ON u.division_id = d.id WHERE d.status = 'active' GROUP BY d.id ORDER BY d.sort_order, d.name");
+        return json(rows, 200, origin);
+      }
+      if (url.pathname === "/api/admin/divisions" && request.method === "GET") {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const rows = await all(db, "SELECT d.id, d.name, d.slug, d.description, d.logo_url, d.color, d.status, d.sort_order, COUNT(u.id) AS member_count FROM divisions d LEFT JOIN users u ON u.division_id = d.id GROUP BY d.id ORDER BY d.sort_order, d.name");
+        return json(rows, 200, origin);
+      }
+      if (url.pathname === "/api/admin/divisions" && request.method === "POST") {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const parsed = await readBody(); if (parsed.error) return parsed.error;
+        const b = parsed.body || {};
+        const name = String(b.name || "").trim().slice(0, 80);
+        const slug = String(b.slug || name.toLowerCase().replaceAll(" ", "-")).trim().toLowerCase();
+        const color = String(b.color || "#ff2e4d");
+        if (!name || !slug || !/^[a-z0-9-]{2,80}$/.test(slug) || !/^#[0-9a-fA-F]{6}$/.test(color)) return json({ error: "Data divisi tidak valid" }, 400, origin);
+        try {
+          const result = await db.prepare("INSERT INTO divisions (name, slug, description, logo_url, color, sort_order) VALUES (?, ?, ?, ?, ?, ?)").bind(name, slug, String(b.description || "").trim().slice(0, 500) || null, String(b.logo_url || "").trim().slice(0, 500) || null, color, Number(b.sort_order) || 0).run();
+          return json({ id: result.meta.last_row_id, message: "Divisi dibuat" }, 201, origin);
+        } catch (error) {
+          if (String(error).includes("UNIQUE")) return json({ error: "Slug divisi sudah digunakan" }, 409, origin);
+          throw error;
+        }
+      }
+      const divisionParts = url.pathname.split("/").filter(Boolean);
+      if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "users" && divisionParts[4] === "division" && divisionParts.length === 5 && request.method === "PATCH") {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const memberId = Number(divisionParts[3]);
+        const parsed = await readBody(); if (parsed.error) return parsed.error;
+        const raw = parsed.body && parsed.body.division_id;
+        const nextId = raw === null || raw === "" ? null : Number(raw);
+        if (nextId !== null && (!Number.isInteger(nextId) || nextId < 1)) return json({ error: "ID divisi tidak valid" }, 400, origin);
+        const member = await db.prepare("SELECT id, role, division_id FROM users WHERE id = ?").bind(memberId).first();
+        if (!member) return json({ error: "Anggota tidak ditemukan" }, 404, origin);
+        if (!["player", "staff", "admin"].includes(member.role)) return json({ error: "Hanya roster tim yang dapat ditempatkan dalam divisi" }, 400, origin);
+        if (nextId !== null) {
+          const division = await db.prepare("SELECT id FROM divisions WHERE id = ? AND status = 'active'").bind(nextId).first();
+          if (!division) return json({ error: "Divisi aktif tidak ditemukan" }, 404, origin);
+        }
+        if ((member.division_id == null && nextId === null) || Number(member.division_id) === nextId) return json({ message: "Anggota sudah berada pada divisi tersebut" }, 200, origin);
+        await db.batch([
+          db.prepare("UPDATE users SET division_id = ? WHERE id = ?").bind(nextId, memberId),
+          db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, ?, ?, ?)").bind(memberId, member.division_id, nextId, auth.actor.id, String(parsed.body.note || "").trim().slice(0, 300) || null)
+        ]);
+        return json({ message: "Divisi anggota diperbarui" }, 200, origin);
+      }
+      
       // Weekly Player Spotlight: public image delivery and admin-only writes via Supabase Storage.
       const weeklyBucket = env.SUPABASE_BUCKET || "weekly-player";
       const weeklyObjectPath = "spotlight.png";
