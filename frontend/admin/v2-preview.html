@@ -99,17 +99,24 @@
     <section class="panel"><div class="panel-head"><h2>AKSES CEPAT</h2><span class="muted" style="font:10px 'IBM Plex Mono'">SHORTCUTS</span></div>
       <div class="quick"><button><b>＋ Tambah Divisi</b><small>Organisasi</small></button><button><b>♙ Kelola Anggota</b><small>Roster tim</small></button><button><b>＋ Buat Event</b><small>Konten website</small></button><button><b>◷ Kelola Absensi</b><small>Operasional</small></button></div>
       <div style="margin-top:20px">
-        <div class="panel-head"><h2>USER ACTIVITY</h2><span class="muted" style="font:10px 'IBM Plex Mono'">AUDIT TRAIL</span></div>
-        <div class="health"><span class="muted">Login gagal</span><strong style="color:var(--amber);font:11px 'IBM Plex Mono'">0 EVENT*</strong></div>
-        <div class="health"><span class="muted">Perubahan data</span><strong style="color:var(--green);font:11px 'IBM Plex Mono'">0 EVENT*</strong></div>
-        <div class="health"><span class="muted">Aksi berisiko / gagal</span><strong style="color:var(--red);font:11px 'IBM Plex Mono'">0 EVENT*</strong></div>
-        <div style="margin-top:12px;padding:11px;background:#0d0d11;border:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.55">Pantau aktivitas akun admin, perubahan roster/divisi, penghapusan, percobaan akses ditolak, dan kegagalan validasi untuk membantu investigasi human error.</div>
+        <div class="panel-head"><h2>USER ACTIVITY</h2><span class="muted" style="font:10px 'IBM Plex Mono'">AUDIT TRAIL · 7 HARI</span></div>
+        <div class="health"><span class="muted">Total aktivitas</span><strong id="audit-total" style="font:11px 'IBM Plex Mono'">—</strong></div>
+        <div class="health"><span class="muted">Berhasil</span><strong id="audit-success" style="color:var(--green);font:11px 'IBM Plex Mono'">—</strong></div>
+        <div class="health"><span class="muted">Gagal</span><strong id="audit-failed" style="color:var(--red);font:11px 'IBM Plex Mono'">—</strong></div>
+        <div style="display:flex;gap:7px;margin:12px 0;flex-wrap:wrap">
+          <select id="audit-status" class="chart-tag" aria-label="Filter status"><option value="">SEMUA STATUS</option><option value="success">BERHASIL</option><option value="failed">GAGAL</option></select>
+          <button id="audit-refresh" class="chart-tag" type="button">↻ MUAT ULANG</button>
+        </div>
+        <div id="audit-list" aria-live="polite" style="max-height:310px;overflow:auto"><div class="chart-foot">Memuat audit trail...</div></div>
+        <div style="margin-top:12px;padding:11px;background:#0d0d11;border:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.55">Catatan aktivitas admin dan percobaan login gagal. Hanya akun admin yang dapat melihat catatan ini.</div>
       </div>
     </section>
   </div>
-  <div class="notice">Statistik dan diagram membaca data agregat dari API staging. Daftar aktivitas, audit trail, dan navigasi masih berupa rancangan visual dan belum terhubung ke sistem produksi.</div>
+  <div class="notice">Statistik dan audit trail membaca data dari API staging. Navigasi dan beberapa panel lain masih berupa rancangan visual.</div>
 </main>
 </div>
+<script src="../js/config.js"></script>
+<script src="../js/auth.js"></script>
 <script>
 (() => {
   const API = "https://3spada-api-staging.r3dlavaofficial.workers.dev";
@@ -170,6 +177,39 @@
   }
   byId("growth-period")?.addEventListener("change", loadAnalytics);
   loadAnalytics();
+  const auditList = byId("audit-list");
+  const auditTime = value => new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(value.replace(" ", "T") + "Z"));
+  async function loadAudit() {
+    if (!auditList) return;
+    const token = typeof getToken === "function" ? getToken() : null;
+    if (!token) { auditList.textContent = "Login admin diperlukan untuk melihat audit trail."; return; }
+    auditList.textContent = "Memuat aktivitas...";
+    try {
+      const status = byId("audit-status")?.value || "";
+      const base = typeof API_BASE !== "undefined" ? API_BASE : API;
+      const response = await fetch(base + "/admin/audit-logs?limit=50" + (status ? "&status=" + encodeURIComponent(status) : ""), { headers: { "Authorization": "Bearer " + token, "Accept": "application/json" } });
+      if (response.status === 401 || response.status === 403) throw new Error("Akses admin diperlukan. Silakan login ulang melalui halaman admin.");
+      if (!response.ok) throw new Error("API audit "+response.status);
+      const data = await response.json();
+      byId("audit-total").textContent = number(data.summary?.total);
+      byId("audit-success").textContent = number(data.summary?.success);
+      byId("audit-failed").textContent = number(data.summary?.failed);
+      const rows = data.rows || [];
+      if (!rows.length) { auditList.textContent = "Belum ada aktivitas tercatat."; return; }
+      auditList.innerHTML = rows.map(row => {
+        const failed = row.status === "failed";
+        return '<div class="activity"><span class="dot" style="background:'+(failed?'var(--red)':'var(--green)')+'"></span><div style="min-width:0"><strong>'+escapeAudit(row.summary)+'</strong><small>'+escapeAudit(row.actor_name)+' · '+escapeAudit(row.action)+' · '+auditTime(row.created_at)+'</small><small style="color:'+(failed?'var(--red)':'var(--green)')+'">'+(failed?'GAGAL':'BERHASIL')+(row.entity ? ' · '+escapeAudit(row.entity)+(row.entity_id?' #'+escapeAudit(row.entity_id):'') : '')+'</small></div></div>';
+      }).join("");
+    } catch (error) {
+      auditList.textContent = error.message || "Gagal memuat audit trail.";
+      console.error(error);
+    }
+  }
+  function escapeAudit(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[ch]); }
+  byId("audit-status")?.addEventListener("change", loadAudit);
+  byId("audit-refresh")?.addEventListener("click", loadAudit);
+  loadAudit();
+
 })();
 
 (() => {
