@@ -64,37 +64,30 @@
   <div class="topbar"><div class="crumb">WORKSPACE / OVERVIEW</div><div class="profile"><div class="avatar">A</div><div><strong style="display:block;font-size:12px">Administrator</strong><small class="muted">Super Admin</small></div></div></div>
   <div class="heading"><div><div class="eyebrow">3SPADA MANAGEMENT SYSTEM</div><h1>ADMIN OVERVIEW</h1></div><p id="admin-greeting" aria-live="polite">Memuat sapaan, Boss...</p></div>
   <section class="grid">
-    <article class="stat"><div class="stat-label">Total Anggota</div><div class="stat-value">—</div><div class="stat-foot">PLAYER + STAFF</div></article>
-    <article class="stat"><div class="stat-label">Divisi Aktif</div><div class="stat-value">—</div><div class="stat-foot">ACTIVE DIVISIONS</div></article>
-    <article class="stat"><div class="stat-label">Total Player</div><div class="stat-value">—</div><div class="stat-foot">REGISTERED PLAYERS</div></article>
-    <article class="stat"><div class="stat-label">Total Staff</div><div class="stat-value">—</div><div class="stat-foot">REGISTERED STAFF</div></article>
+    <article class="stat"><div class="stat-label">Total Anggota</div><div class="stat-value" id="stat-total-members">—</div><div class="stat-foot">PLAYER + STAFF</div></article>
+    <article class="stat"><div class="stat-label">Divisi Aktif</div><div class="stat-value" id="stat-active-divisions">—</div><div class="stat-foot">ACTIVE DIVISIONS</div></article>
+    <article class="stat"><div class="stat-label">Total Player</div><div class="stat-value" id="stat-total-players">—</div><div class="stat-foot">REGISTERED PLAYERS</div></article>
+    <article class="stat"><div class="stat-label">Total Staff</div><div class="stat-value" id="stat-total-staff">—</div><div class="stat-foot">REGISTERED STAFF</div></article>
   </section>
 
   <section class="analytics-grid" aria-label="Statistik dan diagram">
     <article class="chart-panel">
-      <div class="chart-head"><div><h2>PERTUMBUHAN ANGGOTA</h2><div class="chart-sub">Tren anggota baru per bulan</div></div><span class="chart-tag">6 BULAN</span></div>
-      <div class="bar-chart" role="img" aria-label="Diagram batang contoh pertumbuhan anggota selama enam bulan">
-        <div class="bar-col"><div class="bar-pair"><i class="bar" style="height:35%"></i><i class="bar alt" style="height:22%"></i></div><span class="bar-label">JUL</span></div>
-        <div class="bar-col"><div class="bar-pair"><i class="bar" style="height:48%"></i><i class="bar alt" style="height:30%"></i></div><span class="bar-label">AGS</span></div>
-        <div class="bar-col"><div class="bar-pair"><i class="bar" style="height:42%"></i><i class="bar alt" style="height:38%"></i></div><span class="bar-label">SEP</span></div>
-        <div class="bar-col"><div class="bar-pair"><i class="bar" style="height:65%"></i><i class="bar alt" style="height:42%"></i></div><span class="bar-label">OKT</span></div>
-        <div class="bar-col"><div class="bar-pair"><i class="bar" style="height:78%"></i><i class="bar alt" style="height:48%"></i></div><span class="bar-label">NOV</span></div>
-        <div class="bar-col"><div class="bar-pair"><i class="bar" style="height:92%"></i><i class="bar alt" style="height:55%"></i></div><span class="bar-label">DES</span></div>
-      </div>
+      <div class="chart-head"><div><h2>PERTUMBUHAN ANGGOTA</h2><div class="chart-sub">Tren anggota baru per bulan</div></div><select id="growth-period" class="chart-tag" aria-label="Periode grafik"><option value="6">6 BULAN</option><option value="12">12 BULAN</option></select></div>
+      <div class="bar-chart" id="growth-chart" aria-label="Pertumbuhan anggota per bulan"><div class="chart-foot">Memuat data pertumbuhan...</div></div>
       <div class="legend"><span><i></i>Player</span><span><i class="alt"></i>Staff</span></div>
-      <div class="chart-foot">Visual contoh untuk rancangan. Data aktual akan diambil dari riwayat pendaftaran anggota.</div>
+      <div class="chart-foot">Data pendaftaran baru per bulan dari database 3SPADA.</div>
     </article>
     <article class="chart-panel">
       <div class="chart-head"><div><h2>KOMPOSISI ANGGOTA</h2><div class="chart-sub">Distribusi berdasarkan kategori</div></div><span class="chart-tag">OVERVIEW</span></div>
       <div class="donut-wrap">
-        <div class="donut" role="img" aria-label="Diagram donat contoh komposisi anggota"><div class="donut-center"><strong>100%</strong><small>ANGGOTA</small></div></div>
+        <div class="donut" id="composition-donut" role="img" aria-label="Komposisi anggota"><div class="donut-center"><strong id="composition-total">—</strong><small>ANGGOTA</small></div></div>
         <div class="donut-legend">
-          <div><i></i><span>Player</span><b>58%</b></div>
-          <div><i class="staff"></i><span>Staff</span><b>24%</b></div>
-          <div><i class="community"></i><span>Community</span><b>18%</b></div>
+          <div><i></i><span>Player</span><b id="composition-player">—</b></div>
+          <div><i class="staff"></i><span>Staff</span><b id="composition-staff">—</b></div>
+          <div><i class="community"></i><span>Community</span><b id="composition-community">—</b></div>
         </div>
       </div>
-      <div class="chart-foot">Visual contoh. Komposisi final mengikuti role anggota pada database.</div>
+      <div class="chart-foot">Persentase dihitung dari Player, Staff, dan Community.</div>
     </article>
   </section>
 \n  <div class="section-row">
@@ -114,10 +107,71 @@
       </div>
     </section>
   </div>
-  <div class="notice">Ini adalah preview desain awal Admin V2. Angka statistik, aktivitas, dan tombol navigasi belum terhubung ke API. Bagian User Activity adalah rancangan audit trail dan belum membaca log aktivitas nyata. Setelah layout disetujui, tahap berikutnya mengintegrasikan komponen ini dengan fungsi admin yang sudah ada tanpa mengubah backend.</div>
+  <div class="notice">Statistik dan diagram membaca data agregat dari API staging. Daftar aktivitas, audit trail, dan navigasi masih berupa rancangan visual dan belum terhubung ke sistem produksi.</div>
 </main>
 </div>
 <script>
+(() => {
+  const API = "https://3spada-api-staging.r3dlavaofficial.workers.dev";
+  const byId = id => document.getElementById(id);
+  const number = value => new Intl.NumberFormat("id-ID").format(Number(value || 0));
+  const monthLabel = value => {
+    const [year, month] = value.split("-").map(Number);
+    return new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1))).toUpperCase();
+  };
+  function setStat(id, value) { const el = byId(id); if (el) el.textContent = number(value); }
+  function renderGrowth(rows) {
+    const chart = byId("growth-chart");
+    if (!chart) return;
+    const max = Math.max(1, ...rows.flatMap(row => [row.player, row.staff]));
+    chart.innerHTML = rows.map(row => {
+      const player = Math.max(2, row.player / max * 100);
+      const staff = Math.max(2, row.staff / max * 100);
+      return '<div class="bar-col"><div class="bar-pair"><i class="bar" title="Player: '+number(row.player)+'" style="height:'+player+'%"></i><i class="bar alt" title="Staff: '+number(row.staff)+'" style="height:'+staff+'%"></i></div><span class="bar-label">'+monthLabel(row.month)+'</span></div>';
+    }).join("");
+  }
+  function renderComposition(totals) {
+    const player = Number(totals.total_players || 0);
+    const staff = Number(totals.total_staff || 0);
+    const community = Number(totals.total_community || 0);
+    const total = player + staff + community;
+    const p = total ? player / total * 100 : 0;
+    const s = total ? staff / total * 100 : 0;
+    const c = total ? community / total * 100 : 0;
+    const donut = byId("composition-donut");
+    if (donut) donut.style.background = total
+      ? 'conic-gradient(var(--red) 0 '+p+'%,#777783 '+p+'% '+(p+s)+'%,#e8b45a '+(p+s)+'% 100%)'
+      : 'conic-gradient(var(--line) 0 100%)';
+    if (byId("composition-total")) byId("composition-total").textContent = number(total);
+    if (byId("composition-player")) byId("composition-player").textContent = p.toFixed(1)+"%";
+    if (byId("composition-staff")) byId("composition-staff").textContent = s.toFixed(1)+"%";
+    if (byId("composition-community")) byId("composition-community").textContent = c.toFixed(1)+"%";
+  }
+  async function loadAnalytics() {
+    const months = byId("growth-period")?.value || "6";
+    const chart = byId("growth-chart");
+    if (chart) chart.innerHTML = '<div class="chart-foot">Memuat statistik...</div>';
+    try {
+      const response = await fetch(API + "/api/dashboard/analytics?months=" + months, { headers: { "Accept": "application/json" } });
+      if (!response.ok) throw new Error("API "+response.status);
+      const data = await response.json();
+      const totals = data.totals || {};
+      setStat("stat-total-members", totals.total_members);
+      setStat("stat-active-divisions", totals.active_divisions);
+      setStat("stat-total-players", totals.total_players);
+      setStat("stat-total-staff", totals.total_staff);
+      renderGrowth(data.growth || []);
+      renderComposition(totals);
+    } catch (error) {
+      ["stat-total-members","stat-active-divisions","stat-total-players","stat-total-staff"].forEach(id => { if (byId(id)) byId(id).textContent = "—"; });
+      if (chart) chart.innerHTML = '<div class="chart-foot">Statistik belum dapat dimuat. Pastikan Worker staging sudah di-deploy dan origin preview diizinkan.</div>';
+      console.error("Gagal memuat dashboard analytics:", error);
+    }
+  }
+  byId("growth-period")?.addEventListener("change", loadAnalytics);
+  loadAnalytics();
+})();
+
 (() => {
   const greeting = document.getElementById('admin-greeting');
   if (!greeting) return;
