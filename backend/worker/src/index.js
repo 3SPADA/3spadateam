@@ -302,6 +302,7 @@ export default {
         if (request.method === "POST") {
           const result = await db.prepare("INSERT INTO announcements (title, message, pinned, created_by) VALUES (?, ?, ?, ?)")
             .bind(title, message, pinned, auth.actor.id).run();
+          await writeAudit({ actor: auth.actor, action: "announcement_create", entity: "announcement", entityId: result.meta.last_row_id, summary: "Pengumuman diterbitkan", details: { title, pinned: Boolean(pinned) } });
           return json({ id: result.meta.last_row_id, message: "Pengumuman diterbitkan" }, 201, origin);
         }
         const result = await db.prepare("UPDATE announcements SET title = ?, message = ?, pinned = ? WHERE id = ?")
@@ -482,6 +483,7 @@ export default {
         try {
           const result = await db.prepare("UPDATE divisions SET name = ?, slug = ?, description = ?, logo_url = ?, color = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(name, slug, String(b.description || "").trim().slice(0, 500) || null, String(b.logo_url || "").trim().slice(0, 500) || null, color, Number(b.sort_order) || 0, id).run();
           if (!result.meta.changes) return json({ error: "Divisi tidak ditemukan" }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "division_update", entity: "division", entityId: id, summary: "Data divisi diperbarui", details: { name, slug, color } });
           return json({ message: "Divisi diperbarui" }, 200, origin);
         } catch (error) {
           if (String(error).includes("UNIQUE")) return json({ error: "Slug divisi sudah digunakan" }, 409, origin);
@@ -671,6 +673,7 @@ export default {
         const entries = Object.entries(parsed.body);
         if (!entries.length || entries.length > allowedKeys.size || entries.some(([k,v]) => !allowedKeys.has(k) || typeof v !== "string" || v.length > 5000)) return json({ error: "Konten tidak valid" }, 400, origin);
         for (const [key, value] of entries) await db.prepare("INSERT INTO site_content (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, value).run();
+        await writeAudit({ actor: auth.actor, action: "site_content_update", entity: "site_content", summary: "Konten halaman website diperbarui", details: { keys: entries.map(([key]) => key) } });
         return json({ message: "Konten halaman diperbarui" }, 200, origin);
       }
 
