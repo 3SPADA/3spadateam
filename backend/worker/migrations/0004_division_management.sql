@@ -1,8 +1,6 @@
 -- Division ownership is stored directly on users: a user can have only one active division.
 
 
-ALTER TABLE users ADD COLUMN division_id INTEGER REFERENCES divisions(id) ON DELETE SET NULL;
-
 CREATE TABLE divisions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -15,6 +13,8 @@ CREATE TABLE divisions (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE users ADD COLUMN division_id INTEGER REFERENCES divisions(id) ON DELETE SET NULL;
 
 CREATE INDEX idx_users_division_id ON users(division_id);
 
