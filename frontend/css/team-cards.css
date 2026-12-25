@@ -1,0 +1,47 @@
+/* 3SPADA Team Cards — isolated 2.5D card system */
+.tc25-card-wrap{position:relative;width:100%;max-width:320px;aspect-ratio:2/3;margin:0 auto;perspective:1200px;isolation:isolate;filter:drop-shadow(0 18px 22px #000b);touch-action:pan-y}
+.tc25-card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.2,.72,.18,1);cursor:pointer;outline:none}
+.tc25-card:focus-visible{outline:2px solid #ff2e4d;outline-offset:7px}
+.tc25-card.is-flipped{transform:rotateY(180deg)}
+.tc25-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;clip-path:polygon(9% 0,91% 0,100% 6%,100% 94%,91% 100%,9% 100%,0 94%,0 6%);background:linear-gradient(135deg,#f2f2f6,#4a4b54 30%,#c9cbd3 55%,#26262d 80%,#9a9ca6);box-shadow:inset 0 0 0 1px #fff9}
+.tc25-face:before,.tc25-face:after{content:"";position:absolute;z-index:6;top:30%;bottom:30%;width:3px;background:#ff2e4d;box-shadow:0 0 12px 3px #ff1535;pointer-events:none}
+.tc25-face:before{left:2px}.tc25-face:after{right:2px}
+.tc25-inner{position:absolute;inset:9px;overflow:hidden;clip-path:inherit;background:radial-gradient(circle at 50% 40%,#5a0d1b,#0c080b 70%)}
+.tc25-back{transform:rotateY(180deg)}
+.tc25-corner{position:absolute;z-index:8;left:15px;top:11px;color:#fff;font:700 30px/.9 Georgia,serif}
+.tc25-corner i{display:block;color:#ff2e4d;font-style:normal;font-size:22px}
+.tc25-brand{position:absolute;z-index:8;top:16px;left:0;right:0;text-align:center;color:#fff;font:800 21px 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.06em;text-shadow:0 2px 6px #000}
+.tc25-brand small{display:block;color:#aaa;font:8px 'IBM Plex Mono',monospace;letter-spacing:3px}
+.tc25-country{position:absolute;z-index:8;right:12px;top:20px;max-width:36%;color:#bbb;font:8px 'IBM Plex Mono',monospace;text-align:right}
+.tc25-country img{display:inline-block;width:20px;height:13px;object-fit:cover;vertical-align:middle;margin-right:4px}
+.tc25-photo-area{position:absolute;z-index:2;left:9%;right:9%;top:21%;bottom:19%;display:flex;align-items:flex-end;justify-content:center}
+.tc25-photo{width:112%;height:100%;object-fit:contain;object-position:center bottom;transform:translateZ(34px) scale(1.05);filter:drop-shadow(0 9px 10px #000c) drop-shadow(0 0 8px #ff153588);pointer-events:none}
+.tc25-avatar{width:76%;height:84%;display:grid;place-items:center;color:#fff;font:800 clamp(48px,8vw,76px) 'Big Shoulders Display',sans-serif;background:radial-gradient(ellipse at 50% 35%,#ff2e4d55,transparent 70%);border-bottom:2px solid #ff2e4d}
+.tc25-plate{position:absolute;z-index:9;left:9%;right:9%;bottom:7%;padding:10px 8px 9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;font:italic 800 clamp(19px,3vw,27px)/1 'Big Shoulders Display',Impact,sans-serif;letter-spacing:1px;background:linear-gradient(135deg,#fff,#63656f 25%,#d5d7de 50%,#33343c 75%,#aeb0ba);clip-path:polygon(7% 0,100% 0,100% 68%,93% 100%,0 100%,0 32%);text-shadow:0 1px 0 #b9bbc4,0 2px 0 #6d6f79,0 3px 0 #2c2d33,0 6px 8px #000}
+.tc25-plate:before{content:"";position:absolute;z-index:-1;inset:3px;clip-path:inherit;background:linear-gradient(#4a1420,#14080c 48%,#050304 52%,#22090f)}
+.tc25-plate small{position:relative;display:table;margin:7px auto 0;padding:4px 27px;font:700 9px 'IBM Plex Sans',sans-serif;letter-spacing:4px;color:#fff;background:linear-gradient(90deg,#7a0016,#ff2e4d 50%,#7a0016);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.tc25-back-brand{position:absolute;top:10%;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:10px;color:#fff;font:800 19px 'Big Shoulders Display',sans-serif}
+.tc25-back-brand b{font:48px Georgia,serif;color:#ff2e4d}
+.tc25-back-brand small{display:block;color:#aaa;font:8px 'IBM Plex Mono',monospace;letter-spacing:2px}
+.tc25-info{position:absolute;z-index:8;left:5%;right:5%;top:26%;display:grid;gap:8px}
+.tc25-field{padding:8px 10px;min-height:49px;border-left:3px solid #ff2e4d;background:linear-gradient(135deg,#ffffff1f,#ffffff08);box-shadow:inset 0 1px 0 #ffffff33,0 5px 10px #0009;overflow:hidden}
+.tc25-field em{display:block;color:#b9a8ad;font:600 9px 'IBM Plex Sans',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.tc25-field strong{display:block;margin-top:3px;color:#fff;font:400 clamp(15px,2vw,20px) 'Big Shoulders Display',Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc25-field .tc25-empty{color:#aaa;font:12px 'IBM Plex Mono',monospace}
+.tc25-card-hint{position:absolute;z-index:8;bottom:2.5%;left:0;right:0;text-align:center;color:#aaa;font:8px 'IBM Plex Mono',monospace;letter-spacing:2px}
+.tc25-chain-canvas{position:absolute;z-index:12;inset:-15% -25%;width:150%;height:130%;pointer-events:none;overflow:visible}
+.tc25-card-wrap.is-unlocking .tc25-card{animation:tc25-rattle .11s linear 5}
+.tc25-card-wrap.is-flipping .tc25-card{filter:brightness(1.12) saturate(1.18)}
+.tc25-card-wrap.is-flipping:after{content:"";position:absolute;z-index:14;inset:-12%;pointer-events:none;background:radial-gradient(circle at center,#ff294f55,transparent 58%);animation:tc25-red-flare .8s ease-out both}
+@keyframes tc25-rattle{0%,100%{translate:0 0}25%{translate:-2px 1px}75%{translate:2px -1px}}
+@keyframes tc25-red-flare{0%{opacity:0;scale:.55}24%{opacity:1;scale:.9}100%{opacity:0;scale:1.4}}
+@media(max-width:700px){.tc25-card-wrap{max-width:100%;}.tc25-chain-canvas{inset:-12% -18%;width:136%;height:124%}.tc25-info{gap:6px;top:27%}.tc25-field{padding:7px 8px;min-height:44px}.tc25-field strong{font-size:15px}.tc25-photo-area{left:7%;right:7%}}
+@media(max-width:430px){.tc25-card-wrap{max-width:300px}.tc25-info{top:27%;gap:7px}.tc25-field{min-height:47px}.tc25-field strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.tc25-card,.tc25-card-wrap.is-unlocking .tc25-card{transition:none;animation:none}.tc25-card-wrap.is-flipping:after{animation:none}}
+
+
+/* Elevated transparent portrait layer: character sits above the 2D card face */
+.tc25-popout{position:absolute;z-index:5;left:-6%;right:-6%;top:14%;bottom:13%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translateZ(42px);transform-style:preserve-3d;backface-visibility:hidden;filter:drop-shadow(0 14px 14px #000d)}
+.tc25-popout-image{display:block;width:112%;height:100%;max-width:none;object-fit:contain;object-position:center bottom;transform:translateY(2%) scale(1.08);filter:drop-shadow(0 0 9px #ff153566) drop-shadow(0 12px 13px #000c);backface-visibility:hidden}
+.tc25-card.is-flipped .tc25-popout{opacity:0}
+@media(max-width:700px){.tc25-popout{left:-3%;right:-3%;top:16%;bottom:14%}.tc25-popout-image{width:108%;transform:translateY(2%) scale(1.04)}}
