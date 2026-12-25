@@ -449,7 +449,7 @@ export default {
         const ign = String(b.ign || "").trim().slice(0, 40);
         const startDate = String(b.start_date || "");
         const endDate = String(b.end_date || "");
-        const valid = value => !value || (/^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")));
+        const valid = value => !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")));
         if (!valid(startDate) || !valid(endDate) || (startDate && endDate && startDate > endDate)) {
           return json({ error: "Periode spotlight tidak valid" }, 400, origin);
         }
