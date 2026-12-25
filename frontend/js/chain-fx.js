@@ -109,7 +109,7 @@ window.ChainFX = {
       c.strokeStyle = '#0007'; c.lineWidth = 3; c.beginPath(); c.roundRect(-s * .78, -s * .05, s * 1.56, s * 1.2, s * .14); c.stroke();
       c.fillStyle = '#2a2b31'; [[-.8, -.07], [.8, -.07], [-.8, 1.15], [.8, 1.15]].forEach(([p, q]) => { c.beginPath(); c.arc(p * s, q * s, s * .07, 0, 7); c.fill(); });
       c.shadowColor = '#ff1535'; c.shadowBlur = 16; c.fillStyle = '#ff2e4d';
-      c.font = `${s * 1.3}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('\\u2660', 0, s * .55);
+      c.font = `${s * 1.3}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('\u2660', 0, s * .55);
       c.restore();
     }
 
