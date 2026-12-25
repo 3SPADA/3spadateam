@@ -39,6 +39,8 @@ if (adminRoot) {
       document.getElementById('ach-form').addEventListener('submit', handleAchSubmit);
       document.getElementById('ach-cancel-btn').addEventListener('click', exitAchEditMode);
       document.getElementById('content-form').addEventListener('submit', handleContentSubmit);
+      document.getElementById('marquee-form').addEventListener('submit', handleMarqueeSubmit);
+      document.getElementById('marquee-message').addEventListener('input', updateMarqueePreview);
       document.getElementById('att-form').addEventListener('submit', handleAttSubmit);
       document.getElementById('att-cancel-btn').addEventListener('click', exitAttEditMode);
 
@@ -51,6 +53,7 @@ if (adminRoot) {
       await loadSponsors();
       await loadAchievements();
       await loadContent();
+      await loadMarqueeConfig();
       await loadAccounts(_adminAuthHeaders);
       await loadAttendanceAdmin();
     } catch (err) {
@@ -433,6 +436,69 @@ async function handleContentSubmit(e) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal menyimpan perubahan');
     showMsg(msg, 'Teks tersimpan. Cek halaman Home/Team/About Us untuk lihat hasilnya.', 'success');
+  } catch (err) {
+    showMsg(msg, err.message, 'error');
+  }
+}
+
+// ================= TEXT RUNNING / PARTNERSHIP BAR =================
+function readMarqueeForm() {
+  return {
+    enabled: document.getElementById('marquee-enabled').value === 'true',
+    type: document.getElementById('marquee-type').value,
+    message: document.getElementById('marquee-message').value.trim(),
+    speed: document.getElementById('marquee-speed').value,
+    priority: document.getElementById('marquee-priority').value,
+    start_date: document.getElementById('marquee-start').value,
+    end_date: document.getElementById('marquee-end').value
+  };
+}
+
+function updateMarqueePreview() {
+  const preview = document.getElementById('marquee-admin-preview');
+  if (preview) preview.textContent = document.getElementById('marquee-message').value.trim() || 'Preview pesan berjalan';
+}
+
+async function loadMarqueeConfig() {
+  try {
+    const res = await fetch(API_BASE + '/content');
+    const content = await res.json();
+    const config = content.marquee_config ? JSON.parse(content.marquee_config) : {};
+    document.getElementById('marquee-enabled').value = String(config.enabled !== false);
+    document.getElementById('marquee-type').value = config.type || 'community';
+    document.getElementById('marquee-message').value = config.message || 'THREE MINDS. ONE TEAM. • KALIMANTAN BARAT ESPORTS COMMUNITY • PLAY WITH PURPOSE.';
+    document.getElementById('marquee-speed').value = config.speed || 'normal';
+    document.getElementById('marquee-priority').value = config.priority || 'normal';
+    document.getElementById('marquee-start').value = config.start_date || '';
+    document.getElementById('marquee-end').value = config.end_date || '';
+    updateMarqueePreview();
+  } catch (err) {
+    console.error('Gagal memuat konfigurasi text running:', err);
+    showMsg(document.getElementById('marquee-form-msg'), 'Gagal memuat konfigurasi.', 'error');
+  }
+}
+
+async function handleMarqueeSubmit(e) {
+  e.preventDefault();
+  const msg = document.getElementById('marquee-form-msg');
+  const config = readMarqueeForm();
+  if (config.message.length > 240) {
+    showMsg(msg, 'Pesan maksimal 240 karakter.', 'error');
+    return;
+  }
+  if (config.start_date && config.end_date && config.end_date < config.start_date) {
+    showMsg(msg, 'Tanggal akhir tidak boleh sebelum tanggal mulai.', 'error');
+    return;
+  }
+  try {
+    const res = await fetch(API_BASE + '/content', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify({ marquee_config: JSON.stringify(config) })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal menyimpan text running');
+    showMsg(msg, 'Text running berhasil disimpan.', 'success');
   } catch (err) {
     showMsg(msg, err.message, 'error');
   }
