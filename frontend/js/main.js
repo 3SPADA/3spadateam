@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const group = tab.dataset.group;
       document.querySelectorAll('.team-tab').forEach(t => t.classList.toggle('active', t === tab));
       document.querySelectorAll('.roster-group').forEach(g => g.classList.toggle('active', g.id === 'roster-' + group));
+      window.dispatchEvent(new CustomEvent('team:tab-open', { detail: { group } }));
     });
   });
 
