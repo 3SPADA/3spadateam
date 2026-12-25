@@ -956,6 +956,7 @@ async function handleWeeklyPlayerDelete() {
 // ================= DIVISION MANAGEMENT =================
 async function loadDivisionAdmin() {
   const body = document.getElementById('division-roster-body');
+  const list = document.getElementById('division-list-body');
   const msg = document.getElementById('division-roster-msg');
   try {
     const [divisionRes, rosterRes] = await Promise.all([
@@ -966,6 +967,10 @@ async function loadDivisionAdmin() {
     const roster = await rosterRes.json();
     if (!divisionRes.ok) throw new Error(divisions.error || 'Gagal memuat divisi');
     const active = divisions.filter(d => d.status === 'active');
+    list.innerHTML = divisions.length ? divisions.map(d => '<tr><td><strong>' + escapeHtml(d.name) + '</strong><br><small>' + escapeHtml(d.slug) + '</small></td><td>' + d.member_count + '</td><td>' + (d.status === 'active' ? 'Aktif' : 'Diarsipkan') + '</td><td><button type="button" class="row-action edit division-edit" data-id="' + d.id + '">Edit</button><button type="button" class="row-action edit division-history" data-id="' + d.id + '">Riwayat</button><button type="button" class="row-action delete division-status" data-id="' + d.id + '" data-status="' + (d.status === 'active' ? 'archived' : 'active') + '">' + (d.status === 'active' ? 'Arsipkan' : 'Aktifkan') + '</button></td></tr>').join('') : '<tr><td colspan="4">Belum ada divisi.</td></tr>';
+    list.querySelectorAll('.division-edit').forEach(button => button.addEventListener('click', () => editDivision(button.dataset.id, divisions)));
+    list.querySelectorAll('.division-history').forEach(button => button.addEventListener('click', () => loadDivisionHistory(button.dataset.id)));
+    list.querySelectorAll('.division-status').forEach(button => button.addEventListener('click', () => updateDivisionStatus(button.dataset.id, button.dataset.status)));
     if (!roster.length) { body.innerHTML = '<tr><td colspan="4">Belum ada anggota roster.</td></tr>'; return; }
     body.innerHTML = roster.map(member => {
       const options = ['<option value="">Belum ditempatkan</option>'].concat(active.map(d => '<option value="' + d.id + '" ' + (String(member.division_id || '') === String(d.id) ? 'selected' : '') + '>' + escapeHtml(d.name) + '</option>')).join('');
@@ -975,10 +980,44 @@ async function loadDivisionAdmin() {
     showMsg(msg, 'Divisi dan roster berhasil dimuat.', 'success');
   } catch (error) {
     body.innerHTML = '<tr><td colspan="4">Gagal memuat data divisi.</td></tr>';
+    list.innerHTML = '<tr><td colspan="4">Gagal memuat divisi.</td></tr>';
     showMsg(msg, error.message, 'error');
   }
 }
 
+async function editDivision(id, divisions) {
+  const division = divisions.find(item => String(item.id) === String(id));
+  if (!division) return;
+  const name = prompt('Nama divisi:', division.name); if (name === null) return;
+  const slug = prompt('Slug divisi:', division.slug); if (slug === null) return;
+  const description = prompt('Deskripsi:', division.description || ''); if (description === null) return;
+  const color = prompt('Warna HEX:', division.color || '#ff2e4d'); if (color === null) return;
+  const sort_order = Number(prompt('Urutan tampil:', division.sort_order || 0));
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders }, body: JSON.stringify({ name, slug, description, color, sort_order }) });
+    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Gagal memperbarui divisi');
+    showMsg(document.getElementById('division-roster-msg'), 'Divisi diperbarui.', 'success'); await loadDivisionAdmin();
+  } catch (error) { showMsg(document.getElementById('division-roster-msg'), error.message, 'error'); }
+}
+
+async function updateDivisionStatus(id, status) {
+  const label = status === 'archived' ? 'mengarsipkan' : 'mengaktifkan kembali';
+  if (!confirm('Yakin ' + label + ' divisi ini?')) return;
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions/' + id + '/status', { method: 'PATCH', headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders }, body: JSON.stringify({ status }) });
+    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Gagal mengubah status divisi');
+    showMsg(document.getElementById('division-roster-msg'), 'Status divisi diperbarui.', 'success'); await loadDivisionAdmin();
+  } catch (error) { showMsg(document.getElementById('division-roster-msg'), error.message, 'error'); }
+}
+
+async function loadDivisionHistory(id) {
+  const body = document.getElementById('division-history-body');
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions/' + id + '/history', { headers: _adminAuthHeaders });
+    const rows = await response.json(); if (!response.ok) throw new Error(rows.error || 'Gagal memuat riwayat');
+    body.innerHTML = rows.length ? rows.map(row => '<tr><td>' + escapeHtml(new Date(row.changed_at).toLocaleString('id-ID')) + '</td><td>' + escapeHtml(row.full_name || ('ID ' + row.member_id)) + '</td><td>' + escapeHtml(row.from_division_name || 'Belum ditempatkan') + '</td><td>' + escapeHtml(row.to_division_name || 'Belum ditempatkan') + '</td><td>' + escapeHtml(row.note || '-') + '</td></tr>').join('') : '<tr><td colspan="5">Belum ada riwayat perpindahan.</td></tr>';
+  } catch (error) { body.innerHTML = '<tr><td colspan="5">' + escapeHtml(error.message) + '</td></tr>'; }
+}
 async function handleDivisionSubmit(event) {
   event.preventDefault();
   const msg = document.getElementById('division-form-msg');
