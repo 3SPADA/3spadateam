@@ -428,6 +428,44 @@ export default {
         }
       }
       const divisionParts = url.pathname.split("/").filter(Boolean);
+      if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "divisions" && divisionParts.length === 4 && request.method === "PUT") {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const id = Number(divisionParts[3]);
+        const parsed = await readBody(); if (parsed.error) return parsed.error;
+        const b = parsed.body || {};
+        const name = String(b.name || "").trim().slice(0, 80);
+        const slug = String(b.slug || "").trim().toLowerCase();
+        const color = String(b.color || "#ff2e4d");
+        if (!name || !/^[a-z0-9-]{2,80}$/.test(slug) || !/^#[0-9a-fA-F]{6}$/.test(color)) return json({ error: "Data divisi tidak valid" }, 400, origin);
+        try {
+          const result = await db.prepare("UPDATE divisions SET name = ?, slug = ?, description = ?, logo_url = ?, color = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(name, slug, String(b.description || "").trim().slice(0, 500) || null, String(b.logo_url || "").trim().slice(0, 500) || null, color, Number(b.sort_order) || 0, id).run();
+          if (!result.meta.changes) return json({ error: "Divisi tidak ditemukan" }, 404, origin);
+          return json({ message: "Divisi diperbarui" }, 200, origin);
+        } catch (error) {
+          if (String(error).includes("UNIQUE")) return json({ error: "Slug divisi sudah digunakan" }, 409, origin);
+          throw error;
+        }
+      }
+      if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "divisions" && divisionParts[4] === "status" && divisionParts.length === 5 && request.method === "PATCH") {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const id = Number(divisionParts[3]);
+        const parsed = await readBody(); if (parsed.error) return parsed.error;
+        const status = parsed.body && parsed.body.status;
+        if (!["active", "archived"].includes(status)) return json({ error: "Status divisi tidak valid" }, 400, origin);
+        if (status === "archived") {
+          const count = await db.prepare("SELECT COUNT(*) AS total FROM users WHERE division_id = ?").bind(id).first();
+          if (Number(count && count.total || 0) > 0) return json({ error: "Pindahkan atau lepaskan semua anggota sebelum mengarsipkan divisi" }, 409, origin);
+        }
+        const result = await db.prepare("UPDATE divisions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(status, id).run();
+        if (!result.meta.changes) return json({ error: "Divisi tidak ditemukan" }, 404, origin);
+        return json({ message: "Status divisi diperbarui" }, 200, origin);
+      }
+      if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "divisions" && divisionParts[4] === "history" && divisionParts.length === 5 && request.method === "GET") {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const id = Number(divisionParts[3]);
+        const rows = await all(db, "SELECT h.id, h.member_id, u.full_name, h.from_division_id, fd.name AS from_division_name, h.to_division_id, td.name AS to_division_name, h.changed_by, h.changed_at, h.note FROM division_membership_history h LEFT JOIN users u ON u.id = h.member_id LEFT JOIN divisions fd ON fd.id = h.from_division_id LEFT JOIN divisions td ON td.id = h.to_division_id WHERE h.from_division_id = ? OR h.to_division_id = ? ORDER BY h.changed_at DESC", id, id);
+        return json(rows, 200, origin);
+      }
       if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "users" && divisionParts[4] === "division" && divisionParts.length === 5 && request.method === "PATCH") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const memberId = Number(divisionParts[3]);
