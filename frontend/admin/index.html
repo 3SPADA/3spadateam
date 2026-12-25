@@ -80,6 +80,7 @@
         <button class="admin-tab" data-panel="sponsors">Sponsor</button>
         <button class="admin-tab" data-panel="achievements">Achievement</button>
         <button class="admin-tab" data-panel="content">Teks Halaman</button>
+        <button class="admin-tab" data-panel="marquee">Text Running</button>
         <button class="admin-tab" data-panel="accounts">Kelola Akun</button>
         <button class="admin-tab" data-panel="attendance">Kelola Absensi</button>
       </div>
@@ -429,6 +430,57 @@
             <button type="submit" class="btn-primary">Simpan Semua Perubahan</button>
             <div class="form-msg" id="content-form-msg"></div>
           </form>
+        </div>
+      </div>
+
+      <!-- ===== PANEL TEXT RUNNING / PARTNERSHIP ===== -->
+      <div class="admin-panel" id="panel-marquee">
+        <div class="dash-grid" style="align-items:start;">
+          <div class="dash-card" style="max-width:720px;">
+            <h3 style="margin-bottom:8px;">Announcement &amp; Partnership Bar</h3>
+            <p style="font-size:13px;margin-bottom:18px;">Kelola pesan berjalan di bawah hero. Cocok untuk pengumuman komunitas, turnamen, sponsor, dan partnership.</p>
+            <form id="marquee-form">
+              <div class="field">
+                <label for="marquee-enabled">Status tayang</label>
+                <select id="marquee-enabled"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+              </div>
+              <div class="field">
+                <label for="marquee-type">Kategori pesan</label>
+                <select id="marquee-type">
+                  <option value="community">Community</option><option value="event">Event</option>
+                  <option value="announcement">Announcement</option><option value="sponsor">Sponsor</option>
+                  <option value="partnership">Partnership</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="marquee-message">Isi pesan (maks. 240 karakter)</label>
+                <textarea id="marquee-message" rows="3" maxlength="240" placeholder="Contoh: 3SPADA × BRAND PARTNER — Building the Future of Esports Together" required></textarea>
+              </div>
+              <div class="field">
+                <label for="marquee-speed">Kecepatan</label>
+                <select id="marquee-speed"><option value="slow">Lambat</option><option value="normal" selected>Normal</option><option value="fast">Cepat</option></select>
+              </div>
+              <div class="field">
+                <label for="marquee-priority">Prioritas tayang</label>
+                <select id="marquee-priority"><option value="normal">Normal</option><option value="high">Tinggi</option></select>
+              </div>
+              <div class="field">
+                <label for="marquee-start">Mulai tayang (opsional)</label>
+                <input type="date" id="marquee-start">
+              </div>
+              <div class="field">
+                <label for="marquee-end">Akhir tayang (opsional)</label>
+                <input type="date" id="marquee-end">
+              </div>
+              <button type="submit" class="btn-primary" id="marquee-submit">Simpan Text Running</button>
+              <div class="form-msg" id="marquee-form-msg"></div>
+            </form>
+          </div>
+          <div class="dash-card">
+            <h3>Preview</h3>
+            <div class="marquee-preview" id="marquee-admin-preview">3SPADA — COMMUNITY • EVENT • PARTNERSHIP</div>
+            <p style="font-size:12px;margin-top:14px;">Pesan akan tampil otomatis di homepage sesuai status dan jadwal. Perubahan tidak memerlukan deploy ulang.</p>
+          </div>
         </div>
       </div>
 
