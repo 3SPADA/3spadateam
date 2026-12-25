@@ -182,12 +182,6 @@ export default {
           .bind(actor?.id ?? null, actor?.username || actor?.full_name || null, action, entity, entityId == null ? null : String(entityId), String(summary || "").slice(0, 240), status, details == null ? null : JSON.stringify(details).slice(0, 2000), (request.headers.get("User-Agent") || "").slice(0, 300) || null).run();
       } catch (error) { console.error("Audit log write failed:", error); }
     };
-    const writeAudit = async ({ actor = null, action, entity = null, entityId = null, summary, status = "success", details = null }) => {
-      try {
-        await db.prepare("INSERT INTO audit_logs (actor_id, actor_label, action, entity, entity_id, summary, status, details, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(actor?.id ?? null, actor?.username || actor?.full_name || null, action, entity, entityId == null ? null : String(entityId), String(summary || "").slice(0, 240), status, details == null ? null : JSON.stringify(details).slice(0, 2000), (request.headers.get("User-Agent") || "").slice(0, 300) || null).run();
-      } catch (error) { console.error("Audit log write failed:", error); }
-    };
     const readBody = async () => {
       try { return { body: await request.json() }; }
       catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
@@ -351,22 +345,6 @@ export default {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Belum login" }, 401, origin);
         return json(await buildPerformanceReport(db, user.id), 200, origin);
-      }
-
-      if (url.pathname === "/api/admin/audit-logs" && request.method === "GET") {
-        const auth = await getAuthUser(request, env);
-        if (!auth) return json({ error: "Belum login" }, 401, origin);
-        if (auth.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
-        const limit = Math.min(100, Math.max(10, Number(url.searchParams.get("limit") || 50)));
-        const status = url.searchParams.get("status");
-        const action = url.searchParams.get("action");
-        const where = [], values = [];
-        if (["success", "failed"].includes(status)) { where.push("l.status = ?"); values.push(status); }
-        if (action && /^[a-z_]{2,40}$/.test(action)) { where.push("l.action = ?"); values.push(action); }
-        const clause = where.length ? "WHERE " + where.join(" AND ") : "";
-        const rows = await all(db, "SELECT l.id, l.actor_id, COALESCE(u.full_name, l.actor_label, 'Unknown') AS actor_name, l.action, l.entity, l.entity_id, l.summary, l.status, l.details, l.created_at FROM audit_logs l LEFT JOIN users u ON u.id = l.actor_id " + clause + " ORDER BY l.created_at DESC, l.id DESC LIMIT ?", ...values, limit);
-        const counts = await db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS success, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed FROM audit_logs WHERE created_at >= datetime('now', '-7 days')").first();
-        return json({ rows, summary: { total: Number(counts?.total || 0), success: Number(counts?.success || 0), failed: Number(counts?.failed || 0) } }, 200, origin);
       }
 
       if (url.pathname === "/api/admin/audit-logs" && request.method === "GET") {
