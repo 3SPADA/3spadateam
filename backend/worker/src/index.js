@@ -762,8 +762,12 @@ export default {
         }
 
         const user = await db.prepare("SELECT id, username, role, password_hash, token_version FROM users WHERE username = ?").bind(username).first();
-        if (!user || !(await bcrypt.compare(password, user.password_hash))) return json({ error: "Username atau password salah" }, 401, origin);
+        if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+          await writeAudit({ actor: user || { username }, action: "login_failed", entity: "auth", summary: "Percobaan login gagal", status: "failed", details: { username } });
+          return json({ error: "Username atau password salah" }, 401, origin);
+        }
         const token = await signToken({ id: user.id, username: user.username, role: user.role, ver: Number(user.token_version || 0), iat: Math.floor(Date.now()/1000), exp: Math.floor(Date.now()/1000) + 604800 }, env.JWT_SECRET);
+        if (user.role === "admin") await writeAudit({ actor: user, action: "admin_login", entity: "auth", summary: "Admin berhasil login" });
         return json({ token }, 200, origin);
       }
 
