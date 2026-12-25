@@ -27,6 +27,9 @@ if (adminRoot) {
       adminRoot.style.display = 'block';
 
       setupTabs();
+      document.getElementById('weekly-player-form').addEventListener('submit', handleWeeklyPlayerSubmit);
+      document.getElementById('weekly-player-image').addEventListener('change', previewWeeklyPlayerFile);
+      document.getElementById('weekly-player-delete').addEventListener('click', handleWeeklyPlayerDelete);
       document.getElementById('event-form').addEventListener('submit', handleEventSubmit);
       document.getElementById('event-cancel-btn').addEventListener('click', exitEventEditMode);
       document.getElementById('match-form').addEventListener('submit', handleMatchSubmit);
@@ -42,6 +45,7 @@ if (adminRoot) {
       document.getElementById('event-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('match-date').value = new Date().toISOString().slice(0, 10);
 
+      await loadWeeklyPlayer();
       await loadEvents();
       await loadMatches();
       await loadSponsors();
@@ -765,6 +769,117 @@ async function handleAchDelete(id) {
     showMsg(msg, 'Achievement dihapus.', 'success');
     if (document.getElementById('ach-edit-id').value == id) exitAchEditMode();
     await loadAchievements();
+  } catch (err) {
+    showMsg(msg, err.message, 'error');
+  }
+}
+
+
+// ================= WEEKLY PLAYER SPOTLIGHT =================
+function previewWeeklyPlayerFile() {
+  const file = document.getElementById('weekly-player-image').files[0];
+  if (!file) return;
+  const preview = document.getElementById('weekly-player-preview');
+  const empty = document.getElementById('weekly-player-empty');
+  if (file.type !== 'image/png' || file.size > 4 * 1024 * 1024) {
+    showMsg(document.getElementById('weekly-player-msg'), 'Pilih file PNG maksimal 4 MB.', 'error');
+    document.getElementById('weekly-player-image').value = '';
+    return;
+  }
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+  empty.style.display = 'none';
+}
+
+async function loadWeeklyPlayer() {
+  const preview = document.getElementById('weekly-player-preview');
+  const empty = document.getElementById('weekly-player-empty');
+  const current = document.getElementById('weekly-player-current');
+  try {
+    const res = await fetch(API_BASE + '/weekly-player');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal memuat spotlight');
+    if (!data.active) {
+      preview.style.display = 'none';
+      empty.style.display = 'block';
+      current.textContent = 'Belum ada spotlight aktif.';
+      document.getElementById('weekly-player-delete').style.display = 'none';
+      return;
+    }
+    preview.src = API_BASE + '/weekly-player/image?v=' + encodeURIComponent(data.updated_at || Date.now());
+    preview.style.display = 'block';
+    empty.style.display = 'none';
+    document.getElementById('weekly-player-name-input').value = data.name || '';
+    document.getElementById('weekly-player-ign-input').value = data.ign || '';
+    document.getElementById('weekly-player-start').value = data.start_date || '';
+    document.getElementById('weekly-player-end').value = data.end_date || '';
+    document.getElementById('weekly-player-delete').style.display = 'block';
+    current.textContent = 'Terpasang: ' + (data.name || data.ign || 'Weekly Player') +
+      (data.start_date ? ' · ' + data.start_date : '') + (data.end_date ? ' — ' + data.end_date : '');
+    document.getElementById('weekly-player-image').required = false;
+  } catch (err) {
+    current.textContent = err.message;
+  }
+}
+
+async function handleWeeklyPlayerSubmit(e) {
+  e.preventDefault();
+  const msg = document.getElementById('weekly-player-msg');
+  const fileInput = document.getElementById('weekly-player-image');
+  const file = fileInput.files[0];
+  if (!file) {
+    showMsg(msg, 'Pilih PNG pemain yang akan dipublikasikan.', 'error');
+    return;
+  }
+  if (file.type !== 'image/png' || file.size > 4 * 1024 * 1024) {
+    showMsg(msg, 'File harus PNG dan maksimal 4 MB.', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const submit = document.getElementById('weekly-player-submit');
+    submit.disabled = true;
+    submit.textContent = 'Mengunggah...';
+    try {
+      const res = await fetch(API_BASE + '/weekly-player', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+        body: JSON.stringify({
+          image_data: reader.result,
+          name: document.getElementById('weekly-player-name-input').value.trim(),
+          ign: document.getElementById('weekly-player-ign-input').value.trim(),
+          start_date: document.getElementById('weekly-player-start').value,
+          end_date: document.getElementById('weekly-player-end').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal mengunggah PNG');
+      showMsg(msg, 'Weekly Player berhasil dipublikasikan.', 'success');
+      fileInput.value = '';
+      fileInput.required = false;
+      await loadWeeklyPlayer();
+    } catch (err) {
+      showMsg(msg, err.message, 'error');
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Publikasikan Spotlight';
+    }
+  };
+  reader.onerror = () => showMsg(msg, 'File tidak dapat dibaca.', 'error');
+  reader.readAsDataURL(file);
+}
+
+async function handleWeeklyPlayerDelete() {
+  if (!confirm('Hapus Weekly Player Spotlight dari halaman utama?')) return;
+  const msg = document.getElementById('weekly-player-msg');
+  try {
+    const res = await fetch(API_BASE + '/weekly-player', { method: 'DELETE', headers: _adminAuthHeaders });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal menghapus spotlight');
+    showMsg(msg, 'Spotlight berhasil dihapus.', 'success');
+    document.getElementById('weekly-player-form').reset();
+    document.getElementById('weekly-player-image').required = true;
+    await loadWeeklyPlayer();
   } catch (err) {
     showMsg(msg, err.message, 'error');
   }
