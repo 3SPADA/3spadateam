@@ -458,7 +458,10 @@ export default {
       const requireAdmin = async () => {
         const actor = await getAuthUser(request, env);
         if (!actor) return { error: json({ error: "Belum login" }, 401, origin) };
-        if (actor.role !== "admin") return { error: json({ error: "Akses khusus admin" }, 403, origin) };
+        if (actor.role !== "admin") {
+          await writeAudit({ actor, action: "admin_access_denied", entity: "authorization", summary: "Percobaan akses endpoint admin ditolak", status: "failed", details: { path: url.pathname, method: request.method } });
+          return { error: json({ error: "Akses khusus admin" }, 403, origin) };
+        }
         return { actor };
       };
       // Division management API. Each user has one division_id at most.
