@@ -128,6 +128,8 @@ function buildMatchFixtureCard(m) {
       const ignEl = document.getElementById('weekly-player-ign');
       const scoreEl = document.getElementById('weekly-player-score');
       if (nameEl) nameEl.textContent = spotlight.full_name;
+      const profileLink = document.getElementById('weekly-player-profile-link');
+      if (profileLink && spotlight.id) profileLink.href = `team/?player=${encodeURIComponent(spotlight.id)}`;
       if (ignEl) ignEl.textContent = spotlight.ign ? '@' + spotlight.ign : '3SPADA PLAYER';
       if (scoreEl) scoreEl.textContent = spotlight.overall_score ?? '—';
     }
