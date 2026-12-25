@@ -1097,3 +1097,44 @@ footer p{ font-size:13px; margin:0; }
   font-size:8px;
   letter-spacing:.08em;
 }
+
+
+/* ---------- 3SPADA ANNOUNCEMENT & PARTNERSHIP BAR ---------- */
+.hero-parallax{padding-bottom:38px;min-height:0}
+.hero-parallax .hero-marquee-wrap{
+  width:100%;margin-top:auto;padding:22px 0 4px;
+  border-top:1px solid rgba(255,255,255,.09);
+  -webkit-mask-image:linear-gradient(90deg,transparent,black 5%,black 95%,transparent);
+  mask-image:linear-gradient(90deg,transparent,black 5%,black 95%,transparent);
+}
+.hero-marquee-wrap[hidden]{display:none!important}
+.hero-marquee-track{align-items:center;gap:34px;animation-duration:var(--marquee-duration,34s)}
+.hero-marquee-track[data-speed="slow"]{--marquee-duration:48s}
+.hero-marquee-track[data-speed="normal"]{--marquee-duration:34s}
+.hero-marquee-track[data-speed="fast"]{--marquee-duration:22s}
+.hero-marquee-track .marquee-item{
+  display:inline-flex;align-items:center;gap:16px;min-height:34px;
+  color:#d7d7dc;white-space:nowrap;font:500 12px 'IBM Plex Mono',monospace;
+  letter-spacing:.12em;text-transform:uppercase
+}
+.hero-marquee-track .marquee-item b{color:var(--blade);font-size:10px;letter-spacing:.16em}
+.hero-marquee-track .marquee-item i{color:var(--blade);font-style:normal;font-size:15px}
+.marquee-preview{
+  overflow:hidden;padding:20px 16px;border:1px solid var(--line);border-left:2px solid var(--blade);
+  background:linear-gradient(90deg,rgba(255,46,77,.10),rgba(255,255,255,.02));
+  color:var(--paper);font:500 11px/1.7 'IBM Plex Mono',monospace;letter-spacing:.08em;overflow-wrap:anywhere
+}
+/* Softer player halo and calmer spacing around the hero composition. */
+.weekly-spotlight{background:transparent;border:0;overflow:visible;clip-path:none}
+.spotlight-glow{
+  width:420px;height:420px;right:0;top:2px;
+  background:radial-gradient(ellipse,rgba(255,46,77,.28) 0%,rgba(255,46,77,.10) 38%,transparent 72%);
+  filter:blur(24px)
+}
+.holo-connectors{filter:drop-shadow(0 0 5px rgba(255,46,77,.35))}
+.hero-parallax .hero-marquee-wrap{margin-top:36px}
+@media(max-width:900px){
+  .hero-parallax{padding-bottom:30px}
+  .hero-parallax .hero-marquee-wrap{margin-top:34px}
+}
+@media(prefers-reduced-motion:reduce){.hero-marquee-track{animation:none!important}}
