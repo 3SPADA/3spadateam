@@ -38,3 +38,10 @@
 @media(max-width:700px){.tc25-card-wrap{max-width:100%;}.tc25-chain-canvas{inset:-12% -18%;width:136%;height:124%}.tc25-info{gap:6px;top:27%}.tc25-field{padding:7px 8px;min-height:44px}.tc25-field strong{font-size:15px}.tc25-photo-area{left:7%;right:7%}}
 @media(max-width:430px){.tc25-card-wrap{max-width:300px}.tc25-info{top:27%;gap:7px}.tc25-field{min-height:47px}.tc25-field strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.tc25-card,.tc25-card-wrap.is-unlocking .tc25-card{transition:none;animation:none}.tc25-card-wrap.is-flipping:after{animation:none}}
+
+
+/* Elevated transparent portrait layer: character sits above the 2D card face */
+.tc25-popout{position:absolute;z-index:5;left:-6%;right:-6%;top:14%;bottom:13%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translateZ(42px);transform-style:preserve-3d;backface-visibility:hidden;filter:drop-shadow(0 14px 14px #000d)}
+.tc25-popout-image{display:block;width:112%;height:100%;max-width:none;object-fit:contain;object-position:center bottom;transform:translateY(2%) scale(1.08);filter:drop-shadow(0 0 9px #ff153566) drop-shadow(0 12px 13px #000c);backface-visibility:hidden}
+.tc25-card.is-flipped .tc25-popout{opacity:0}
+@media(max-width:700px){.tc25-popout{left:-3%;right:-3%;top:16%;bottom:14%}.tc25-popout-image{width:108%;transform:translateY(2%) scale(1.04)}}
