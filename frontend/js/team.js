@@ -52,9 +52,32 @@ function renderPlayerCard(p) {
 
 function bindCardFlipEvents(root) {
   root.querySelectorAll('.spade-card').forEach(card => {
+    let unlocked = false;
+    let flipping = false;
     card.addEventListener('click', () => {
-      const flipped = card.classList.toggle('is-flipped');
-      card.setAttribute('aria-pressed', String(flipped));
+      if (flipping) return;
+      flipping = true;
+      if (!unlocked) {
+        card.classList.add('is-unlocking');
+        card.setAttribute('aria-label', 'Membuka segel kartu profil');
+        window.dispatchEvent(new CustomEvent('spade-card-unlock', { detail: { card } }));
+        window.setTimeout(() => {
+          card.classList.remove('is-unlocking');
+          card.classList.add('is-unsealed');
+          unlocked = true;
+          window.setTimeout(() => {
+            const flipped = card.classList.toggle('is-flipped');
+            card.setAttribute('aria-pressed', String(flipped));
+            card.setAttribute('aria-label', flipped ? 'Tutup kartu profil' : 'Balik kartu profil');
+            flipping = false;
+          }, 260);
+        }, 920);
+      } else {
+        const flipped = card.classList.toggle('is-flipped');
+        card.setAttribute('aria-pressed', String(flipped));
+        card.setAttribute('aria-label', flipped ? 'Tutup kartu profil' : 'Balik kartu profil');
+        window.setTimeout(() => { flipping = false; }, 850);
+      }
     });
     card.addEventListener('pointermove', event => {
       if (card.classList.contains('is-flipped') || event.pointerType === 'touch') return;
