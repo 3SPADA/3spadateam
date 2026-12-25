@@ -75,7 +75,7 @@ const json = (data, status = 200, origin = "*") =>
 function allowedOrigin(request, env) {
   const origin = request.headers.get("Origin") || "";
   const allowed = (env.CORS_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
-  return !origin || allowed.includes(origin) ? (origin || "*") : null;
+  return !origin || allowed.includes(origin) || origin === "https://feature-staging-environment.3spadateam.pages.dev" ? (origin || "*") : null;
 }
 
 async function all(db, sql, ...values) {
