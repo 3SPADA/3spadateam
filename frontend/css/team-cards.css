@@ -1,8 +1,7 @@
 /* 3SPADA Team Cards — isolated 2.5D card system */
 .tc25-card-wrap{position:relative;width:100%;max-width:320px;aspect-ratio:2/3;margin:0 auto;perspective:1200px;isolation:isolate;filter:drop-shadow(0 18px 22px #000b);touch-action:pan-y}
-.tc25-card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.2,.72,.18,1);cursor:pointer;outline:none}
+.tc25-card{position:absolute;inset:0;cursor:pointer;outline:none}
 .tc25-card:focus-visible{outline:2px solid #ff2e4d;outline-offset:7px}
-.tc25-card.is-flipped{transform:rotateY(180deg)}
 .tc25-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;clip-path:polygon(9% 0,91% 0,100% 6%,100% 94%,91% 100%,9% 100%,0 94%,0 6%);background:linear-gradient(135deg,#f2f2f6,#4a4b54 30%,#c9cbd3 55%,#26262d 80%,#9a9ca6);box-shadow:inset 0 0 0 1px #fff9}
 .tc25-face:before,.tc25-face:after{content:"";position:absolute;z-index:6;top:30%;bottom:30%;width:3px;background:#ff2e4d;box-shadow:0 0 12px 3px #ff1535;pointer-events:none}
 .tc25-face:before{left:2px}.tc25-face:after{right:2px}
@@ -29,15 +28,8 @@
 .tc25-field strong{display:block;margin-top:3px;color:#fff;font:400 clamp(15px,2vw,20px) 'Big Shoulders Display',Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc25-field .tc25-empty{color:#aaa;font:12px 'IBM Plex Mono',monospace}
 .tc25-card-hint{position:absolute;z-index:8;bottom:2.5%;left:0;right:0;text-align:center;color:#aaa;font:8px 'IBM Plex Mono',monospace;letter-spacing:2px}
-.tc25-chain-canvas{position:absolute;z-index:12;inset:-15% -25%;width:150%;height:130%;pointer-events:none;overflow:visible}
-.tc25-card-wrap.is-unlocking .tc25-card{animation:tc25-rattle .11s linear 5}
-.tc25-card-wrap.is-flipping .tc25-card{filter:brightness(1.12) saturate(1.18)}
-.tc25-card-wrap.is-flipping:after{content:"";position:absolute;z-index:14;inset:-12%;pointer-events:none;background:radial-gradient(circle at center,#ff294f55,transparent 58%);animation:tc25-red-flare .8s ease-out both}
-@keyframes tc25-rattle{0%,100%{translate:0 0}25%{translate:-2px 1px}75%{translate:2px -1px}}
-@keyframes tc25-red-flare{0%{opacity:0;scale:.55}24%{opacity:1;scale:.9}100%{opacity:0;scale:1.4}}
 @media(max-width:700px){.tc25-card-wrap{max-width:100%;}.tc25-chain-canvas{inset:-12% -18%;width:136%;height:124%}.tc25-info{gap:6px;top:27%}.tc25-field{padding:7px 8px;min-height:44px}.tc25-field strong{font-size:15px}.tc25-photo-area{left:7%;right:7%}}
 @media(max-width:430px){.tc25-card-wrap{max-width:300px}.tc25-info{top:27%;gap:7px}.tc25-field{min-height:47px}.tc25-field strong{font-size:17px}}
-@media(prefers-reduced-motion:reduce){.tc25-card,.tc25-card-wrap.is-unlocking .tc25-card{transition:none;animation:none}.tc25-card-wrap.is-flipping:after{animation:none}}
 
 
 /* Elevated transparent portrait layer: character sits above the 2D card face */
