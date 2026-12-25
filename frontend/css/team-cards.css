@@ -44,3 +44,9 @@
 .roster-division-heading h3{margin:0;color:var(--paper);font-family:'Big Shoulders Display',sans-serif;font-size:25px;letter-spacing:.04em;text-transform:uppercase;}
 .roster-division-heading span{color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;white-space:nowrap;}
 .roster-division-cards{display:flex;flex-wrap:wrap;gap:18px;}
+
+/* Roster layout: cards sit side-by-side; each division remains its own vertical section */
+.roster-division-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),320px));align-items:start;justify-content:start;gap:24px 20px;}
+.roster-division-cards .tc25-card-wrap{width:100%;max-width:320px;margin:0;}
+@media(max-width:700px){.roster-division-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),280px));gap:20px 14px;}}
+@media(max-width:480px){.roster-division-cards{grid-template-columns:minmax(0,1fr);}.roster-division-cards .tc25-card-wrap{max-width:300px;margin-inline:auto;}}
