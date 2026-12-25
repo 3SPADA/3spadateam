@@ -55,10 +55,16 @@
     </section>
     <section class="panel"><div class="panel-head"><h2>AKSES CEPAT</h2><span class="muted" style="font:10px 'IBM Plex Mono'">SHORTCUTS</span></div>
       <div class="quick"><button><b>＋ Tambah Divisi</b><small>Organisasi</small></button><button><b>♙ Kelola Anggota</b><small>Roster tim</small></button><button><b>＋ Buat Event</b><small>Konten website</small></button><button><b>◷ Kelola Absensi</b><small>Operasional</small></button></div>
-      <div style="margin-top:20px"><div class="panel-head"><h2>STATUS SISTEM</h2></div><div class="health"><span class="muted">API Staging</span><span class="status">● CONNECTED*</span></div><div class="health"><span class="muted">Database</span><span class="status">● CONFIGURED*</span></div></div>
+      <div style="margin-top:20px">
+        <div class="panel-head"><h2>USER ACTIVITY</h2><span class="muted" style="font:10px 'IBM Plex Mono'">AUDIT TRAIL</span></div>
+        <div class="health"><span class="muted">Login gagal</span><strong style="color:var(--amber);font:11px 'IBM Plex Mono'">0 EVENT*</strong></div>
+        <div class="health"><span class="muted">Perubahan data</span><strong style="color:var(--green);font:11px 'IBM Plex Mono'">0 EVENT*</strong></div>
+        <div class="health"><span class="muted">Aksi berisiko / gagal</span><strong style="color:var(--red);font:11px 'IBM Plex Mono'">0 EVENT*</strong></div>
+        <div style="margin-top:12px;padding:11px;background:#0d0d11;border:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.55">Pantau aktivitas akun admin, perubahan roster/divisi, penghapusan, percobaan akses ditolak, dan kegagalan validasi untuk membantu investigasi human error.</div>
+      </div>
     </section>
   </div>
-  <div class="notice">Ini adalah preview desain awal Admin V2. Angka statistik, aktivitas, dan tombol navigasi belum terhubung ke API. Setelah layout disetujui, tahap berikutnya mengintegrasikan komponen ini dengan fungsi admin yang sudah ada tanpa mengubah backend.</div>
+  <div class="notice">Ini adalah preview desain awal Admin V2. Angka statistik, aktivitas, dan tombol navigasi belum terhubung ke API. Bagian User Activity adalah rancangan audit trail dan belum membaca log aktivitas nyata. Setelah layout disetujui, tahap berikutnya mengintegrasikan komponen ini dengan fungsi admin yang sudah ada tanpa mengubah backend.</div>
 </main>
 </div>
 </body>
