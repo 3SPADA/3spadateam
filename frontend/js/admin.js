@@ -55,6 +55,8 @@ if (adminRoot) {
       await loadContent();
       await loadMarqueeConfig();
       await loadAccounts(_adminAuthHeaders);
+      document.getElementById('division-form').addEventListener('submit', handleDivisionSubmit);
+      await loadDivisionAdmin();
       await loadAttendanceAdmin();
     } catch (err) {
       console.error(err);
@@ -949,4 +951,68 @@ async function handleWeeklyPlayerDelete() {
   } catch (err) {
     showMsg(msg, err.message, 'error');
   }
+}
+
+// ================= DIVISION MANAGEMENT =================
+async function loadDivisionAdmin() {
+  const body = document.getElementById('division-roster-body');
+  const msg = document.getElementById('division-roster-msg');
+  try {
+    const [divisionRes, rosterRes] = await Promise.all([
+      fetch(API_BASE + '/admin/divisions', { headers: _adminAuthHeaders }),
+      fetch(API_BASE + '/roster')
+    ]);
+    const divisions = await divisionRes.json();
+    const roster = await rosterRes.json();
+    if (!divisionRes.ok) throw new Error(divisions.error || 'Gagal memuat divisi');
+    const active = divisions.filter(d => d.status === 'active');
+    if (!roster.length) { body.innerHTML = '<tr><td colspan="4">Belum ada anggota roster.</td></tr>'; return; }
+    body.innerHTML = roster.map(member => {
+      const options = ['<option value="">Belum ditempatkan</option>'].concat(active.map(d => '<option value="' + d.id + '" ' + (String(member.division_id || '') === String(d.id) ? 'selected' : '') + '>' + escapeHtml(d.name) + '</option>')).join('');
+      return '<tr><td>' + escapeHtml(member.full_name) + '</td><td>' + escapeHtml(member.role) + '</td><td><select class="division-member-select" data-id="' + member.id + '">' + options + '</select></td><td><button type="button" class="row-action edit division-save" data-id="' + member.id + '">Simpan</button></td></tr>';
+    }).join('');
+    body.querySelectorAll('.division-save').forEach(button => button.addEventListener('click', () => saveMemberDivision(button.dataset.id)));
+    showMsg(msg, 'Divisi dan roster berhasil dimuat.', 'success');
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="4">Gagal memuat data divisi.</td></tr>';
+    showMsg(msg, error.message, 'error');
+  }
+}
+
+async function handleDivisionSubmit(event) {
+  event.preventDefault();
+  const msg = document.getElementById('division-form-msg');
+  const name = document.getElementById('division-name').value.trim();
+  const slugInput = document.getElementById('division-slug').value.trim();
+  const slug = slugInput || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify({ name, slug, description: document.getElementById('division-description').value, color: document.getElementById('division-color').value, sort_order: Number(document.getElementById('division-order').value) || 0 })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Gagal membuat divisi');
+    document.getElementById('division-form').reset();
+    document.getElementById('division-color').value = '#ff2e4d';
+    showMsg(msg, 'Divisi berhasil ditambahkan.', 'success');
+    await loadDivisionAdmin();
+  } catch (error) { showMsg(msg, error.message, 'error'); }
+}
+
+async function saveMemberDivision(memberId) {
+  const select = document.querySelector('.division-member-select[data-id="' + memberId + '"]');
+  if (!select) return;
+  const msg = document.getElementById('division-roster-msg');
+  try {
+    const response = await fetch(API_BASE + '/admin/users/' + memberId + '/division', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify({ division_id: select.value || null })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Gagal memindahkan anggota');
+    showMsg(msg, 'Penempatan divisi anggota diperbarui.', 'success');
+    await loadDivisionAdmin();
+  } catch (error) { showMsg(msg, error.message, 'error'); }
 }
