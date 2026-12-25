@@ -374,10 +374,17 @@ export default {
         const nextRole = String(body.role || "");
         if (!["community", "player", "staff"].includes(nextRole)) return json({ error: "Role tujuan tidak valid" }, 400, origin);
         const targetId = Number(roleMatch[1]);
-        const target = await db.prepare("SELECT id, role FROM users WHERE id = ?").bind(targetId).first();
+        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id = ?").bind(targetId).first();
         if (!target) return json({ error: "Akun tidak ditemukan" }, 404, origin);
         if (target.role === "admin") return json({ error: "Role admin tidak dapat diubah melalui endpoint ini" }, 403, origin);
-        await db.prepare("UPDATE users SET role = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, targetId).run();
+        if (nextRole === "community" && target.division_id != null) {
+          await db.batch([
+            db.prepare("UPDATE users SET role = ?, division_id = NULL, token_version = token_version + 1 WHERE id = ?").bind(nextRole, targetId),
+            db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi community")
+          ]);
+        } else {
+          await db.prepare("UPDATE users SET role = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, targetId).run();
+        }
         return json({ message: "Role akun diperbarui" }, 200, origin);
       }
 
