@@ -2,75 +2,93 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cards = [...document.querySelectorAll('.spade-card-wrap')];
+const rigs = new Map();
 
-function roundedRectPoints(w, h, r, count = 44) {
-  const corners = [
-    {cx:w/2-r, cy:-h/2+r, a:-Math.PI/2, b:0},
-    {cx:w/2-r, cy:h/2-r, a:0, b:Math.PI/2},
-    {cx:-w/2+r, cy:h/2-r, a:Math.PI/2, b:Math.PI},
-    {cx:-w/2+r, cy:-h/2+r, a:Math.PI, b:Math.PI*1.5}
+function roundedRectPoints(w,h,r,count=64){
+  const corners=[
+    {x:w/2-r,y:-h/2+r,a:-Math.PI/2,b:0},
+    {x:w/2-r,y:h/2-r,a:0,b:Math.PI/2},
+    {x:-w/2+r,y:h/2-r,a:Math.PI/2,b:Math.PI},
+    {x:-w/2+r,y:-h/2+r,a:Math.PI,b:Math.PI*1.5}
   ];
-  const points=[];
-  corners.forEach(c=>{
-    for(let i=0;i<count/4;i++){
-      const t=i/(count/4-1), a=c.a+(c.b-c.a)*t;
-      points.push(new THREE.Vector3(c.cx+Math.cos(a)*r,c.cy+Math.sin(a)*r,0));
-    }
-  });
-  return points;
+  const out=[];
+  corners.forEach(c=>{for(let i=0;i<count/4;i++){const a=c.a+(c.b-c.a)*i/(count/4-1);out.push(new THREE.Vector3(c.x+Math.cos(a)*r,c.y+Math.sin(a)*r,0));}});
+  return out;
 }
-
-function createChainLayer(wrapper) {
-  const canvas=document.createElement('canvas');
-  canvas.className='spade-three-layer';
-  canvas.setAttribute('aria-hidden','true');
-  wrapper.appendChild(canvas);
-
+function makeOvalLink(){
+  const curve=new THREE.CatmullRomCurve3(Array.from({length:32},(_,i)=>{
+    const a=i/32*Math.PI*2;
+    return new THREE.Vector3(Math.cos(a)*.105,Math.sin(a)*.058,0);
+  }),true,'centripetal');
+  return new THREE.TubeGeometry(curve,48,.018,8,true);
+}
+function createLock(group,steel){
+  const lock=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.22,.19,.075),new THREE.MeshStandardMaterial({color:0xb8bec8,metalness:.92,roughness:.22}));
+  body.position.y=-.045;lock.add(body);
+  const shackleCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-.065,.02,0),new THREE.Vector3(-.065,.105,0),
+    new THREE.Vector3(0,.16,0),new THREE.Vector3(.065,.105,0),new THREE.Vector3(.065,.02,0)
+  ]);
+  const shackle=new THREE.Mesh(new THREE.TubeGeometry(shackleCurve,24,.018,8,false),steel);
+  lock.add(shackle);
+  const keyhole=new THREE.Mesh(new THREE.CircleGeometry(.022,16),new THREE.MeshBasicMaterial({color:0x25252b}));
+  keyhole.position.set(0,-.055,.041);lock.add(keyhole);
+  lock.position.set(0,1.38,.42);group.add(lock);
+  return {lock,shackle};
+}
+function createRig(wrapper){
+  const canvas=document.createElement('canvas');canvas.className='spade-three-layer';canvas.setAttribute('aria-hidden','true');wrapper.appendChild(canvas);
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
-  renderer.setSize(wrapper.clientWidth*1.09,wrapper.clientHeight*1.09,false);
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.35;
-
-  const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(32,wrapper.clientWidth/wrapper.clientHeight,.1,100);
-  camera.position.set(0,0,7.2);
-  scene.add(new THREE.AmbientLight(0xffffff,1.45));
-  const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(-3,4,6);scene.add(key);
-  const red=new THREE.PointLight(0xff2447,18,8);red.position.set(2,-2,3);scene.add(red);
-  const cool=new THREE.PointLight(0x9eb8ff,10,8);cool.position.set(-3,1,2);scene.add(cool);
-
-  const group=new THREE.Group();scene.add(group);
-  const points=roundedRectPoints(2.22,3.18,.19,52);
-  const steel=new THREE.MeshStandardMaterial({color:0xcbd0d9,metalness:.94,roughness:.2});
-  const darkSteel=new THREE.MeshStandardMaterial({color:0x343943,metalness:.9,roughness:.28});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.z=7.3;
+  scene.add(new THREE.AmbientLight(0xffffff,1.25));
+  const key=new THREE.DirectionalLight(0xffffff,3.4);key.position.set(-3,4,6);scene.add(key);
+  const red=new THREE.PointLight(0xff2447,22,8);red.position.set(2,-2,3);scene.add(red);
+  const cool=new THREE.PointLight(0x9eb8ff,12,8);cool.position.set(-3,1,2);scene.add(cool);
+  const chainGroup=new THREE.Group();scene.add(chainGroup);
+  const points=roundedRectPoints(2.18,3.15,.2,64);
+  const silver=new THREE.MeshStandardMaterial({color:0xd5d9e1,metalness:.96,roughness:.19});
+  const gunmetal=new THREE.MeshStandardMaterial({color:0x59616d,metalness:.94,roughness:.24});
   points.forEach((p,i)=>{
     const next=points[(i+1)%points.length], tangent=next.clone().sub(p).normalize();
-    const link=new THREE.Mesh(new THREE.TorusGeometry(.075,.021,8,18),i%2?steel:darkSteel);
-    link.position.copy(p);link.position.z=i%2?.14:-.08;
+    const link=new THREE.Mesh(makeOvalLink(),i%2?silver:gunmetal);
+    link.position.copy(p);link.position.z=i%2?.12:-.035;
     link.rotation.z=Math.atan2(tangent.y,tangent.x);
-    link.rotation.x=(i%2?-.34:.34);
-    link.scale.set(1.34,.78,1);
-    group.add(link);
+    link.rotation.x=i%2?-.9:.9;
+    chainGroup.add(link);
   });
-
-  const resize=()=>{
-    const w=wrapper.clientWidth,h=wrapper.clientHeight;
-    renderer.setSize(w*1.09,h*1.09,false);
-    camera.aspect=w/h;camera.updateProjectionMatrix();
-  };
-  const observer=new ResizeObserver(resize);observer.observe(wrapper);
-  let frame=0;
+  const {lock,shackle}=createLock(chainGroup,silver);
+  const sparks=new THREE.Group();scene.add(sparks);
+  const sparkMat=new THREE.MeshBasicMaterial({color:0xffb2bd});
+  for(let i=0;i<28;i++){
+    const s=new THREE.Mesh(new THREE.SphereGeometry(.012+Math.random()*.012,6,6),sparkMat);
+    s.visible=false;sparks.add(s);
+  }
+  const resize=()=>{const w=wrapper.clientWidth,h=wrapper.clientHeight;renderer.setSize(w*1.09,h*1.09,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  const observer=new ResizeObserver(resize);observer.observe(wrapper);resize();
+  let releaseAt=0,raf=0;
+  const release=()=>{releaseAt=performance.now();lock.userData.openAt=releaseAt;};
+  const onUnlock=e=>{if(e.detail?.card===wrapper.querySelector('.spade-card'))release();};
+  window.addEventListener('spade-card-unlock',onUnlock);
   const render=()=>{
-    if(!document.body.contains(wrapper)){observer.disconnect();renderer.dispose();return;}
-    if(!reduceMotion){group.rotation.y=Math.sin(performance.now()*.00055)*.035;group.rotation.x=Math.sin(performance.now()*.0007)*.018;}
+    if(!document.body.contains(wrapper)){observer.disconnect();window.removeEventListener('spade-card-unlock',onUnlock);renderer.dispose();return;}
+    const now=performance.now();
+    if(releaseAt){
+      const t=Math.min(1,(now-releaseAt)/720),ease=1-Math.pow(1-t,3);
+      chainGroup.position.y=-ease*.38;chainGroup.rotation.z=ease*.11;chainGroup.rotation.x=ease*.16;chainGroup.scale.setScalar(1+ease*.13);
+      shackle.rotation.z=-ease*1.35;shackle.position.y+=0;
+      if(t>.12&&t<.8){
+        sparks.children.forEach((s,i)=>{s.visible=true;const a=i/28*Math.PI*2;const q=Math.max(0,1-t);s.position.set(Math.cos(a)*(.35+ease*.75),Math.sin(a)*(.45+ease*.8),.55);s.scale.setScalar(q);});
+      }else sparks.children.forEach(s=>s.visible=false);
+      if(t>=1){chainGroup.visible=false;releaseAt=0;}
+    }
+    if(!reduceMotion&&!releaseAt){chainGroup.rotation.y=Math.sin(now*.0006)*.025;}
     renderer.render(scene,camera);
-    if(!reduceMotion) frame=requestAnimationFrame(render);
+    if(!reduceMotion)raf=requestAnimationFrame(render);
   };
   render();
-  if(reduceMotion) renderer.render(scene,camera);
-  return ()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();};
+  if(reduceMotion)renderer.render(scene,camera);
+  rigs.set(wrapper,{dispose:()=>{cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('spade-card-unlock',onUnlock);renderer.dispose();}});
 }
-
-if (window.WebGLRenderingContext) cards.forEach(createChainLayer);
+if(window.WebGLRenderingContext)cards.forEach(createRig);
