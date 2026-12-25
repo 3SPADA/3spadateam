@@ -401,7 +401,16 @@ export default {
         if (actor.role !== "admin") return { error: json({ error: "Akses khusus admin" }, 403, origin) };
         return { actor };
       };
-      // Weekly Player Spotlight: public read, admin-only upload/delete, image stored in R2.
+      // Weekly Player Spotlight: public image delivery and admin-only writes via Supabase Storage.
+      const weeklyBucket = env.SUPABASE_BUCKET || "weekly-player";
+      const weeklyObjectPath = "spotlight.png";
+      const supabaseStorageUrl = env.SUPABASE_URL
+        ? env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object"
+        : "";
+      const supabaseStorageHeaders = () => ({
+        "apikey": env.SUPABASE_SECRET_KEY || "",
+        "Authorization": "Bearer " + (env.SUPABASE_SECRET_KEY || "")
+      });
       if (url.pathname === "/api/weekly-player" && request.method === "GET") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = 'weekly_player'").first();
         const data = row?.value ? JSON.parse(row.value) : null;
@@ -410,17 +419,16 @@ export default {
         return json({ active, ...(data || {}) }, 200, origin);
       }
       if (url.pathname === "/api/weekly-player/image" && request.method === "GET") {
-        if (!env.WEEKLY_ASSETS) return json({ error: "R2 binding WEEKLY_ASSETS belum dikonfigurasi" }, 503, origin);
-        const object = await env.WEEKLY_ASSETS.get("weekly-player/spotlight.png");
-        if (!object) return json({ error: "Gambar spotlight belum tersedia" }, 404, origin);
-        const headers = new Headers({
-          "content-type": object.httpMetadata?.contentType || "image/png",
-          "cache-control": "public, max-age=300",
-          "access-control-allow-origin": origin,
-          "vary": "Origin"
-        });
-        if (object.httpEtag) headers.set("etag", object.httpEtag);
-        return new Response(object.body, { headers });
+        if (!env.SUPABASE_URL) return json({ error: "SUPABASE_URL belum dikonfigurasi di Worker" }, 503, origin);
+        const imageUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/" + encodeURIComponent(weeklyBucket) + "/" + weeklyObjectPath;
+        const imageResponse = await fetch(imageUrl, { cf: { cacheTtl: 300, cacheEverything: true } });
+        if (!imageResponse.ok) return json({ error: imageResponse.status === 404 ? "Gambar spotlight belum tersedia" : "Gagal mengambil gambar dari Supabase Storage" }, imageResponse.status === 404 ? 404 : 502, origin);
+        const headers = new Headers(imageResponse.headers);
+        headers.set("content-type", "image/png");
+        headers.set("cache-control", "public, max-age=300");
+        headers.set("access-control-allow-origin", origin);
+        headers.set("vary", "Origin");
+        return new Response(imageResponse.body, { status: 200, headers });
       }
       const readBody = async () => {
         try { return { body: await request.json() }; }
@@ -428,9 +436,11 @@ export default {
       };
       if (url.pathname === "/api/weekly-player" && ["PUT", "DELETE"].includes(request.method)) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
-        if (!env.WEEKLY_ASSETS) return json({ error: "R2 binding WEEKLY_ASSETS belum dikonfigurasi" }, 503, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Konfigurasi SUPABASE_URL atau SUPABASE_SECRET_KEY belum dipasang di Worker" }, 503, origin);
+        const objectUrl = supabaseStorageUrl + "/" + encodeURIComponent(weeklyBucket) + "/" + weeklyObjectPath;
         if (request.method === "DELETE") {
-          await env.WEEKLY_ASSETS.delete("weekly-player/spotlight.png");
+          const storageResponse = await fetch(objectUrl, { method: "DELETE", headers: supabaseStorageHeaders() });
+          if (!storageResponse.ok && storageResponse.status !== 404) return json({ error: "Gagal menghapus gambar dari Supabase Storage" }, 502, origin);
           await db.prepare("DELETE FROM site_content WHERE key = 'weekly_player'").run();
           return json({ message: "Weekly Player Spotlight dihapus" }, 200, origin);
         }
@@ -453,9 +463,16 @@ export default {
         if (!valid(startDate) || !valid(endDate) || (startDate && endDate && startDate > endDate)) {
           return json({ error: "Periode spotlight tidak valid" }, 400, origin);
         }
-        const updatedAt = new Date().toISOString();
-        await env.WEEKLY_ASSETS.put("weekly-player/spotlight.png", bytes, { httpMetadata: { contentType: "image/png", cacheControl: "public, max-age=300" } });
-        const metadata = { name, ign, start_date: startDate, end_date: endDate, updated_at: updatedAt };
+        const storageResponse = await fetch(objectUrl, {
+          method: "POST",
+          headers: { ...supabaseStorageHeaders(), "Content-Type": "image/png", "x-upsert": "true" },
+          body: bytes
+        });
+        if (!storageResponse.ok) {
+          const detail = await storageResponse.text();
+          return json({ error: "Upload Supabase Storage gagal", detail: detail.slice(0, 300) }, 502, origin);
+        }
+        const metadata = { name, ign, start_date: startDate, end_date: endDate, updated_at: new Date().toISOString() };
         await db.prepare("INSERT INTO site_content (key, value) VALUES ('weekly_player', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(metadata)).run();
         return json({ message: "Weekly Player Spotlight dipublikasikan", ...metadata }, 200, origin);
       }
