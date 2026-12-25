@@ -46,7 +46,10 @@
     function resize(){
       const r=box.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(window.devicePixelRatio||1,2);
       canvas.width=Math.round(w*1.5*dpr);canvas.height=Math.round(h*1.3*dpr);
-      ctx.setTransform(dpr,0,0,dpr,0,0);buildLinks();draw(0);
+      ctx.setTransform(dpr,0,0,dpr,0,0);buildLinks();
+      ctx.clearRect(0,0,w*1.5,h*1.3);
+      links.forEach(link=>metalLink(link,0));
+      drawLock(0);
     }
     function buildLinks(){
       links=[];
