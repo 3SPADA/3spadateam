@@ -13,20 +13,50 @@ function avatarColorFor(id) {
 }
 
 function renderPlayerCard(p) {
-  const safeName = escapeHtml(p.full_name);
+  const safeName = escapeHtml(p.full_name || '3SPADA Member');
+  const ign = p.ign ? '@' + escapeHtml(p.ign) : 'IGN belum diisi';
+  const role = (p.game_role || (p.role === 'staff' ? 'STAFF' : 'PLAYER')).toUpperCase();
+  const rank = p.rank ? ' / ' + escapeHtml(p.rank) : '';
   const photo = p.photo_url
-    ? `<img src="${escapeHtml(p.photo_url)}" alt="${safeName}" class="player-photo" style="width:100%; object-fit:cover;">`
-    : `<div class="player-photo" style="background:${avatarColorFor(p.id)};">${escapeHtml(initialsFromName(p.full_name))}</div>`;
+    ? '<img src="' + escapeHtml(p.photo_url) + '" alt="Foto ' + safeName + '" class="spade-player-photo">'
+    : '<div class="spade-player-placeholder" style="--avatar-tone:' + avatarColorFor(p.id) + ';">' + escapeHtml(initialsFromName(p.full_name)) + '</div>';
+  const age = p.age ? escapeHtml(p.age) + ' TAHUN' : '<span class="spade-profile-empty">Belum diisi</span>';
+  const countryCode = String(p.country_code || '').toUpperCase();
+  const country = countryCode && /^[A-Z]{2}$/.test(countryCode)
+    ? '<span class="spade-country"><img src="https://flagcdn.com/w40/' + countryCode.toLowerCase() + '.png" alt=""><span>' + escapeHtml(p.country_name || countryCode) + '</span></span>'
+    : '<span class="spade-profile-empty">Negara belum diisi</span>';
 
-  return `
-    <div class="player-card">
-      ${photo}
-      <div class="player-info">
-        <div class="player-role">${escapeHtml((p.game_role || (p.role === 'staff' ? 'STAFF' : 'PLAYER')).toUpperCase())}${p.rank ? ' · ' + escapeHtml(p.rank) : ''}</div>
-        <div class="player-name">${safeName}</div>
-        <div class="player-tag">${p.ign ? '@' + escapeHtml(p.ign) : ''}</div>
-      </div>
-    </div>`;
+  return '<article class="spade-card-wrap">' +
+    '<button class="spade-card" type="button" aria-label="Balik kartu profil ' + safeName + '" aria-pressed="false">' +
+      '<span class="spade-card-inner">' +
+        '<span class="spade-card-face spade-card-front">' +
+          '<span class="spade-card-chain spade-chain-top" aria-hidden="true"></span><span class="spade-card-chain spade-chain-bottom" aria-hidden="true"></span>' +
+          '<span class="spade-card-corner"><b>A</b><i>♠</i></span><span class="spade-card-brand">3SPADA<small>ESPORTS</small></span>' +
+          '<span class="spade-card-flag">' + country + '</span><span class="spade-player-art">' + photo + '</span>' +
+          '<span class="spade-player-nameplate"><strong>' + (p.ign ? escapeHtml(p.ign) : safeName) + '</strong><small>' + escapeHtml(role) + rank + '</small></span>' +
+          '<span class="spade-card-flip-hint">CLICK TO REVEAL PROFILE</span>' +
+        '</span>' +
+        '<span class="spade-card-face spade-card-back">' +
+          '<span class="spade-card-chain spade-chain-top" aria-hidden="true"></span><span class="spade-card-chain spade-chain-bottom" aria-hidden="true"></span>' +
+          '<span class="spade-card-corner"><b>A</b><i>♠</i></span><span class="spade-back-brand"><b>♠</b><span>3SPADA<small>PLAYER PROFILE</small></span></span>' +
+          '<span class="spade-profile-list">' +
+            '<span class="spade-profile-row"><small>NAMA LENGKAP</small><strong>' + safeName + '</strong></span>' +
+            '<span class="spade-profile-row"><small>USERNAME / IGN</small><strong class="spade-profile-ign">' + ign + '</strong></span>' +
+            '<span class="spade-profile-row"><small>UMUR</small><strong>' + age + '</strong></span>' +
+            '<span class="spade-profile-row"><small>NEGARA ASAL</small><strong>' + country + '</strong></span>' +
+          '</span><span class="spade-back-footer">3SPADA ESPORTS</span>' +
+        '</span>' +
+      '</span>' +
+    '</button></article>';
+}
+
+function bindCardFlipEvents(root) {
+  root.querySelectorAll('.spade-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const flipped = card.classList.toggle('is-flipped');
+      card.setAttribute('aria-pressed', String(flipped));
+    });
+  });
 }
 
 (async () => {
@@ -42,11 +72,13 @@ function renderPlayerCard(p) {
 
     playersBox.innerHTML = players.length
       ? players.map(renderPlayerCard).join('')
-      : '<div style="color:var(--muted); padding:20px;">Belum ada player terdaftar.</div>';
+      : '<div class="roster-empty">Belum ada player terdaftar.</div>';
 
     staffBox.innerHTML = staff.length
       ? staff.map(renderPlayerCard).join('')
-      : '<div style="color:var(--muted); padding:20px;">Belum ada staff terdaftar.</div>';
+      : '<div class="roster-empty">Belum ada staff terdaftar.</div>';
+    bindCardFlipEvents(playersBox);
+    bindCardFlipEvents(staffBox);
   } catch (err) {
     playersBox.innerHTML = '<div style="color:var(--loss); padding:20px;">Gagal memuat roster.</div>';
     staffBox.innerHTML = '<div style="color:var(--loss); padding:20px;">Gagal memuat roster.</div>';
