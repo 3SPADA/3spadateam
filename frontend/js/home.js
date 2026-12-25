@@ -124,16 +124,29 @@ function buildMatchFixtureCard(m) {
     console.error('Gagal memuat hasil match:', err);
   }
 
-  // ---------- MARQUEE DI HERO (gabungan event + match, auto-scroll) ----------
-  // Terinspirasi dari fixtured.com: strip kartu jadwal yang jalan otomatis di hero.
+  // ---------- ADMIN-MANAGED ANNOUNCEMENT / PARTNERSHIP MARQUEE ----------
+  const marqueeWrap = document.querySelector('.hero-marquee-wrap');
   const marquee = document.getElementById('hero-marquee');
-  if (marquee) {
-    const combined = [...matchesCache.map(buildMatchFixtureCard), ...eventsCache.map(buildEventFixtureCard)];
-    if (combined.length === 0) {
-      marquee.style.display = 'none';
-    } else {
-      // Digandakan dua kali biar animasi scroll-nya keliatan nyambung terus (looping mulus)
-      marquee.innerHTML = combined.join('') + combined.join('');
+  if (marqueeWrap && marquee) {
+    try {
+      const contentRes = await fetch(API_BASE + '/content');
+      const content = await contentRes.json();
+      const config = content.marquee_config ? JSON.parse(content.marquee_config) : null;
+      const today = new Date().toISOString().slice(0, 10);
+      const inSchedule = !config || ((!config.start_date || config.start_date <= today) && (!config.end_date || config.end_date >= today));
+      if (config && config.enabled === false || !inSchedule || (config && !config.message)) {
+        marqueeWrap.hidden = true;
+      } else {
+        const message = config?.message || 'THREE MINDS. ONE TEAM. • KALIMANTAN BARAT ESPORTS COMMUNITY • PLAY WITH PURPOSE.';
+        const type = config?.type || 'community';
+        const label = { community:'COMMUNITY', event:'EVENT', announcement:'ANNOUNCEMENT', sponsor:'SPONSOR', partnership:'PARTNERSHIP' }[type] || '3SPADA';
+        marquee.innerHTML = Array.from({length:4}, () => `<span class="marquee-item"><b>${label}</b><span>${escapeHtml(message)}</span><i aria-hidden="true">✦</i></span>`).join('');
+        marquee.dataset.speed = ['slow','normal','fast'].includes(config?.speed) ? config.speed : 'normal';
+        marqueeWrap.hidden = false;
+      }
+    } catch (err) {
+      console.error('Gagal memuat text running:', err);
+      marqueeWrap.hidden = true;
     }
   }
 
