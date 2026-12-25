@@ -1,4 +1,6 @@
 -- Division ownership is stored directly on users: a user can have only one active division.
+
+
 ALTER TABLE users ADD COLUMN division_id INTEGER REFERENCES divisions(id) ON DELETE SET NULL;
 
 CREATE TABLE divisions (
