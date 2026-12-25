@@ -10,7 +10,29 @@ function renderRoster(box, records, emptyMessage) {
     return;
   }
   const fragment = document.createDocumentFragment();
-  records.forEach(record => fragment.append(window.TeamCards.create(record)));
+  const groups = new Map();
+  records.forEach(record => {
+    const key = record.division_id ? String(record.division_id) : 'unassigned';
+    if (!groups.has(key)) groups.set(key, { name: record.division_name || 'Belum ditempatkan', color: record.division_color || '#777777', records: [] });
+    groups.get(key).records.push(record);
+  });
+  groups.forEach(group => {
+    const section = document.createElement('section');
+    section.className = 'roster-division';
+    const heading = document.createElement('div');
+    heading.className = 'roster-division-heading';
+    heading.style.setProperty('--division-color', group.color);
+    const title = document.createElement('h3');
+    title.textContent = group.name;
+    const count = document.createElement('span');
+    count.textContent = String(group.records.length) + ' anggota';
+    heading.append(title, count);
+    const cards = document.createElement('div');
+    cards.className = 'roster-division-cards';
+    group.records.forEach(record => cards.append(window.TeamCards.create(record)));
+    section.append(heading, cards);
+    fragment.append(section);
+  });
   box.append(fragment);
   if (box.classList.contains('active')) attachRosterChainFX(box);
 }
