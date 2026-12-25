@@ -175,6 +175,12 @@ export default {
     const db = env.DB;
     if (!db) return json({ error: "Binding D1 DB belum dikonfigurasi" }, 500, origin);
 
+    // Shared request-body parser must be initialized before any API route uses it.
+    const readBody = async () => {
+      try { return { body: await request.json() }; }
+      catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
+    };
+
     try {
       if (url.pathname === "/" || url.pathname === "/api/health") {
         await db.prepare("SELECT 1").first();
@@ -524,10 +530,6 @@ export default {
         headers.set("vary", "Origin");
         return new Response(imageResponse.body, { status: 200, headers });
       }
-      const readBody = async () => {
-        try { return { body: await request.json() }; }
-        catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
-      };
       if (url.pathname === "/api/weekly-player" && ["PUT", "DELETE"].includes(request.method)) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Konfigurasi SUPABASE_URL atau SUPABASE_SECRET_KEY belum dipasang di Worker" }, 503, origin);
