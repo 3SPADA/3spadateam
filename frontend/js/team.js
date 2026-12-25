@@ -1,21 +1,5 @@
 // Mengisi halaman Team dengan roster asli dari akun yang terdaftar (GET /api/roster).
 
-const AVATAR_COLORS = ['#ff2e4d', '#4a5568', '#33c17a', '#c9a227', '#6c7686', '#8a5cf6', '#2b9fd6'];
-
-function initialsFromName(name) {
-  const parts = name.trim().split(/\s+/);
-  const letters = parts.length >= 2 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
-  return letters.toUpperCase();
-}
-
-function avatarColorFor(id) {
-  return AVATAR_COLORS[id % AVATAR_COLORS.length];
-}
-
-function renderPlayerCard(p) {
-  return window.TeamCards.create(p);
-}
-
 function renderRoster(box, records, emptyMessage) {
   box.replaceChildren();
   if (!records.length) {
@@ -44,8 +28,16 @@ function renderRoster(box, records, emptyMessage) {
     renderRoster(playersBox, players, 'Belum ada player terdaftar.');
     renderRoster(staffBox, staff, 'Belum ada staff terdaftar.');
   } catch (err) {
-    playersBox.innerHTML = '<div style="color:var(--loss); padding:20px;">Gagal memuat roster.</div>';
-    staffBox.innerHTML = '<div style="color:var(--loss); padding:20px;">Gagal memuat roster.</div>';
+    playersBox.replaceChildren();
+    staffBox.replaceChildren();
+    const playerError = document.createElement('div');
+    const staffError = document.createElement('div');
+    playerError.className = 'roster-empty';
+    staffError.className = 'roster-empty';
+    playerError.textContent = 'Gagal memuat roster.';
+    staffError.textContent = 'Gagal memuat roster.';
+    playersBox.append(playerError);
+    staffBox.append(staffError);
   }
 
   // ---------- ACHIEVEMENT ----------
