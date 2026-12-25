@@ -401,10 +401,65 @@ export default {
         if (actor.role !== "admin") return { error: json({ error: "Akses khusus admin" }, 403, origin) };
         return { actor };
       };
+      // Weekly Player Spotlight: public read, admin-only upload/delete, image stored in R2.
+      if (url.pathname === "/api/weekly-player" && request.method === "GET") {
+        const row = await db.prepare("SELECT value FROM site_content WHERE key = 'weekly_player'").first();
+        const data = row?.value ? JSON.parse(row.value) : null;
+        const today = new Date().toISOString().slice(0, 10);
+        const active = Boolean(data && (!data.start_date || data.start_date <= today) && (!data.end_date || data.end_date >= today));
+        return json({ active, ...(data || {}) }, 200, origin);
+      }
+      if (url.pathname === "/api/weekly-player/image" && request.method === "GET") {
+        if (!env.WEEKLY_ASSETS) return json({ error: "R2 binding WEEKLY_ASSETS belum dikonfigurasi" }, 503, origin);
+        const object = await env.WEEKLY_ASSETS.get("weekly-player/spotlight.png");
+        if (!object) return json({ error: "Gambar spotlight belum tersedia" }, 404, origin);
+        const headers = new Headers({
+          "content-type": object.httpMetadata?.contentType || "image/png",
+          "cache-control": "public, max-age=300",
+          "access-control-allow-origin": origin,
+          "vary": "Origin"
+        });
+        if (object.httpEtag) headers.set("etag", object.httpEtag);
+        return new Response(object.body, { headers });
+      }
       const readBody = async () => {
         try { return { body: await request.json() }; }
         catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
       };
+      if (url.pathname === "/api/weekly-player" && ["PUT", "DELETE"].includes(request.method)) {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        if (!env.WEEKLY_ASSETS) return json({ error: "R2 binding WEEKLY_ASSETS belum dikonfigurasi" }, 503, origin);
+        if (request.method === "DELETE") {
+          await env.WEEKLY_ASSETS.delete("weekly-player/spotlight.png");
+          await db.prepare("DELETE FROM site_content WHERE key = 'weekly_player'").run();
+          return json({ message: "Weekly Player Spotlight dihapus" }, 200, origin);
+        }
+        const parsed = await readBody(); if (parsed.error) return parsed.error;
+        const b = parsed.body || {};
+        const match = String(b.image_data || "").match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) return json({ error: "File harus berupa PNG valid" }, 400, origin);
+        if (match[1].length > 5600000) return json({ error: "Ukuran PNG maksimal 4 MB" }, 413, origin);
+        const binary = atob(match[1]);
+        if (binary.length > 4 * 1024 * 1024) return json({ error: "Ukuran PNG maksimal 4 MB" }, 413, origin);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        if (bytes.length < 8 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47 || bytes[4] !== 0x0d || bytes[5] !== 0x0a || bytes[6] !== 0x1a || bytes[7] !== 0x0a) {
+          return json({ error: "Konten file bukan PNG yang valid" }, 400, origin);
+        }
+        const name = String(b.name || "").trim().slice(0, 100);
+        const ign = String(b.ign || "").trim().slice(0, 40);
+        const startDate = String(b.start_date || "");
+        const endDate = String(b.end_date || "");
+        const valid = value => !value || (/^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")));
+        if (!valid(startDate) || !valid(endDate) || (startDate && endDate && startDate > endDate)) {
+          return json({ error: "Periode spotlight tidak valid" }, 400, origin);
+        }
+        const updatedAt = new Date().toISOString();
+        await env.WEEKLY_ASSETS.put("weekly-player/spotlight.png", bytes, { httpMetadata: { contentType: "image/png", cacheControl: "public, max-age=300" } });
+        const metadata = { name, ign, start_date: startDate, end_date: endDate, updated_at: updatedAt };
+        await db.prepare("INSERT INTO site_content (key, value) VALUES ('weekly_player', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(metadata)).run();
+        return json({ message: "Weekly Player Spotlight dipublikasikan", ...metadata }, 200, origin);
+      }
+
       function validDate(value) { return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")); }
       const adminCollections = {
         events: {
