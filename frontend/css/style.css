@@ -938,9 +938,16 @@ footer p{ font-size:13px; margin:0; }
   .holo-spotlight .holo-score strong{font-size:34px}
   .holo-spotlight .holo-profile{min-height:62px}
   .holo-spotlight .holo-profile strong{font-size:11px}
-  .holo-spotlight .holo-line-one{d:path("M300 120 H390 L455 90 H500")}
-  .holo-spotlight .holo-line-two{d:path("M345 270 H405 L455 205 H500")}
-  .holo-spotlight .holo-line-three{d:path("M325 420 H405 L455 320 H500")}
+  /* Connector paths terminate at the visual centerline of each aligned card. */
+  .holo-spotlight .holo-line-one{d:path("M300 120 H390 L455 82 H502")}
+  .holo-spotlight .holo-line-two{d:path("M345 270 H405 L455 180 H502")}
+  .holo-spotlight .holo-line-three{d:path("M325 420 H405 L455 278 H502")}
+  .holo-spotlight .holo-node{r:3.4}
+  .holo-spotlight .holo-data-stack{gap:18px}
+  .holo-spotlight .holo-card{box-sizing:border-box}
+  .holo-spotlight .holo-best{min-height:82px}
+  .holo-spotlight .holo-score{min-height:80px}
+  .holo-spotlight .holo-profile{min-height:62px}
 }
 @media(min-width:561px) and (max-width:900px){
   .holo-spotlight .spotlight-cutout{right:205px!important;width:55%!important}
