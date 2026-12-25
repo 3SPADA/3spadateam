@@ -34,7 +34,7 @@ function createLock(group,steel){
   lock.add(shackle);
   const keyhole=new THREE.Mesh(new THREE.CircleGeometry(.022,16),new THREE.MeshBasicMaterial({color:0x25252b}));
   keyhole.position.set(0,-.055,.041);lock.add(keyhole);
-  lock.position.set(0,1.38,.42);group.add(lock);
+  lock.position.set(0,0,.48);group.add(lock);
   return {lock,shackle};
 }
 function createRig(wrapper){
@@ -47,16 +47,24 @@ function createRig(wrapper){
   const red=new THREE.PointLight(0xff2447,22,8);red.position.set(2,-2,3);scene.add(red);
   const cool=new THREE.PointLight(0x9eb8ff,12,8);cool.position.set(-3,1,2);scene.add(cool);
   const chainGroup=new THREE.Group();scene.add(chainGroup);
-  const points=roundedRectPoints(2.18,3.15,.2,64);
   const silver=new THREE.MeshStandardMaterial({color:0xd5d9e1,metalness:.96,roughness:.19});
   const gunmetal=new THREE.MeshStandardMaterial({color:0x59616d,metalness:.94,roughness:.24});
-  points.forEach((p,i)=>{
-    const next=points[(i+1)%points.length], tangent=next.clone().sub(p).normalize();
-    const link=new THREE.Mesh(makeOvalLink(),i%2?silver:gunmetal);
-    link.position.copy(p);link.position.z=i%2?.12:-.035;
-    link.rotation.z=Math.atan2(tangent.y,tangent.x);
-    link.rotation.x=i%2?-.9:.9;
-    chainGroup.add(link);
+  const chainPaths=[
+    [new THREE.Vector3(-1.08,.92,.22),new THREE.Vector3(-.78,.48,.28),new THREE.Vector3(-.38,.18,.34),new THREE.Vector3(0,0,.42),new THREE.Vector3(.38,-.18,.34),new THREE.Vector3(.78,-.48,.28),new THREE.Vector3(1.08,-.92,.22)],
+    [new THREE.Vector3(-1.08,-.92,.16),new THREE.Vector3(-.78,-.48,.24),new THREE.Vector3(-.38,-.18,.32),new THREE.Vector3(0,0,.43),new THREE.Vector3(.38,.18,.32),new THREE.Vector3(.78,.48,.24),new THREE.Vector3(1.08,.92,.16)]
+  ];
+  chainPaths.forEach((path,pathIndex)=>{
+    const curve=new THREE.CatmullRomCurve3(path);
+    const length=curve.getLength(), count=Math.floor(length/.145);
+    for(let i=0;i<count;i++){
+      const t=(i+.5)/count, p=curve.getPoint(t), tangent=curve.getTangent(t);
+      const link=new THREE.Mesh(makeOvalLink(),(i+pathIndex)%2?silver:gunmetal);
+      link.position.copy(p);
+      link.rotation.z=Math.atan2(tangent.y,tangent.x);
+      link.rotation.x=(i%2?-.78:.78)+(pathIndex?Math.PI/2:0);
+      link.scale.set(1.12,.92,1);
+      chainGroup.add(link);
+    }
   });
   const {lock,shackle}=createLock(chainGroup,silver);
   const sparks=new THREE.Group();scene.add(sparks);
