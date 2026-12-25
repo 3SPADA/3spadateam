@@ -7,6 +7,9 @@
   "vars": {
     "CORS_ORIGIN": "https://3spada.my.id,https://3spadateam.pages.dev"
   },
+  "r2_buckets": [
+    { "binding": "WEEKLY_ASSETS", "bucket_name": "3spada-weekly-assets" }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
@@ -47,6 +50,9 @@
       "vars": {
 		"CORS_ORIGIN": "https://3spada.my.id,https://3spadateam.pages.dev,https://9a058ded.3spadateam.pages.dev"
       },
+      "r2_buckets": [
+        { "binding": "WEEKLY_ASSETS", "bucket_name": "3spada-weekly-assets-staging" }
+      ],
       "d1_databases": [
         {
           "binding": "DB",
