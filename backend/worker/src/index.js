@@ -609,6 +609,7 @@ export default {
         report.sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
         const top10 = report.slice(0, 10).map((r, i) => ({
           rank: i + 1,
+          id: r.id,
           full_name: r.full_name,
           ign: r.ign,
           game_role: r.game_role,
