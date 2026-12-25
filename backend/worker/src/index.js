@@ -698,7 +698,7 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT id, full_name, role, game_role, rank_tier AS rank, ign, photo_url FROM users WHERE role IN ('player','staff','admin') ORDER BY role DESC, full_name ASC",
+        "/api/roster": "SELECT id, full_name, role, game_role, rank_tier AS rank, ign, photo_url, age FROM users WHERE role IN ('player','staff','admin') ORDER BY role DESC, full_name ASC",
         "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
