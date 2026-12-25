@@ -1147,3 +1147,23 @@ footer p{ font-size:13px; margin:0; }
   object-fit:contain;object-position:center bottom;
   filter:drop-shadow(0 18px 28px rgba(0,0,0,.58)) drop-shadow(0 0 24px rgba(255,46,77,.18));
 }
+
+
+/* ---------- DESKTOP HERO BALANCE: PLAYER HEIGHT MATCHES THREE-LINE TITLE ---------- */
+@media(min-width:901px){
+  .holo-spotlight .spotlight-player-art{
+    top:0!important;
+    height:100%!important;
+    display:flex!important;
+    align-items:flex-end!important;
+    justify-content:center!important;
+  }
+  .holo-spotlight .spotlight-player-art img{
+    width:auto!important;
+    height:clamp(350px, 34vw, 420px)!important;
+    max-width:none!important;
+    max-height:none!important;
+    object-fit:contain!important;
+    object-position:center bottom!important;
+  }
+}
