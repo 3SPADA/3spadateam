@@ -30,14 +30,14 @@ function renderPlayerCard(p) {
     '<button class="spade-card" type="button" aria-label="Balik kartu profil ' + safeName + '" aria-pressed="false">' +
       '<span class="spade-card-inner">' +
         '<span class="spade-card-face spade-card-front">' +
-          '<span class="spade-card-chain spade-chain-top" aria-hidden="true"></span><span class="spade-card-chain spade-chain-bottom" aria-hidden="true"></span>' +
+          '' +
           '<span class="spade-card-corner"><b>A</b><i>♠</i></span><span class="spade-card-brand">3SPADA<small>ESPORTS</small></span>' +
           '<span class="spade-card-flag">' + country + '</span><span class="spade-player-art">' + photo + '</span>' +
           '<span class="spade-player-nameplate"><strong>' + (p.ign ? escapeHtml(p.ign) : safeName) + '</strong><small>' + escapeHtml(role) + rank + '</small></span>' +
           '<span class="spade-card-flip-hint">CLICK TO REVEAL PROFILE</span>' +
         '</span>' +
         '<span class="spade-card-face spade-card-back">' +
-          '<span class="spade-card-chain spade-chain-top" aria-hidden="true"></span><span class="spade-card-chain spade-chain-bottom" aria-hidden="true"></span>' +
+          '' +
           '<span class="spade-card-corner"><b>A</b><i>♠</i></span><span class="spade-back-brand"><b>♠</b><span>3SPADA<small>PLAYER PROFILE</small></span></span>' +
           '<span class="spade-profile-list">' +
             '<span class="spade-profile-row"><small>NAMA LENGKAP</small><strong>' + safeName + '</strong></span>' +
@@ -55,6 +55,22 @@ function bindCardFlipEvents(root) {
     card.addEventListener('click', () => {
       const flipped = card.classList.toggle('is-flipped');
       card.setAttribute('aria-pressed', String(flipped));
+    });
+    card.addEventListener('pointermove', event => {
+      if (card.classList.contains('is-flipped') || event.pointerType === 'touch') return;
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = (event.clientY - rect.top) / rect.height;
+      card.style.setProperty('--tilt-x', ((.5 - y) * 7).toFixed(2) + 'deg');
+      card.style.setProperty('--tilt-y', ((x - .5) * 9).toFixed(2) + 'deg');
+      card.style.setProperty('--shine-x', (x * 100).toFixed(1) + '%');
+      card.style.setProperty('--shine-y', (y * 100).toFixed(1) + '%');
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--tilt-x', '0deg');
+      card.style.setProperty('--tilt-y', '0deg');
+      card.style.setProperty('--shine-x', '50%');
+      card.style.setProperty('--shine-y', '50%');
     });
   });
 }
