@@ -788,6 +788,36 @@ export default {
         return json(top10, 200, origin);
       }
 
+      if (request.method === "GET" && url.pathname === "/api/dashboard/analytics") {
+        const requestedMonths = Number(url.searchParams.get("months") || 6);
+        const months = requestedMonths === 12 ? 12 : 6;
+        const totals = await db.prepare("SELECT SUM(CASE WHEN role IN ('player','staff') THEN 1 ELSE 0 END) AS total_members, SUM(CASE WHEN role = 'player' THEN 1 ELSE 0 END) AS total_players, SUM(CASE WHEN role = 'staff' THEN 1 ELSE 0 END) AS total_staff, SUM(CASE WHEN role = 'community' THEN 1 ELSE 0 END) AS total_community FROM users").first();
+        const divisions = await db.prepare("SELECT COUNT(*) AS active_divisions FROM divisions WHERE status = 'active'").first();
+        const growthRows = await all(db, "SELECT substr(COALESCE(joined_at, created_at), 1, 7) AS month, role, COUNT(*) AS total FROM users WHERE role IN ('player','staff') AND substr(COALESCE(joined_at, created_at), 1, 7) >= strftime('%Y-%m', 'now', 'start of month', ? || ' months') GROUP BY month, role ORDER BY month ASC", String(-(months - 1)));
+        const monthKeys = [];
+        const current = new Date();
+        current.setUTCDate(1);
+        for (let i = months - 1; i >= 0; i--) {
+          const d = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - i, 1));
+          monthKeys.push(d.toISOString().slice(0, 7));
+        }
+        const growth = monthKeys.map(month => {
+          const rows = growthRows.filter(row => row.month === month);
+          return { month, player: Number(rows.find(row => row.role === "player")?.total || 0), staff: Number(rows.find(row => row.role === "staff")?.total || 0) };
+        });
+        return json({
+          totals: {
+            total_members: Number(totals?.total_members || 0),
+            active_divisions: Number(divisions?.active_divisions || 0),
+            total_players: Number(totals?.total_players || 0),
+            total_staff: Number(totals?.total_staff || 0),
+            total_community: Number(totals?.total_community || 0)
+          },
+          growth,
+          period_months: months
+        }, 200, origin);
+      }
+
       const publicQueries = {
         "/api/events": "SELECT id, event_date, name, location, tag FROM events ORDER BY event_date ASC",
         "/api/team-matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
