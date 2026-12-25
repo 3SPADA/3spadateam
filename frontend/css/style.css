@@ -771,3 +771,24 @@ footer p{ font-size:13px; margin:0; }
   animation:none!important;transition:none!important;
  }
 }
+
+
+/* Weekly spotlight deep-link profile */
+.spotlight-detail{
+  min-height:520px;padding:110px max(24px,calc((100vw - var(--maxw))/2));
+  display:grid;grid-template-columns:minmax(240px, .9fr) 1.1fr;gap:54px;align-items:center;
+  background:radial-gradient(ellipse at 25% 45%,rgba(255,46,77,.18),transparent 48%),linear-gradient(120deg,#090a10,#17151d);
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+.spotlight-detail-art{min-height:340px;display:flex;align-items:center;justify-content:center}
+.spotlight-detail-photo{max-width:100%;max-height:420px;object-fit:contain;filter:drop-shadow(0 24px 36px rgba(0,0,0,.55))}
+.spotlight-detail-avatar{width:250px;height:300px;display:grid;place-items:center;background:linear-gradient(145deg,#454550,#15151c);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);font:800 76px 'Big Shoulders Display',sans-serif;color:#ff2e4d}
+.spotlight-detail-copy h1{font:800 clamp(48px,7vw,88px)/.9 'Big Shoulders Display',sans-serif;color:#fff;margin:18px 0 6px;text-transform:uppercase}
+.spotlight-detail-ign{color:#b9b9c2;font:13px 'IBM Plex Mono',monospace}
+.spotlight-detail-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.spotlight-detail-meta span{border:1px solid rgba(255,255,255,.16);padding:8px 12px;color:#ddd;font:11px 'IBM Plex Mono',monospace}
+.spotlight-detail-score{display:flex;align-items:baseline;gap:12px;margin:24px 0}
+.spotlight-detail-score strong{font:700 42px 'IBM Plex Mono',monospace;color:#ff2e4d}
+.spotlight-detail-score span{font:10px 'IBM Plex Mono',monospace;color:#aaa;letter-spacing:1px}
+.spotlight-back-link{display:inline-block;color:#fff;text-decoration:none;border-bottom:1px solid #ff2e4d;padding:10px 0;font:600 11px 'IBM Plex Mono',monospace}
+@media(max-width:700px){.spotlight-detail{grid-template-columns:1fr;gap:20px;padding:90px 22px 50px}.spotlight-detail-art{min-height:220px}.spotlight-detail-photo{max-height:280px}.spotlight-detail-avatar{width:180px;height:220px}}
