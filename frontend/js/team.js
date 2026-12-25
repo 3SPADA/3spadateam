@@ -47,6 +47,8 @@ function renderPlayerCard(p) {
           '</span><span class="spade-back-footer">3SPADA ESPORTS</span>' +
         '</span>' +
       '</span>' +
+      (p.photo_url ? '<span class="spade-player-popout" aria-hidden="true"><img src="' + escapeHtml(p.photo_url) + '" alt=""></span>' : '') +
+      '<span class="spade-card-energy" aria-hidden="true"></span>' +
     '</button></article>';
 }
 
@@ -66,17 +68,28 @@ function bindCardFlipEvents(root) {
           card.classList.add('is-unsealed');
           unlocked = true;
           window.setTimeout(() => {
-            const flipped = card.classList.toggle('is-flipped');
-            card.setAttribute('aria-pressed', String(flipped));
-            card.setAttribute('aria-label', flipped ? 'Tutup kartu profil' : 'Balik kartu profil');
-            flipping = false;
+            card.classList.add('is-energy-flipping');
+            window.dispatchEvent(new CustomEvent('spade-card-energy-flip', { detail: { card } }));
+            window.setTimeout(() => {
+              const flipped = card.classList.toggle('is-flipped');
+              card.setAttribute('aria-pressed', String(flipped));
+              card.setAttribute('aria-label', flipped ? 'Tutup kartu profil' : 'Balik kartu profil');
+              window.setTimeout(() => {
+                card.classList.remove('is-energy-flipping');
+                flipping = false;
+              }, 520);
+            }, 180);
           }, 260);
         }, 920);
       } else {
-        const flipped = card.classList.toggle('is-flipped');
-        card.setAttribute('aria-pressed', String(flipped));
-        card.setAttribute('aria-label', flipped ? 'Tutup kartu profil' : 'Balik kartu profil');
-        window.setTimeout(() => { flipping = false; }, 850);
+        card.classList.add('is-energy-flipping');
+        window.dispatchEvent(new CustomEvent('spade-card-energy-flip', { detail: { card } }));
+        window.setTimeout(() => {
+          const flipped = card.classList.toggle('is-flipped');
+          card.setAttribute('aria-pressed', String(flipped));
+          card.setAttribute('aria-label', flipped ? 'Tutup kartu profil' : 'Balik kartu profil');
+          window.setTimeout(() => { card.classList.remove('is-energy-flipping'); flipping = false; }, 520);
+        }, 180);
       }
     });
     card.addEventListener('pointermove', event => {
