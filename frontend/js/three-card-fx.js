@@ -99,4 +99,21 @@ function createRig(wrapper){
   if(reduceMotion)renderer.render(scene,camera);
   rigs.set(wrapper,{dispose:()=>{cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('spade-card-unlock',onUnlock);renderer.dispose();}});
 }
-if(window.WebGLRenderingContext)cards.forEach(createRig);
+// Roster cards are rendered asynchronously after API data arrives.
+const initialized = new WeakSet();
+function scanForCards(){
+  if(!window.WebGLRenderingContext) return;
+  document.querySelectorAll('.spade-card-wrap').forEach(wrapper=>{
+    if(initialized.has(wrapper)) return;
+    initialized.add(wrapper);
+    try { createRig(wrapper); }
+    catch(error) {
+      initialized.delete(wrapper);
+      console.error('[3SPADA] Card 3D effect failed:', error);
+    }
+  });
+}
+scanForCards();
+const rosterObserver = new MutationObserver(scanForCards);
+rosterObserver.observe(document.body,{childList:true,subtree:true});
+window.addEventListener('spade-roster-rendered',scanForCards);
