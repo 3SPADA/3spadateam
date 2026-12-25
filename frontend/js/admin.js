@@ -56,6 +56,15 @@ if (adminRoot) {
       await loadMarqueeConfig();
       await loadAccounts(_adminAuthHeaders);
       document.getElementById('division-form').addEventListener('submit', handleDivisionSubmit);
+      document.getElementById('division-edit-form').addEventListener('submit', handleDivisionEditSubmit);
+      document.getElementById('division-edit-cancel').addEventListener('click', closeDivisionEditModal);
+      document.getElementById('division-edit-cancel-bottom').addEventListener('click', closeDivisionEditModal);
+      document.getElementById('division-edit-modal').addEventListener('click', event => {
+        if (event.target.id === 'division-edit-modal') closeDivisionEditModal();
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeDivisionEditModal();
+      });
       await loadDivisionAdmin();
       await loadAttendanceAdmin();
     } catch (err) {
@@ -985,19 +994,54 @@ async function loadDivisionAdmin() {
   }
 }
 
-async function editDivision(id, divisions) {
+function editDivision(id, divisions) {
   const division = divisions.find(item => String(item.id) === String(id));
   if (!division) return;
-  const name = prompt('Nama divisi:', division.name); if (name === null) return;
-  const slug = prompt('Slug divisi:', division.slug); if (slug === null) return;
-  const description = prompt('Deskripsi:', division.description || ''); if (description === null) return;
-  const color = prompt('Warna HEX:', division.color || '#ff2e4d'); if (color === null) return;
-  const sort_order = Number(prompt('Urutan tampil:', division.sort_order || 0));
+  document.getElementById('division-edit-id').value = division.id;
+  document.getElementById('division-edit-name').value = division.name || '';
+  document.getElementById('division-edit-slug').value = division.slug || '';
+  document.getElementById('division-edit-description').value = division.description || '';
+  document.getElementById('division-edit-color').value = division.color || '#ff2e4d';
+  document.getElementById('division-edit-order').value = Number(division.sort_order || 0);
+  document.getElementById('division-edit-msg').textContent = '';
+  const modal = document.getElementById('division-edit-modal');
+  modal.classList.add('is-open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+  document.getElementById('division-edit-name').focus();
+}
+function closeDivisionEditModal() {
+  const modal = document.getElementById('division-edit-modal');
+  if (!modal) return;
+  modal.classList.remove('is-open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('modal-open');
+}
+async function handleDivisionEditSubmit(event) {
+  event.preventDefault();
+  const id = document.getElementById('division-edit-id').value;
+  const msg = document.getElementById('division-edit-msg');
+  const body = {
+    name: document.getElementById('division-edit-name').value.trim(),
+    slug: document.getElementById('division-edit-slug').value.trim(),
+    description: document.getElementById('division-edit-description').value.trim(),
+    color: document.getElementById('division-edit-color').value,
+    sort_order: Number(document.getElementById('division-edit-order').value) || 0
+  };
   try {
-    const response = await fetch(API_BASE + '/admin/divisions/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders }, body: JSON.stringify({ name, slug, description, color, sort_order }) });
-    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Gagal memperbarui divisi');
-    showMsg(document.getElementById('division-roster-msg'), 'Divisi diperbarui.', 'success'); await loadDivisionAdmin();
-  } catch (error) { showMsg(document.getElementById('division-roster-msg'), error.message, 'error'); }
+    const response = await fetch(API_BASE + '/admin/divisions/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Gagal memperbarui divisi');
+    closeDivisionEditModal();
+    showMsg(document.getElementById('division-roster-msg'), 'Divisi berhasil diperbarui.', 'success');
+    await loadDivisionAdmin();
+  } catch (error) {
+    showMsg(msg, error.message, 'error');
+  }
 }
 
 async function updateDivisionStatus(id, status) {
