@@ -1174,3 +1174,12 @@ footer p{ font-size:13px; margin:0; }
     object-position:center bottom!important;
   }
 }
+
+/* Roster divisions: the outer tab container must stack division sections vertically;
+   the inner division container owns the horizontal card grid. */
+.roster-group.active{display:block;}
+.roster-group.active>.roster-division{display:block;width:100%;min-width:0;}
+.roster-division-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));align-items:start;justify-content:start;gap:24px 20px;width:100%;}
+.roster-division-cards>.tc25-card-wrap{width:100%;max-width:320px;margin:0;}
+@media(max-width:700px){.roster-division-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),280px));gap:20px 14px;}}
+@media(max-width:480px){.roster-division-cards{grid-template-columns:minmax(0,1fr);}.roster-division-cards>.tc25-card-wrap{max-width:300px;margin-inline:auto;}}
