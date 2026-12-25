@@ -28,9 +28,7 @@
     }
     country.append(document.createTextNode(p.country_name || (p.country_code||'Negara belum diisi')));
     const photoArea=el('div','tc25-photo-area');
-    if(p.photo_url){
-      const img=el('img','tc25-photo');img.src=p.photo_url;img.alt='Foto '+(p.full_name||'pemain');img.loading='lazy';photoArea.append(img);
-    }else{
+    if(!p.photo_url){
       const initials=(p.full_name||'3SPADA').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase();
       photoArea.append(el('div','tc25-avatar',initials));
     }
@@ -147,7 +145,14 @@
   window.TeamCards={
     create(p){
       const wrap=el('div','tc25-card-wrap');wrap.tabIndex=0;wrap.dataset.playerName=p.full_name||'pemain';wrap.setAttribute('role','button');wrap.setAttribute('aria-label','Buka profil '+(p.full_name||'pemain'));wrap.setAttribute('aria-pressed','false');
-      const card=el('div','tc25-card');card.append(faceFront(p),faceBack(p));wrap.append(card);
+      const card=el('div','tc25-card');card.append(faceFront(p),faceBack(p));
+      if(p.photo_url){
+        const pop=el('div','tc25-popout');
+        const img=el('img','tc25-popout-image');
+        img.src=p.photo_url;img.alt='';img.loading='lazy';img.draggable=false;
+        pop.append(img);card.append(pop);
+      }
+      wrap.append(card);
       window.ChainFX.attach(wrap,card);
       wrap.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||reduceMotion)return;const r=wrap.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;wrap.style.transform='rotateX('+((.5-y)*5)+'deg) rotateY('+((x-.5)*7)+'deg)';});
       wrap.addEventListener('pointerleave',()=>{wrap.style.transform='';});
