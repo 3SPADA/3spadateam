@@ -683,3 +683,91 @@ footer p{ font-size:13px; margin:0; }
  .spotlight-profile-link{font-size:9px;bottom:4px}
  .hero-parallax .hero-marquee-wrap{margin-top:12px}
 }
+
+
+/* ---------- SPOTLIGHT COMPOSITION + MOTION REFINEMENT V3 ---------- */
+@keyframes spotlight-enter{
+  0%{opacity:0;transform:translate3d(54px,24px,0) scale(.94)}
+  100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes spotlight-float{
+  0%,100%{transform:translate3d(0,0,0)}
+  50%{transform:translate3d(0,-13px,0)}
+}
+@keyframes spotlight-glow-pulse{
+  0%,100%{opacity:.55;transform:scale(.94)}
+  50%{opacity:1;transform:scale(1.08)}
+}
+@keyframes spotlight-copy-enter{
+  from{opacity:0;transform:translate3d(24px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes spotlight-link-pulse{
+  0%,100%{box-shadow:0 0 0 rgba(255,46,77,0)}
+  50%{box-shadow:0 0 22px rgba(255,46,77,.18)}
+}
+.hero-parallax .weekly-spotlight{
+  width:min(54vw,660px);
+  right:max(0px,calc((100vw - var(--maxw))/2 - 8px));
+}
+.hero-parallax .spotlight-copy{
+  left:auto;right:8px;bottom:54px;width:250px;
+  padding:18px 18px 16px;
+  background:linear-gradient(135deg,rgba(9,10,15,.88),rgba(18,18,25,.52));
+  border-left:2px solid var(--blade);
+  backdrop-filter:blur(8px);
+  animation:spotlight-copy-enter .75s .25s both cubic-bezier(.2,.75,.25,1);
+}
+.hero-parallax .spotlight-kicker{font-size:9px;letter-spacing:1.5px}
+.hero-parallax .spotlight-label{
+  font-size:clamp(27px,3vw,39px);line-height:.9;
+  margin:8px 0 10px;max-width:9ch;
+}
+.hero-parallax .spotlight-copy strong{font-size:27px;line-height:.95}
+.hero-parallax .spotlight-ign{font-size:10px}
+.hero-parallax .spotlight-score{margin-top:9px;gap:7px}
+.hero-parallax .spotlight-score b{font-size:22px}
+.hero-parallax .spotlight-score small{font-size:8px}
+.hero-parallax .spotlight-cutout{
+  right:185px;top:8px;width:65%;height:96%;
+  transform-origin:50% 100%;
+  animation:spotlight-enter .9s .08s both cubic-bezier(.18,.72,.25,1),spotlight-float 5.5s 1s ease-in-out infinite;
+}
+.hero-parallax .spotlight-cutout:before{
+  animation:spotlight-glow-pulse 4.5s ease-in-out infinite;
+}
+.hero-parallax .spotlight-profile-link{
+  left:auto;right:8px;bottom:12px;
+  width:250px;justify-content:space-between;
+  padding:11px 14px;border:1px solid rgba(255,46,77,.55);
+  background:rgba(255,46,77,.10);
+  transition:background .25s ease,border-color .25s ease,transform .25s ease,box-shadow .25s ease;
+  animation:spotlight-copy-enter .7s .55s both;
+}
+.hero-parallax .spotlight-profile-link:hover{
+  background:var(--blade);border-color:var(--blade);
+  color:#09090d;transform:translateY(-4px);
+  box-shadow:0 10px 30px rgba(255,46,77,.25);
+}
+.hero-parallax .spotlight-profile-link:hover span{color:#09090d;transform:translate(3px,-3px)}
+.hero-parallax .spotlight-profile-link span{transition:transform .25s ease,color .25s ease}
+@media(max-width:900px){
+ .hero-parallax .weekly-spotlight{width:min(100% - 32px,620px);height:470px;margin:16px auto 0}
+ .hero-parallax .spotlight-cutout{right:150px;top:0;width:64%;height:100%}
+ .hero-parallax .spotlight-copy{right:0;bottom:58px;width:230px}
+ .hero-parallax .spotlight-profile-link{right:0;bottom:8px;width:230px}
+}
+@media(max-width:560px){
+ .hero-parallax .weekly-spotlight{height:390px;width:calc(100% - 24px);margin-top:6px}
+ .hero-parallax .spotlight-cutout{right:95px;top:0;width:72%;height:100%;opacity:.88}
+ .hero-parallax .spotlight-copy{right:0;bottom:54px;width:190px;padding:13px}
+ .hero-parallax .spotlight-label{font-size:28px}
+ .hero-parallax .spotlight-copy strong{font-size:22px}
+ .hero-parallax .spotlight-profile-link{right:0;bottom:5px;width:190px;font-size:8px;padding:9px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero-parallax .spotlight-cutout,.hero-parallax .spotlight-glow,
+ .hero-parallax .spotlight-copy,.hero-parallax .spotlight-profile-link{
+  animation:none!important;transition:none!important;
+ }
+}
