@@ -914,3 +914,40 @@ footer p{ font-size:13px; margin:0; }
   .holo-spotlight .holo-line-two{d:path("M285 225 H340 L370 170 H395")}
   .holo-spotlight .holo-line-three{d:path("M270 350 H340 L370 265 H395")}
 }
+
+
+/* ---------- SPACING PASS: GIVE PLAYER AND HOLOGRAMS CLEAR SEPARATION ---------- */
+@media(min-width:901px){
+  .holo-spotlight .spotlight-cutout{
+    right:260px!important;
+    width:57%!important;
+    transform:scale(.94);
+  }
+  .holo-spotlight .holo-data-stack{
+    width:198px;
+    top:34px;
+    right:0;
+    gap:22px;
+  }
+  .holo-spotlight .holo-card{
+    min-height:76px;
+    padding:10px 12px;
+  }
+  .holo-spotlight .holo-best strong{font-size:24px}
+  .holo-spotlight .holo-score{min-height:80px}
+  .holo-spotlight .holo-score strong{font-size:34px}
+  .holo-spotlight .holo-profile{min-height:62px}
+  .holo-spotlight .holo-profile strong{font-size:11px}
+  .holo-spotlight .holo-line-one{d:path("M300 120 H390 L455 90 H500")}
+  .holo-spotlight .holo-line-two{d:path("M345 270 H405 L455 205 H500")}
+  .holo-spotlight .holo-line-three{d:path("M325 420 H405 L455 320 H500")}
+}
+@media(min-width:561px) and (max-width:900px){
+  .holo-spotlight .spotlight-cutout{right:205px!important;width:55%!important}
+  .holo-spotlight .holo-data-stack{width:190px;top:30px;gap:18px}
+  .holo-spotlight .holo-card{min-height:72px}
+}
+@media(max-width:560px){
+  .holo-spotlight .spotlight-cutout{right:118px!important;width:63%!important}
+  .holo-spotlight .holo-data-stack{width:158px;top:12px;gap:13px}
+}
