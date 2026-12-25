@@ -122,6 +122,16 @@ function buildMatchFixtureCard(m) {
     const top10 = await res.json();
     const list = document.getElementById('arrancar-list');
 
+    const spotlight = top10.find(p => p && p.full_name) || null;
+    if (spotlight) {
+      const nameEl = document.getElementById('weekly-player-name');
+      const ignEl = document.getElementById('weekly-player-ign');
+      const scoreEl = document.getElementById('weekly-player-score');
+      if (nameEl) nameEl.textContent = spotlight.full_name;
+      if (ignEl) ignEl.textContent = spotlight.ign ? '@' + spotlight.ign : '3SPADA PLAYER';
+      if (scoreEl) scoreEl.textContent = spotlight.overall_score ?? '—';
+    }
+
     if (!res.ok || top10.length === 0) {
       list.innerHTML = '<li style="color:var(--muted); font-size:13px;">Belum ada data performa player.</li>';
     } else {
