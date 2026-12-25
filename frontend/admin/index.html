@@ -82,6 +82,7 @@
         <button class="admin-tab" data-panel="content">Teks Halaman</button>
         <button class="admin-tab" data-panel="marquee">Text Running</button>
         <button class="admin-tab" data-panel="accounts">Kelola Akun</button>
+      <button class="admin-tab" data-panel="divisions">Kelola Divisi</button>
         <button class="admin-tab" data-panel="attendance">Kelola Absensi</button>
       </div>
 
@@ -497,6 +498,27 @@
         </div>
       </div>
 
+      <!-- ===== PANEL KELOLA DIVISI ===== -->
+      <div class="admin-panel" id="panel-divisions">
+        <div class="dash-card" style="max-width:760px;margin-bottom:24px;">
+          <h3>Tambah Divisi</h3>
+          <form id="division-form">
+            <div class="field"><label for="division-name">Nama divisi</label><input id="division-name" maxlength="80" required placeholder="Contoh: Divisi Mobile Legends"></div>
+            <div class="field"><label for="division-slug">Slug (ID unik)</label><input id="division-slug" maxlength="80" placeholder="divisi-mobile-legends"></div>
+            <div class="field"><label for="division-description">Deskripsi</label><textarea id="division-description" maxlength="500"></textarea></div>
+            <div class="field"><label for="division-color">Warna identitas</label><input id="division-color" type="color" value="#ff2e4d"></div>
+            <div class="field"><label for="division-order">Urutan tampil</label><input id="division-order" type="number" value="0"></div>
+            <button type="submit" class="btn-primary">Tambah Divisi</button>
+            <div class="form-msg" id="division-form-msg"></div>
+          </form>
+        </div>
+        <div class="dash-card">
+          <h3>Penempatan Anggota</h3>
+          <p style="font-size:13px;margin-bottom:16px;">Satu anggota hanya dapat berada di satu divisi. Memindahkan anggota otomatis mengganti divisi sebelumnya dan mencatat riwayat.</p>
+          <div class="form-msg" id="division-roster-msg"></div>
+          <div style="overflow-x:auto;"><table class="stat-table"><thead><tr><th>Nama</th><th>Role</th><th>Divisi</th><th>Aksi</th></tr></thead><tbody id="division-roster-body"><tr><td colspan="4">Memuat...</td></tr></tbody></table></div>
+        </div>
+      </div>
       <!-- ===== PANEL KELOLA ABSENSI ===== -->
       <div class="admin-panel" id="panel-attendance">
         <div class="dash-card" style="max-width:640px; margin-bottom:32px;">
