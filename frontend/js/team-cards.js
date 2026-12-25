@@ -137,8 +137,6 @@
     box.addEventListener('click',beginFlip);
     box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();beginFlip();}});
     const observer=new ResizeObserver(resize);observer.observe(box);resize();
-    if(!reduce){raf=requestAnimationFrame(frame);}
-    else {ctx.clearRect(0,0,canvas.width,canvas.height);}
     return {dispose(){cancelAnimationFrame(raf);observer.disconnect();}};
   }
   window.ChainFX={attach:attachChain};
