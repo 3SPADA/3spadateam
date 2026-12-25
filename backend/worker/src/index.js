@@ -409,6 +409,7 @@ export default {
         const target = await db.prepare("SELECT id, role FROM users WHERE id = ?").bind(targetId).first();
         if (!target || target.role !== "staff") return json({ error: "Target harus merupakan akun staff" }, 400, origin);
         await db.prepare("UPDATE users SET staff_level = ?, token_version = token_version + 1 WHERE id = ?").bind(level, targetId).run();
+        await writeAudit({ actor: admin, action: "access_level_change", entity: "user", entityId: targetId, summary: "Level akses staff diubah", details: { staff_level: level } });
         return json({ message: "Level akses staff diperbarui", staff_level: level }, 200, origin);
       }
 
@@ -435,6 +436,7 @@ export default {
         } else {
           await db.prepare("UPDATE users SET role = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, targetId).run();
         }
+        await writeAudit({ actor: admin, action: "role_change", entity: "user", entityId: targetId, summary: "Role anggota diubah", details: { from: target.role, to: nextRole } });
         return json({ message: "Role akun diperbarui" }, 200, origin);
       }
 
@@ -448,6 +450,7 @@ export default {
         if (!target) return json({ error: "Akun tidak ditemukan" }, 404, origin);
         if (target.role === "admin") return json({ error: "Akun admin tidak dapat dihapus dari endpoint ini" }, 403, origin);
         await db.prepare("DELETE FROM users WHERE id = ?").bind(targetId).run();
+        await writeAudit({ actor: admin, action: "user_delete", entity: "user", entityId: targetId, summary: "Akun anggota dihapus", details: { previous_role: target.role } });
         return json({ message: "Akun dan data terkait dihapus" }, 200, origin);
       }
 
@@ -478,6 +481,7 @@ export default {
         if (!name || !slug || !/^[a-z0-9-]{2,80}$/.test(slug) || !/^#[0-9a-fA-F]{6}$/.test(color)) return json({ error: "Data divisi tidak valid" }, 400, origin);
         try {
           const result = await db.prepare("INSERT INTO divisions (name, slug, description, logo_url, color, sort_order) VALUES (?, ?, ?, ?, ?, ?)").bind(name, slug, String(b.description || "").trim().slice(0, 500) || null, String(b.logo_url || "").trim().slice(0, 500) || null, color, Number(b.sort_order) || 0).run();
+          await writeAudit({ actor: auth.actor, action: "division_create", entity: "division", entityId: result.meta.last_row_id, summary: "Divisi baru dibuat", details: { name, slug } });
           return json({ id: result.meta.last_row_id, message: "Divisi dibuat" }, 201, origin);
         } catch (error) {
           if (String(error).includes("UNIQUE")) return json({ error: "Slug divisi sudah digunakan" }, 409, origin);
@@ -515,6 +519,7 @@ export default {
         }
         const result = await db.prepare("UPDATE divisions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(status, id).run();
         if (!result.meta.changes) return json({ error: "Divisi tidak ditemukan" }, 404, origin);
+        await writeAudit({ actor: auth.actor, action: "division_status", entity: "division", entityId: id, summary: "Status divisi diubah", details: { status } });
         return json({ message: "Status divisi diperbarui" }, 200, origin);
       }
       if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "divisions" && divisionParts[4] === "history" && divisionParts.length === 5 && request.method === "GET") {
@@ -542,6 +547,7 @@ export default {
           db.prepare("UPDATE users SET division_id = ? WHERE id = ?").bind(nextId, memberId),
           db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, ?, ?, ?)").bind(memberId, member.division_id, nextId, auth.actor.id, String(parsed.body.note || "").trim().slice(0, 300) || null)
         ]);
+        await writeAudit({ actor: auth.actor, action: "member_division_change", entity: "user", entityId: memberId, summary: "Penempatan divisi anggota diubah", details: { from_division_id: member.division_id, to_division_id: nextId } });
         return json({ message: "Divisi anggota diperbarui" }, 200, origin);
       }
       
