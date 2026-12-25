@@ -105,7 +105,6 @@
         });
         drawLock(unlocked?t:0);
       }
-      if(unlocked&&t>300&&particles.length===0)emitSparks();
       ctx.globalCompositeOperation='lighter';
       particles=particles.filter(p=>p.life>.03);
       particles.forEach(p=>{
