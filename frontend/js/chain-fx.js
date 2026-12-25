@@ -8,7 +8,7 @@ window.ChainFX = {
     box.appendChild(cv);
     card.style.transition = 'transform 1.2s cubic-bezier(.4,0,.2,1)';
     card.style.transformStyle = 'preserve-3d';
-    let W, H, w, h, links = [], sprite, fire = [], start = 0, open = false, raf = 0;
+    let W, H, w, h, links = [], sprite, fire = [], start = 0, open = false, raf = 0, busy = false;
 
     function reset() {
       const d = devicePixelRatio || 1;
@@ -109,7 +109,7 @@ window.ChainFX = {
       c.strokeStyle = '#0007'; c.lineWidth = 3; c.beginPath(); c.roundRect(-s * .78, -s * .05, s * 1.56, s * 1.2, s * .14); c.stroke();
       c.fillStyle = '#2a2b31'; [[-.8, -.07], [.8, -.07], [-.8, 1.15], [.8, 1.15]].forEach(([p, q]) => { c.beginPath(); c.arc(p * s, q * s, s * .07, 0, 7); c.fill(); });
       c.shadowColor = '#ff1535'; c.shadowBlur = 16; c.fillStyle = '#ff2e4d';
-      c.font = `${s * 1.3}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('\u2660', 0, s * .55);
+      c.font = `${s * 1.3}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('\\u2660', 0, s * .55);
       c.restore();
     }
 
@@ -176,7 +176,21 @@ window.ChainFX = {
 
     function toggle() {
       if (raf) return;
-      if (open) { open = false; start = 0; card.style.transform = ''; reset(); frame(0); return; }
+      if (busy) return;
+      if (open) {
+        // tunggu kartu selesai berputar, baru rantai masuk dan mengunci
+        busy = true; open = false; start = 0; fire = []; c.clearRect(0, 0, W, H); card.style.transform = '';
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(() => {
+          reset(); frame(0); busy = false;
+          if (!still) cv.animate([
+            { opacity: 0, transform: 'scale(1.3)' },
+            { opacity: 1, transform: 'scale(.96)', offset: .7 },
+            { opacity: 1, transform: 'none' }
+          ], { duration: 450, easing: 'ease-out' });
+        }, still ? 0 : 1200);
+        return;
+      }
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         open = true; card.style.transform = 'rotateY(540deg)'; c.clearRect(0, 0, W, H); return;
       }
@@ -186,7 +200,7 @@ window.ChainFX = {
     box.tabIndex = 0;
     box.addEventListener('click', toggle);
     box.addEventListener('keydown', e => { if (e.key === 'Enter') toggle(); });
-    addEventListener('resize', () => { if (!raf && !open) { reset(); frame(0); } });
+    addEventListener('resize', () => { if (!raf && !open && !busy) { reset(); frame(0); } });
     reset(); frame(0);
   }
 };
