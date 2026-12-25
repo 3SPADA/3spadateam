@@ -1245,3 +1245,14 @@ footer p{ font-size:13px; margin:0; }
 .spade-card-wrap:hover:after{opacity:1;transform:scale(1.12)}
 @media(max-width:700px){.spade-three-layer{inset:-3%;width:106%;height:106%}}
 @media(prefers-reduced-motion:reduce){.spade-card{transition:none;transform:none!important}.spade-card-wrap:after{transition:none}}
+
+
+/* Seal / unlock sequence for collectible cards */
+.spade-three-layer{z-index:14;inset:-4.5%;width:109%;height:109%;pointer-events:none}
+.spade-card.is-unlocking{pointer-events:none;animation:seal-rattle .12s linear 5}
+.spade-card.is-unlocking .spade-card-inner{transition:none;filter:brightness(1.16)}
+.spade-card.is-unsealed .spade-three-layer{opacity:0}
+.spade-card.is-unlocking:after{content:"";position:absolute;z-index:15;left:50%;top:45%;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 8px 4px #fff,0 0 22px 10px #ff2e4d;animation:seal-flash .42s ease-out both;pointer-events:none}
+@keyframes seal-rattle{0%,100%{translate:0 0}25%{translate:-2px 1px}75%{translate:2px -1px}}
+@keyframes seal-flash{0%{opacity:0;scale:.2}30%{opacity:1;scale:1.4}100%{opacity:0;scale:3}}
+@media(prefers-reduced-motion:reduce){.spade-card.is-unlocking{animation:none}}
