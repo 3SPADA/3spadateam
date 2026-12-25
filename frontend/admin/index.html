@@ -74,6 +74,7 @@
       </div>
 
       <div class="admin-tabs">
+        <button class="admin-tab" data-panel="weekly-player">Weekly Player</button>
         <button class="admin-tab active" data-panel="events">Event</button>
         <button class="admin-tab" data-panel="matches">Hasil Pertandingan</button>
         <button class="admin-tab" data-panel="sponsors">Sponsor</button>
@@ -81,6 +82,49 @@
         <button class="admin-tab" data-panel="content">Teks Halaman</button>
         <button class="admin-tab" data-panel="accounts">Kelola Akun</button>
         <button class="admin-tab" data-panel="attendance">Kelola Absensi</button>
+      </div>
+
+      <!-- ===== PANEL WEEKLY PLAYER ===== -->
+      <div class="admin-panel" id="panel-weekly-player">
+        <div class="dash-grid" style="align-items:start;">
+          <div class="dash-card" style="max-width:640px;">
+            <h3 style="margin-bottom:8px;">Weekly Player Spotlight</h3>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:18px;">Upload PNG pemain setiap minggu. Perubahan langsung tampil di halaman utama tanpa deploy ulang.</p>
+            <form id="weekly-player-form">
+              <div class="field">
+                <label for="weekly-player-image">Foto pemain (PNG transparan, maks. 4 MB)</label>
+                <input type="file" id="weekly-player-image" accept="image/png" required>
+              </div>
+              <div class="field">
+                <label for="weekly-player-name-input">Nama pemain</label>
+                <input type="text" id="weekly-player-name-input" maxlength="100" placeholder="Nama lengkap pemain">
+              </div>
+              <div class="field">
+                <label for="weekly-player-ign-input">IGN</label>
+                <input type="text" id="weekly-player-ign-input" maxlength="40" placeholder="Nama in-game">
+              </div>
+              <div class="field">
+                <label for="weekly-player-start">Mulai tampil</label>
+                <input type="date" id="weekly-player-start">
+              </div>
+              <div class="field">
+                <label for="weekly-player-end">Akhir periode</label>
+                <input type="date" id="weekly-player-end">
+              </div>
+              <button type="submit" class="btn-primary" id="weekly-player-submit">Publikasikan Spotlight</button>
+              <button type="button" class="btn-primary" id="weekly-player-delete" style="display:none;background:var(--ink-3);color:var(--paper);border:1px solid var(--line);margin-top:10px;">Hapus Spotlight</button>
+              <div class="form-msg" id="weekly-player-msg"></div>
+            </form>
+          </div>
+          <div class="dash-card">
+            <h3>Preview gambar</h3>
+            <div style="min-height:300px;background:radial-gradient(ellipse at center,#27202a,#0c0d12 70%);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;">
+              <img id="weekly-player-preview" alt="Preview pemain" style="display:none;max-width:100%;height:300px;object-fit:contain;">
+              <span id="weekly-player-empty" style="color:var(--muted);font-size:13px;">Belum ada gambar spotlight.</span>
+            </div>
+            <p id="weekly-player-current" style="color:var(--muted);font-size:12px;margin-top:12px;">Memuat status spotlight...</p>
+          </div>
+        </div>
       </div>
 
       <!-- ===== PANEL EVENT ===== -->
