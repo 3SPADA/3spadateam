@@ -1,3 +1,23 @@
+
+// Load current Weekly Player artwork and metadata from the admin-managed API.
+async function loadWeeklySpotlight() {
+  const image = document.getElementById('weekly-player-art-image');
+  if (!image) return;
+  try {
+    const res = await fetch(API_BASE + '/weekly-player');
+    const data = await res.json();
+    if (!res.ok || !data.active) return;
+    image.src = API_BASE + '/weekly-player/image?v=' + encodeURIComponent(data.updated_at || Date.now());
+    image.hidden = false;
+    const name = document.getElementById('weekly-player-name');
+    const ign = document.getElementById('weekly-player-ign');
+    if (name) name.textContent = data.name || 'ON THIS WEEK';
+    if (ign) ign.textContent = data.ign ? '@' + data.ign : '';
+  } catch (err) {
+    console.error('Gagal memuat Weekly Player:', err);
+  }
+}
+
 // Halaman Home sekarang mengambil event dan hasil match dari backend (teks umum
 // ditangani oleh js/content.js yang dimuat bersama di halaman ini).
 
@@ -58,6 +78,7 @@ function buildMatchFixtureCard(m) {
 }
 
 (async () => {
+  loadWeeklySpotlight();
   let eventsCache = [];
   let matchesCache = [];
 
