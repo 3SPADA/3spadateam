@@ -112,16 +112,22 @@
         ctx.fillStyle='#ffc0ca';ctx.beginPath();ctx.arc(p.x,p.y,p.size*.65,0,Math.PI*2);ctx.fill();
       });
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-      if(raf)raf=requestAnimationFrame(frame);
+      if(t<1500||particles.length){
+        raf=requestAnimationFrame(frame);
+      }else{
+        raf=0;
+        ctx.clearRect(0,0,w*1.5,h*1.3);
+      }
     }
     function beginFlip(){
       if(busy)return;busy=true;
       if(!unlocked){
         box.classList.add('is-unlocking');started=performance.now();unlocked=true;
-        if(!reduce){raf=requestAnimationFrame(frame);emitSparks();}
+        if(!reduce){emitSparks();raf=requestAnimationFrame(frame);}
+        else {ctx.clearRect(0,0,w*1.5,h*1.3);}
         setTimeout(()=>{
           box.classList.remove('is-unlocking');box.classList.add('is-flipping');
-          setTimeout(()=>{flipped=!flipped;card.classList.toggle('is-flipped',flipped);box.classList.remove('is-flipping');busy=false;},160);
+          setTimeout(()=>{flipped=!flipped;card.classList.toggle('is-flipped',flipped);box.setAttribute('aria-pressed',String(flipped));box.setAttribute('aria-label',flipped?'Tutup profil':'Buka profil');box.classList.remove('is-flipping');busy=false;},160);
         },720);
       }else{
         box.classList.add('is-flipping');
@@ -138,7 +144,7 @@
   window.ChainFX={attach:attachChain};
   window.TeamCards={
     create(p){
-      const wrap=el('div','tc25-card-wrap');wrap.tabIndex=0;wrap.setAttribute('role','button');wrap.setAttribute('aria-label','Buka profil '+(p.full_name||'pemain'));wrap.setAttribute('aria-pressed','false');
+      const wrap=el('div','tc25-card-wrap');wrap.tabIndex=0;wrap.dataset.playerName=p.full_name||'pemain';wrap.setAttribute('role','button');wrap.setAttribute('aria-label','Buka profil '+(p.full_name||'pemain'));wrap.setAttribute('aria-pressed','false');
       const card=el('div','tc25-card');card.append(faceFront(p),faceBack(p));wrap.append(card);
       window.ChainFX.attach(wrap,card);
       wrap.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||reduceMotion)return;const r=wrap.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;wrap.style.transform='rotateX('+((.5-y)*5)+'deg) rotateY('+((x-.5)*7)+'deg)';});
