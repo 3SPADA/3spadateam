@@ -37,3 +37,10 @@
 .tc25-popout-image{display:block;width:112%;height:100%;max-width:none;object-fit:contain;object-position:center bottom;transform:translateY(2%) scale(1.08);filter:drop-shadow(0 0 9px #ff153566) drop-shadow(0 12px 13px #000c);backface-visibility:hidden}
 .tc25-card.is-flipped .tc25-popout{opacity:0}
 @media(max-width:700px){.tc25-popout{left:-3%;right:-3%;top:16%;bottom:14%}.tc25-popout-image{width:108%;transform:translateY(2%) scale(1.04)}}
+
+/* Division roster sections */
+.roster-division{margin:0 0 34px;}
+.roster-division-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:0 0 10px;border-bottom:1px solid var(--line);border-left:3px solid var(--division-color,#ff2e4d);padding-left:12px;}
+.roster-division-heading h3{margin:0;color:var(--paper);font-family:'Big Shoulders Display',sans-serif;font-size:25px;letter-spacing:.04em;text-transform:uppercase;}
+.roster-division-heading span{color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;white-space:nowrap;}
+.roster-division-cards{display:flex;flex-wrap:wrap;gap:18px;}
