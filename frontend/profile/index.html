@@ -2,7 +2,24 @@
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Profil Saya — 3SPADA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css"></head><body>
+<link rel="stylesheet" href="../css/style.css"><style>
+.profile-edit-modal{display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.82);backdrop-filter:blur(7px);padding:24px;overflow-y:auto;align-items:flex-start;justify-content:center}
+.profile-edit-modal.is-open{display:flex}
+.profile-edit-dialog{width:min(100%,680px);margin:auto;background:#111116;border:1px solid #3a3a45;box-shadow:0 24px 90px rgba(0,0,0,.65);padding:24px;position:relative}
+.profile-edit-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;border-bottom:1px solid #303039;padding-bottom:14px}
+.profile-edit-heading h2{font:700 30px 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:4px 0 0}
+.profile-edit-close{width:38px;height:38px;border:1px solid #454550;background:#202027;color:#fff;font-size:26px;cursor:pointer}
+.profile-edit-dialog .dash-grid{display:block;margin:0}
+.profile-edit-dialog .dash-card{width:100%;max-width:none;margin:0;padding:0;background:transparent;border:0}
+.profile-edit-dialog .dash-card h3{display:none}
+.profile-edit-dialog #profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.profile-edit-dialog #profile-form .field{margin:0;min-width:0}
+.profile-edit-dialog #profile-form .field:nth-last-of-type(2),.profile-edit-dialog #profile-form .field:has(#profile-banner),.profile-edit-dialog #profile-form .form-msg{grid-column:1/-1}
+.profile-edit-dialog #profile-form button[type=submit]{grid-column:1/-1;width:100%}
+.profile-edit-dialog #profile-form input[type=file]{max-width:100%}
+body.profile-modal-open{overflow:hidden}
+@media(max-width:620px){.profile-edit-modal{padding:10px}.profile-edit-dialog{padding:16px}.profile-edit-dialog #profile-form{grid-template-columns:1fr}.profile-edit-dialog #profile-form .field{grid-column:1/-1}}
+</style></head><body>
 <header><div class="navbar"><a class="brand" href="../">♠ <span class="brand-name">3<span>SPADA</span></span></a><nav class="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="../dashboard/">Dashboard</a><a href="../login/" id="account-logout" class="cta-link">Logout</a></nav></div></header>
 <div class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link" href="../dashboard/#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="../dashboard/#performance-section">◫ Performa Saya</a><div class="sidebar-spacer"></div><a class="side-link active" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="account-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:56px"><div class="wrap dashboard-wrap"><div class="section-head"><div><span class="section-num">AKUN 3SPADA</span><h1>Profil Saya</h1><p>Perbarui informasi profil dan identitas permainan kamu.</p></div></div><section class="profile-identity" id="profile-identity" aria-label="Identitas pemain">
 <style>
@@ -22,7 +39,7 @@
 </style>
 <div class="profile-avatar" id="identity-avatar">3S</div>
 <div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span><span id="identity-position">POSISI —</span><span id="identity-division">DIVISI —</span><span id="identity-rank">RANK —</span></div></div>
-<div class="profile-identity-actions"><a class="profile-edit-cta" href="#profile-form">Edit Profil</a><button type="button" class="profile-menu-btn" id="profile-menu-btn" aria-label="Buka menu profil" aria-expanded="false">⋮</button><div class="profile-menu" id="profile-menu"><a href="#profile-form">Edit Profil</a><a href="../account-security/">Keamanan Akun</a></div></div>
+<div class="profile-identity-actions"><a class="profile-edit-cta" href="#profile-edit-modal" id="profile-edit-open">Edit Profil</a><button type="button" class="profile-menu-btn" id="profile-menu-btn" aria-label="Buka menu profil" aria-expanded="false">⋮</button><div class="profile-menu" id="profile-menu"><a href="#profile-form">Edit Profil</a><a href="../account-security/">Keamanan Akun</a></div></div>
 </section>
 <section class="profile-arena" id="profile-arena">
 <style>
@@ -63,8 +80,10 @@
 <article class="profile-extra-card"><span class="profile-extra-kicker">MONTHLY REVIEW</span><h3>Statistik Bulanan</h3><div id="profile-monthly-stats" class="profile-extra-empty">Menghitung statistik dari catatan pertandingan...</div></article>
 <article class="profile-extra-card wide"><span class="profile-extra-kicker">PLAYER HONORS</span><h3>Lemari Trofi</h3><div class="profile-extra-empty" id="profile-trophy-cabinet">Belum ada data trofi personal. Prestasi tim tidak akan otomatis dianggap sebagai trofi individu.</div></article>
 </section>
-<div class="dash-grid"><div class="dash-card">
-          <h3>Edit Profil</h3>
+<div id="profile-edit-modal" class="profile-edit-modal" aria-hidden="true">
+  <div class="profile-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-edit-title">
+    <div class="profile-edit-heading"><div><span class="profile-extra-kicker">PLAYER SETTINGS</span><h2 id="profile-edit-title">Edit Profil</h2></div><button type="button" class="profile-edit-close" id="profile-edit-close" aria-label="Tutup">×</button></div>
+    <div class="dash-grid"><div class="dash-card">
           <form id="profile-form">
             <div class="field">
               <label for="profile-name">Nama Lengkap</label>
@@ -131,6 +150,8 @@
             <button type="submit" class="btn-primary">Simpan Profil</button>
             <div class="form-msg" id="profile-form-msg"></div>
           </form>
-        </div></div><div id="account-page-msg" class="form-msg"></div></div></section></main></div>
+        </div></div><div id="account-page-msg" class="form-msg"></div>
+  </div>
+</div></div></section></main></div>
 <footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer>
 <script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/auth.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="../js/profile-performance.js"></script></body></html>
