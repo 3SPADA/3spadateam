@@ -521,9 +521,7 @@ function setProfileEditModal(open) {
 profileEditOpen?.addEventListener('click', e => { e.preventDefault(); setProfileEditModal(true); });
 function openProfileMediaPicker(inputId) {
   const input = document.getElementById(inputId);
-  if (!input) return;
-  setProfileEditModal(true);
-  input.click();
+  if (input) { input.value = ''; input.click(); }
 }
 document.getElementById('profile-photo-edit')?.addEventListener('click', () => openProfileMediaPicker('profile-photo'));
 document.getElementById('profile-banner-edit')?.addEventListener('click', () => openProfileMediaPicker('profile-banner'));
@@ -549,11 +547,33 @@ if (profileForm || passwordForm) {
           const preview = document.getElementById('profile-photo-preview');
           preview.src = _currentPhotoUrl; preview.style.display = 'block';
         }
-        document.getElementById('profile-photo').addEventListener('change', function(){ handlePhotoFileChange(this); });
-        document.getElementById('profile-banner')?.addEventListener('change', function(){ handleBannerFileChange(this); });
+        const gameIdField = document.getElementById('profile-game-id');
+        if (gameIdField) gameIdField.value = '#' + String(me.id).padStart(6, '0');
         _currentBannerUrl = me.banner_url || null;
-        const bannerPreview = document.getElementById('profile-banner-preview');
-        if (bannerPreview && me.banner_url) { bannerPreview.src = me.banner_url; bannerPreview.style.display = 'block'; }
+        const photoInput = document.getElementById('profile-photo');
+        const bannerInput = document.getElementById('profile-banner');
+        photoInput?.addEventListener('change', async function(){
+          const file = this.files && this.files[0]; if (!file) return;
+          if (file.size > MAX_PHOTO_SIZE || !/^image\\/(jpeg|png|webp)$/.test(file.type)) { alert('Gunakan JPG, PNG, atau WebP maksimal 2 MB.'); this.value=''; return; }
+          try {
+            const url = await uploadProfileMedia(file, '/me/profile-photo', authHeaders);
+            _currentPhotoUrl = url;
+            const avatar = document.getElementById('identity-avatar');
+            if (avatar) avatar.innerHTML = '<img src="' + url + '" alt="Foto profil">';
+          } catch (err) { alert(err.message || 'Gagal mengunggah foto profil.'); }
+          this.value = '';
+        });
+        bannerInput?.addEventListener('change', async function(){
+          const file = this.files && this.files[0]; if (!file) return;
+          if (file.size > MAX_PHOTO_SIZE || !/^image\\/(jpeg|png|webp)$/.test(file.type)) { alert('Gunakan JPG, PNG, atau WebP maksimal 2 MB.'); this.value=''; return; }
+          try {
+            const url = await uploadProfileMedia(file, '/me/profile-banner', authHeaders);
+            _currentBannerUrl = url;
+            const card = document.getElementById('profile-identity');
+            if (card) card.style.backgroundImage = 'url("' + url.replace(/["\\\\]/g, '') + '")';
+          } catch (err) { alert(err.message || 'Gagal mengunggah banner profil.'); }
+          this.value = '';
+        });
         if (me.game_role) { const el=document.querySelector(`input[name="profile-role"][value="${me.game_role}"]`); if(el) el.checked=true; }
         if (me.rank) { const el=document.querySelector(`input[name="profile-rank"][value="${me.rank}"]`); if(el) el.checked=true; }
         profileForm.addEventListener('submit', e => handleProfileSubmit(e, authHeaders));
