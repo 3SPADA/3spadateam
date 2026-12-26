@@ -1234,7 +1234,7 @@ footer p{ font-size:13px; margin:0; }
 /* ---------- SAMURAI STRIKE: CONTINUOUS WALKING JOURNEY ---------- */
 .samurai-stage{display:block;height:204px;overflow:hidden;margin:8px 0 0}
 .samurai-ground{left:4%;right:4%;width:auto;bottom:22px}
-.samurai-walker{position:absolute;z-index:3;left:calc(5% + var(--journey-progress)*.9);bottom:22px;width:104px;height:158px;transform:translateX(-50%);transition:left 1s cubic-bezier(.2,.8,.2,1);will-change:left}
+.samurai-walker{position:absolute;z-index:3;left:var(--journey-left,8%);bottom:22px;width:104px;height:158px;transform:translateX(-50%);transition:left 1s cubic-bezier(.2,.8,.2,1);will-change:left}
 .samurai-walker .samurai-figure{animation:samurai-body-bob .62s ease-in-out infinite;transform-origin:50% 100%}
 .samurai-walker .samurai-cape{transform-origin:12% 12%;animation:samurai-cape-flutter .42s ease-in-out infinite alternate}
 .samurai-walker .samurai-arm{animation:samurai-arm-swing .62s ease-in-out infinite;transform-origin:50% 8%}
