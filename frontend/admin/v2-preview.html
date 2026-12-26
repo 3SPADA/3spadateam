@@ -182,7 +182,10 @@
   async function loadAudit() {
     if (!auditList) return;
     const token = typeof getToken === "function" ? getToken() : null;
-    if (!token) { auditList.textContent = "Login admin diperlukan untuk melihat audit trail."; return; }
+    if (!token) {
+      auditList.innerHTML = 'Login staging diperlukan. <a href="/login/" style="color:var(--red);text-decoration:underline">Masuk ke akun staging</a>, lalu buka kembali halaman ini.';
+      return;
+    }
     auditList.textContent = "Memuat aktivitas...";
     try {
       const status = byId("audit-status")?.value || "";
