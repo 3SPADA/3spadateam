@@ -739,8 +739,10 @@ export default {
           const gameRole = body.game_role || null;
           const rank = body.rank || null;
           const ign = String(body.ign || "").trim() || null;
+          const inGamePlayerId = String(body.in_game_player_id || "").trim();
           const age = body.age === "" || body.age === undefined || body.age === null ? null : Number(body.age);
           if (!fullName) return json({ error: "Nama lengkap wajib diisi" }, 400, origin);
+          if (!inGamePlayerId || inGamePlayerId.length > 80) return json({ error: "Game ID wajib diisi (maksimal 80 karakter)" }, 400, origin);
           if (username.length < 3 || username.length > 32 || !/^[a-zA-Z0-9_.-]+$/.test(username)) return json({ error: "Username 3-32 karakter; gunakan huruf, angka, titik, garis bawah, atau tanda hubung" }, 400, origin);
           if (password.length < 8) return json({ error: "Password minimal 8 karakter" }, 400, origin);
           if (gameRole && !VALID_GAME_ROLES.includes(gameRole)) return json({ error: "Role tidak valid" }, 400, origin);
@@ -750,8 +752,8 @@ export default {
           if (existing) return json({ error: "Username sudah dipakai" }, 409, origin);
           const passwordHash = await bcrypt.hash(password, 10);
           try {
-            const result = await db.prepare("INSERT INTO users (username, password_hash, full_name, role, game_role, ign, age, rank_tier) VALUES (?, ?, ?, 'community', ?, ?, ?, ?)")
-              .bind(username, passwordHash, fullName, gameRole, ign, age, rank).run();
+            const result = await db.prepare("INSERT INTO users (username, password_hash, full_name, role, game_role, ign, in_game_player_id, age, rank_tier) VALUES (?, ?, ?, 'community', ?, ?, ?, ?, ?)")
+              .bind(username, passwordHash, fullName, gameRole, ign, inGamePlayerId, age, rank).run();
             return json({ id: result.meta.last_row_id, message: "Registrasi berhasil" }, 201, origin);
           } catch (error) {
             if (String(error).includes("UNIQUE")) return json({ error: "Username sudah dipakai" }, 409, origin);
@@ -815,7 +817,7 @@ export default {
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.photo_url, u.banner_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
         return json(profile, 200, origin);
       }
@@ -919,7 +921,7 @@ export default {
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
         "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.age, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
