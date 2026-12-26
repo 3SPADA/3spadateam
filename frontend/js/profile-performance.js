@@ -36,7 +36,7 @@
    const identityName=$('identity-name'), identityAvatar=$('identity-avatar');
    if(identityName) identityName.textContent=me.full_name||me.username||'Pemain 3SPADA';
    if($('identity-username')) $('identity-username').textContent='@'+(me.username||'—');
-   if($('identity-game-id')) $('identity-game-id').textContent='ID GAME #'+String(me.id).padStart(5,'0');
+   if($('identity-game-id')) $('identity-game-id').textContent='ID GAME #'+(me.in_game_player_id||'BELUM DIISI');
    if($('identity-division')) $('identity-division').textContent='DIVISI '+(me.division_name||'BELUM DITETAPKAN');
    if($('identity-position')) $('identity-position').textContent='POSISI '+(me.game_role||'BELUM DIATUR');
    if($('identity-rank')) $('identity-rank').textContent='RANK '+(me.rank||'UNRANKED');
