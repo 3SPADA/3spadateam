@@ -555,7 +555,7 @@ if (profileForm || passwordForm) {
         const bannerInput = document.getElementById('profile-banner');
         photoInput?.addEventListener('change', async function(){
           const file = this.files && this.files[0]; if (!file) return;
-          if (file.size > MAX_PHOTO_SIZE || !/^image\\/(jpeg|png|webp)$/.test(file.type)) { alert('Gunakan JPG, PNG, atau WebP maksimal 2 MB.'); this.value=''; return; }
+          if (file.size > MAX_PHOTO_SIZE || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { alert('Gunakan JPG, PNG, atau WebP maksimal 2 MB.'); this.value=''; return; }
           try {
             const url = await uploadProfileMedia(file, '/me/profile-photo', authHeaders);
             _currentPhotoUrl = url;
@@ -566,7 +566,7 @@ if (profileForm || passwordForm) {
         });
         bannerInput?.addEventListener('change', async function(){
           const file = this.files && this.files[0]; if (!file) return;
-          if (file.size > MAX_PHOTO_SIZE || !/^image\\/(jpeg|png|webp)$/.test(file.type)) { alert('Gunakan JPG, PNG, atau WebP maksimal 2 MB.'); this.value=''; return; }
+          if (file.size > MAX_PHOTO_SIZE || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { alert('Gunakan JPG, PNG, atau WebP maksimal 2 MB.'); this.value=''; return; }
           try {
             const url = await uploadProfileMedia(file, '/me/profile-banner', authHeaders);
             _currentBannerUrl = url;
