@@ -34,7 +34,7 @@ $('cancel-btn').onclick=resetForm;
 function askDelete(id){pendingDelete=id;$('confirm-modal').classList.add('open')}
 function closeModal(){$('confirm-modal').classList.remove('open');pendingDelete=null}
 $('confirm-cancel').onclick=closeModal;$('confirm-modal').addEventListener('click',e=>{if(e.target===$('confirm-modal'))closeModal()});
-$('confirm-ok').onclick=async()=>{if(!pendingDelete)return;const id=pendingDelete;$('confirm-ok').disabled=true;try{await api('/admin/attendance/'+id,{method:'DELETE',headers:headers()});closeModal();if($('edit-id').value===id)resetForm();await loadAttendance()}catch(e){alert(e.message)}finally{$('confirm-ok').disabled=false}};
+$('confirm-ok').onclick=async()=>{if(!pendingDelete)return;const id=pendingDelete;$('confirm-ok').disabled=true;try{await api('/admin/attendance/'+id,{method:'DELETE',headers:headers()});closeModal();if($('edit-id').value===id)resetForm();await loadAttendance()}catch(e){$('confirm-text').textContent='Gagal menghapus: '+e.message}finally{$('confirm-ok').disabled=false}};
 ['search','filter-status','filter-date'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',renderTable));
 $('reset-filter').onclick=()=>{$('search').value='';$('filter-status').value='';$('filter-date').value='';renderTable()};
 function selectedReport(){const from=$('from').value,to=$('to').value,role=$('report-role').value;return attendance.filter(r=>(!from||r.session_date>=from)&&(!to||r.session_date<=to)&&(!role||r.role===role))}
