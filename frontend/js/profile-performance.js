@@ -40,6 +40,10 @@
    if($('identity-division')) $('identity-division').textContent='DIVISI '+(me.division_name||'BELUM DITETAPKAN');
    if($('identity-rank')) $('identity-rank').textContent='RANK '+(me.rank||'UNRANKED');
    if(identityAvatar){if(me.photo_url){identityAvatar.innerHTML='<img src="'+safe(me.photo_url)+'" alt="Foto profil">';}else identityAvatar.textContent=(me.full_name||me.username||'3S').trim().slice(0,2).toUpperCase();}
+   const identityCard=$('profile-identity'); if(identityCard && me.banner_url) identityCard.style.backgroundImage='url("'+String(me.banner_url).replace(/["\\]/g,'')+'")';
+   if($('identity-username')) $('identity-username').textContent='@'+(me.ign||me.username||'—');
+   if($('identity-rank')) $('identity-rank').textContent='RANK '+(me.rank||'UNRANKED');
+   if($('identity-division')) $('identity-division').textContent='DIVISI '+(me.division_name||'BELUM DITETAPKAN');
 
    if(!meR.ok||!statsR.ok||!repR.ok)throw new Error('Data performa belum dapat dimuat.');
    $('arena-overall').textContent=report.overall_score==null?'—':fmt(report.overall_score);
