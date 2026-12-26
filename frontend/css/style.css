@@ -1183,3 +1183,49 @@ footer p{ font-size:13px; margin:0; }
 .roster-division-cards>.tc25-card-wrap{width:100%;max-width:320px;margin:0;}
 @media(max-width:700px){.roster-division-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),280px));gap:20px 14px;}}
 @media(max-width:480px){.roster-division-cards{grid-template-columns:minmax(0,1fr);}.roster-division-cards>.tc25-card-wrap{max-width:300px;margin-inline:auto;}}
+
+
+/* ---------- ATTENDANCE STRIKE / SAMURAI PATH ---------- */
+.attendance-hero{position:relative;overflow:hidden;padding:30px;background:radial-gradient(ellipse at 82% 8%,rgba(255,46,77,.13),transparent 38%),linear-gradient(135deg,#17171e,#0d0d12 72%);border:1px solid #34343d;border-left:3px solid var(--blade);margin-bottom:18px}
+.attendance-hero:after{content:"";position:absolute;right:-70px;top:-110px;width:340px;height:340px;border:1px solid rgba(255,255,255,.035);border-radius:50%;box-shadow:0 0 0 35px rgba(255,255,255,.012),0 0 0 70px rgba(255,255,255,.01);pointer-events:none}
+.attendance-hero-top,.strike-heading,.attendance-history-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.attendance-kicker{font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.19em;color:var(--blade)}
+.attendance-hero h1{font-size:clamp(34px,5vw,54px);margin:8px 0}
+.attendance-hero-top p,.strike-heading p,.attendance-action-card p{font-size:13px;margin:8px 0 0;color:#a5a5ae}
+.attendance-date-chip{padding:10px 14px;border:1px solid #393943;background:#101015;min-width:130px;text-align:right}
+.attendance-date-chip small,.attendance-date-chip strong{display:block;font-family:'IBM Plex Mono',monospace}
+.attendance-date-chip small{font-size:9px;color:var(--muted);letter-spacing:.12em}.attendance-date-chip strong{font-size:13px;margin-top:4px}
+.strike-panel{position:relative;margin-top:26px;padding:22px 22px 18px;background:rgba(7,7,10,.56);border:1px solid #303039}
+.strike-heading{align-items:center}.strike-heading h2,.attendance-action-card h2,.attendance-history-head h2{font-size:25px;margin-top:5px}
+.strike-count{display:flex;align-items:baseline;gap:7px;color:var(--blade);font-family:'IBM Plex Mono',monospace}.strike-count strong{font-size:40px;line-height:1}.strike-count span{font-size:9px;letter-spacing:.14em;color:#aaa}
+.samurai-stage{height:190px;position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;margin:8px 0 0}
+.samurai-ground{position:absolute;bottom:22px;width:min(72%,540px);height:1px;background:linear-gradient(90deg,transparent,#555560,transparent)}
+.samurai-figure{position:relative;width:104px;height:158px;z-index:2;filter:drop-shadow(0 0 14px rgba(255,46,77,.16));transition:transform .5s,filter .5s}
+.samurai-aura{position:absolute;bottom:26px;width:160px;height:130px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,46,77,.13),transparent 68%);opacity:.35;transition:all .5s}
+.samurai-cape{position:absolute;z-index:0;left:17px;top:57px;width:70px;height:88px;background:#25252d;clip-path:polygon(18% 0,85% 0,100% 100%,50% 76%,0 100%);border-bottom:2px solid var(--blade-dim)}
+.samurai-helmet{position:absolute;z-index:4;top:8px;left:24px;width:58px;height:35px;background:#b9b9c2;clip-path:polygon(0 75%,12% 18%,43% 0,65% 0,100% 38%,90% 72%,70% 55%,50% 70%,25% 58%);border-bottom:3px solid var(--blade)}
+.samurai-helmet:before{content:"";position:absolute;left:25px;top:-17px;width:7px;height:30px;background:var(--blade);transform:rotate(28deg)}
+.samurai-helmet i,.samurai-helmet b{position:absolute;top:18px;width:24px;height:5px;background:#16161c}.samurai-helmet i{left:-8px;transform:rotate(18deg)}.samurai-helmet b{right:-8px;transform:rotate(-18deg)}
+.samurai-face{position:absolute;z-index:3;top:36px;left:36px;width:34px;height:25px;background:#777780;clip-path:polygon(8% 0,92% 0,80% 82%,50% 100%,20% 82%)}
+.samurai-body{position:absolute;z-index:2;top:58px;left:23px;width:60px;height:66px;background:linear-gradient(90deg,#55555f,#b1b1ba 48%,#45454e);clip-path:polygon(20% 0,80% 0,100% 26%,78% 100%,22% 100%,0 26%)}
+.samurai-body:after{content:"";position:absolute;left:26px;top:0;width:7px;height:70px;background:var(--blade)}
+.samurai-arm{position:absolute;z-index:3;top:65px;right:5px;width:18px;height:54px;background:#a0a0aa;transform:rotate(-23deg);transform-origin:top}
+.samurai-sword{position:absolute;z-index:4;top:35px;right:0;width:5px;height:100px;background:linear-gradient(90deg,#777,#eee);transform:rotate(28deg);border-radius:4px}
+.samurai-sword:after{content:"";position:absolute;bottom:8px;left:-7px;width:18px;height:5px;background:var(--blade);transform:rotate(-28deg)}
+.samurai-leg{position:absolute;z-index:2;top:116px;width:19px;height:39px;background:#777780}.leg-one{left:30px;transform:rotate(5deg)}.leg-two{left:55px;transform:rotate(-8deg)}
+.samurai-rank{position:absolute;bottom:4px;z-index:3;font:600 9px 'IBM Plex Mono',monospace;letter-spacing:.22em;color:#eee}
+.stage-1 .samurai-helmet{background:#d2d2d8}.stage-1 .samurai-figure{transform:scale(1.04)}
+.stage-2 .samurai-helmet{background:#e0e0e5;clip-path:polygon(0 75%,8% 10%,38% 0,52% 22%,70% 0,100% 28%,92% 75%,65% 55%,50% 70%,25% 58%)}.stage-2 .samurai-cape{background:#4a1721;border-bottom-color:var(--blade)}.stage-2 .samurai-figure{transform:scale(1.09);filter:drop-shadow(0 0 16px rgba(255,46,77,.3))}
+.stage-3 .samurai-helmet{background:#e8e8ed}.stage-3 .samurai-helmet:before{height:46px;top:-29px;width:9px}.stage-3 .samurai-cape{background:#641c2b;clip-path:polygon(18% 0,85% 0,100% 100%,50% 76%,0 100%)}.stage-3 .samurai-figure{transform:scale(1.15);filter:drop-shadow(0 0 20px rgba(255,46,77,.42))}.stage-3 .samurai-aura{opacity:1;width:210px;height:160px}
+.stage-4 .samurai-helmet{background:#f0dca8}.stage-4 .samurai-helmet:before{background:#f0dca8;height:58px;top:-40px;width:12px}.stage-4 .samurai-cape{background:linear-gradient(90deg,#7b1829,#282832);border-bottom-color:#d7b66e}.stage-4 .samurai-body:after{background:#d7b66e}.stage-4 .samurai-figure{transform:scale(1.2);filter:drop-shadow(0 0 25px rgba(215,182,110,.48))}.stage-4 .samurai-aura{opacity:1;width:250px;height:180px;background:radial-gradient(ellipse,rgba(215,182,110,.2),transparent 68%)}
+.strike-progress-meta{display:flex;justify-content:space-between;gap:12px;margin:8px 0;font:500 10px 'IBM Plex Mono',monospace;color:#c5c5cc;letter-spacing:.08em}
+.strike-track{height:9px;background:#292930;border:1px solid #41414a;position:relative;overflow:visible}
+.strike-fill{height:100%;width:0;background:linear-gradient(90deg,#8c1729,var(--blade),#ff9a72);box-shadow:0 0 16px rgba(255,46,77,.3);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.strike-markers{position:absolute;inset:-3px 0;display:flex;justify-content:space-between;pointer-events:none}.strike-markers i{width:2px;height:15px;background:#777}
+.strike-milestones{display:flex;justify-content:space-between;margin-top:9px;font:500 8px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#777}
+.attendance-action-card{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:24px;background:#17171d;border:1px solid var(--line);margin-bottom:22px}
+.attendance-actions{display:flex;gap:8px;flex-wrap:wrap}.attendance-btn{border:1px solid #45454f;padding:13px 17px;background:#202027;color:#eee;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.05em;cursor:pointer;transition:.2s}.attendance-btn span{color:var(--blade);margin-right:8px}.attendance-btn-present{background:var(--blade);border-color:var(--blade);color:#09090c}.attendance-btn-present span{color:#09090c}.attendance-btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.attendance-action-card .form-msg{grid-column:1/-1;margin:0}
+.attendance-history-card{margin-top:0}.attendance-history-head{align-items:center;margin-bottom:16px}.attendance-log-tag{font:500 9px 'IBM Plex Mono',monospace;color:var(--muted);border:1px solid var(--line);padding:7px 9px}.attendance-table-wrap{overflow-x:auto}.attendance-status{display:inline-flex;padding:4px 9px;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.05em;border:1px solid var(--line)}.status-hadir{color:#5bd69a;border-color:rgba(91,214,154,.25);background:rgba(51,193,122,.08)}.status-izin{color:#e7bd6c;border-color:rgba(231,189,108,.25)}.status-alpha{color:#ff7181;border-color:rgba(255,84,104,.25)}
+@media(max-width:760px){.attendance-hero{padding:20px 16px}.attendance-hero-top{display:block}.attendance-date-chip{display:inline-block;text-align:left;margin-top:16px}.strike-panel{padding:17px 13px}.attendance-action-card{grid-template-columns:1fr;padding:19px}.attendance-actions{display:grid;grid-template-columns:1fr 1fr}.attendance-btn{padding:12px 8px;font-size:10px}.samurai-stage{height:175px}.attendance-history-head{align-items:flex-start}.attendance-log-tag{font-size:8px}.strike-count strong{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.samurai-figure,.samurai-aura,.strike-fill,.attendance-btn{transition:none}}
