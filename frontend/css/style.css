@@ -1400,3 +1400,47 @@ footer p{ font-size:13px; margin:0; }
  .prop-platform{left:39%;height:42px}
 }
 @media(prefers-reduced-motion:reduce){.scene-layer img{animation:none!important}}
+
+
+/* ===== Samurai Strike scene composition refinement ===== */
+/* Keep the landscape layers full-stage, but scale the focal architecture independently. */
+.samurai-stage{height:clamp(270px,31vw,350px);min-height:270px;background:#17141d;overflow:hidden}
+.scene-sky{inset:0;z-index:-8}
+.scene-sky img{width:100%;height:100%;object-fit:cover;object-position:center 58%}
+.scene-clouds{inset:0;z-index:-7;opacity:.66}
+.scene-clouds img{width:100%;height:78%;top:0;object-fit:cover;object-position:center top}
+.scene-mountains{inset:0;z-index:-6;opacity:.76}
+.scene-mountains img{width:100%;height:78%;top:12%;object-fit:contain;object-position:center bottom}
+.scene-hills{inset:0;z-index:-5;opacity:.88}
+.scene-hills img{width:100%;height:74%;top:18%;object-fit:cover;object-position:center bottom}
+.scene-castle{inset:0;z-index:-4;opacity:.84}
+.scene-castle img{width:72%;height:72%;left:28%;top:10%;object-fit:contain;object-position:right bottom}
+.scene-torii-art{inset:0;z-index:-3;opacity:.98}
+.scene-torii-art img{width:58%;height:82%;left:21%;top:4%;object-fit:contain;object-position:center bottom}
+.scene-foreground{inset:auto 0 0;height:31%;z-index:1;opacity:.76}
+.scene-foreground img{width:100%;height:100%;object-fit:cover;object-position:center bottom}
+.scene-prop{z-index:2}
+.prop-stone{left:1.5%;bottom:14px;width:clamp(58px,7vw,88px);height:56px}
+.prop-lantern{right:5%;bottom:25px;width:38px;height:66px;opacity:.8}
+.prop-fence{left:9%;bottom:16px;width:clamp(100px,13vw,150px);height:48px;opacity:.52}
+.prop-flag{right:23%;bottom:94px;width:38px;height:84px;opacity:.86}
+.prop-sign,.prop-platform{display:none}
+.samurai-ground{z-index:3;bottom:0;height:22px;border-top:1px solid rgba(225,196,177,.24);background:linear-gradient(180deg,rgba(71,54,52,.42),#141219)}
+.samurai-walker{z-index:5;width:clamp(84px,8vw,102px);height:clamp(142px,16vw,170px);left:var(--journey-left,8%);bottom:13px;transform:translateX(-50%);transition:left 1.15s cubic-bezier(.18,.75,.2,1)}
+.samurai-sprite{inset:0;width:100%;height:100%;background-size:1000% 100%;background-position:0 0;filter:drop-shadow(0 5px 4px rgba(0,0,0,.72));}
+.samurai-aura{bottom:0;width:76%;height:12px;opacity:.45}
+.samurai-rank{bottom:3px;left:50%;transform:translateX(-50%);z-index:7}
+@media(max-width:760px){
+ .samurai-stage{height:235px;min-height:235px}
+ .scene-clouds img{height:72%}
+ .scene-mountains img{height:70%;top:14%}
+ .scene-hills img{height:68%;top:22%}
+ .scene-castle img{width:74%;height:66%;left:26%;top:12%}
+ .scene-torii-art img{width:65%;height:74%;left:17.5%;top:7%}
+ .scene-foreground{height:28%}
+ .prop-fence{left:7%;width:92px;height:40px}
+ .prop-stone{width:54px;height:46px}
+ .prop-lantern{right:3%;width:30px;height:52px}
+ .prop-flag{right:19%;bottom:70px;width:30px;height:66px}
+ .samurai-walker{width:78px;height:130px;bottom:11px}
+}
