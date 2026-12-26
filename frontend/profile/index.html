@@ -6,9 +6,11 @@
 <header><div class="navbar"><a class="brand" href="../">♠ <span class="brand-name">3<span>SPADA</span></span></a><nav class="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="../dashboard/">Dashboard</a><a href="../login/" id="account-logout" class="cta-link">Logout</a></nav></div></header>
 <div class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link" href="../dashboard/#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="../dashboard/#performance-section">◫ Performa Saya</a><div class="sidebar-spacer"></div><a class="side-link active" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="account-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:56px"><div class="wrap dashboard-wrap"><div class="section-head"><div><span class="section-num">AKUN 3SPADA</span><h1>Profil Saya</h1><p>Perbarui informasi profil dan identitas permainan kamu.</p></div></div><section class="profile-identity" id="profile-identity" aria-label="Identitas pemain">
 <style>
-.profile-identity{display:flex;align-items:center;gap:20px;padding:22px;margin:26px 0 30px;background:linear-gradient(115deg,#1c1c23,#101014 72%);border:1px solid #353540;position:relative;overflow:visible}
-.profile-identity:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#ff3155}
-.profile-avatar{width:88px;height:88px;flex:0 0 88px;display:grid;place-items:center;background:#262630;border:1px solid #484854;overflow:hidden;font:800 36px 'Big Shoulders Display',sans-serif;color:#ff3155}
+.profile-identity{display:flex;align-items:center;gap:20px;padding:24px;margin:26px 0 30px;background-color:#17171d;background-size:cover;background-position:center;border:1px solid #7b2638;border-radius:16px;position:relative;overflow:hidden;min-height:150px;box-shadow:0 14px 36px #0007}
+.profile-identity:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,9,12,.96) 0%,rgba(12,10,14,.82) 48%,rgba(12,10,14,.42) 100%);z-index:0}
+.profile-identity:after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#ff3155;z-index:2}
+.profile-identity>*{position:relative;z-index:1}
+.profile-avatar{width:112px;height:112px;flex:0 0 112px;display:grid;place-items:center;background:#17171d;border:2px solid #ff3155;border-radius:12px;overflow:hidden;font:800 36px 'Big Shoulders Display',sans-serif;color:#ff3155;box-shadow:0 8px 24px #0009}
 .profile-avatar img{width:100%;height:100%;object-fit:cover}
 .profile-identity-main{min-width:0;flex:1}.profile-identity-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#ff3155;text-transform:uppercase}
 .profile-identity-name{font:800 clamp(25px,4vw,36px) 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:3px 0 8px;overflow-wrap:anywhere}
@@ -16,7 +18,7 @@
 .profile-identity-actions{position:relative;align-self:flex-start}.profile-menu-btn{width:40px;height:40px;border:1px solid #454550;background:#202027;color:#fff;font-size:22px;cursor:pointer}
 .profile-menu{display:none;position:absolute;right:0;top:46px;z-index:20;min-width:160px;padding:6px;background:#202027;border:1px solid #454550;box-shadow:0 12px 30px #0009}
 .profile-menu.open{display:grid}.profile-menu a,.profile-menu button{padding:10px;text-align:left;background:none;border:0;color:#eee;text-decoration:none;font:12px 'IBM Plex Sans',sans-serif;cursor:pointer}.profile-menu a:hover,.profile-menu button:hover{background:#34343e}
-@media(max-width:600px){.profile-identity{align-items:flex-start;gap:12px;padding:16px}.profile-avatar{width:64px;height:64px;flex-basis:64px}.profile-identity-meta span{font-size:9px}}
+@media(max-width:600px){.profile-identity{align-items:flex-start;gap:12px;padding:16px;min-height:120px}.profile-avatar{width:72px;height:72px;flex-basis:72px}.profile-identity-meta span{font-size:9px}.profile-identity-name{font-size:27px}}
 </style>
 <div class="profile-avatar" id="identity-avatar">3S</div>
 <div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span><span id="identity-division">DIVISI —</span><span id="identity-rank">RANK —</span></div></div>
