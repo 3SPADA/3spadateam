@@ -342,8 +342,15 @@ export default {
       if (url.pathname === "/api/stats/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Belum login" }, 401, origin);
-        return json(await all(db, "SELECT match_date, opponent, result, goals, assists, passes, rating FROM match_stats WHERE user_id = ? ORDER BY match_date DESC", user.id), 200, origin);
+        return json(await all(db, "SELECT match_date, opponent, result, goals, assists, passes, defense, rating FROM match_stats WHERE user_id = ? ORDER BY match_date DESC", user.id), 200, origin);
       }
+      if (url.pathname === "/api/leaderboard/top" && request.method === "GET") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Belum login" }, 401, origin);
+        const leaders = await all(db, "SELECT u.id, u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating, SUM(m.goals) AS total_goals, SUM(m.assists) AS total_assists, SUM(m.passes) AS total_passes, SUM(m.defense) AS total_defense FROM users u JOIN match_stats m ON m.user_id = u.id WHERE u.role IN ('player','community') GROUP BY u.id, u.full_name, u.ign, u.game_role ORDER BY avg_rating DESC, total_matches DESC LIMIT 30");
+        return json(leaders, 200, origin);
+      }
+
       if (url.pathname === "/api/reports/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Belum login" }, 401, origin);
