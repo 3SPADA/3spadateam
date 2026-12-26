@@ -44,6 +44,7 @@ if (registerForm) {
       username: document.getElementById('reg-username').value.trim(),
       password: document.getElementById('reg-password').value,
       ign: document.getElementById('reg-ign').value.trim(),
+      in_game_player_id: document.getElementById('reg-game-id').value.trim(),
       game_role: roleRadio ? roleRadio.value : '',
       rank: rankRadio ? rankRadio.value : '',
       age: usia ? Number(usia) : null
@@ -548,7 +549,7 @@ if (profileForm || passwordForm) {
           preview.src = _currentPhotoUrl; preview.style.display = 'block';
         }
         const gameIdField = document.getElementById('profile-game-id');
-        if (gameIdField) gameIdField.value = '#' + String(me.id).padStart(6, '0');
+        if (gameIdField) gameIdField.value = me.in_game_player_id || 'Belum diisi';
         _currentBannerUrl = me.banner_url || null;
         const photoInput = document.getElementById('profile-photo');
         const bannerInput = document.getElementById('profile-banner');
