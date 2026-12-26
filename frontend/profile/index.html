@@ -15,14 +15,14 @@
 .profile-identity-main{min-width:0;flex:1}.profile-identity-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#ff3155;text-transform:uppercase}
 .profile-identity-name{font:800 clamp(25px,4vw,36px) 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:3px 0 8px;overflow-wrap:anywhere}
 .profile-identity-meta{display:flex;flex-wrap:wrap;gap:8px}.profile-identity-meta span{padding:6px 9px;background:#24242c;border:1px solid #383842;color:#c6c6ce;font:10px 'IBM Plex Mono',monospace}
-.profile-identity-actions{position:relative;align-self:flex-start}.profile-menu-btn{width:40px;height:40px;border:1px solid #454550;background:#202027;color:#fff;font-size:22px;cursor:pointer}
+.profile-identity-actions{position:relative;align-self:flex-start;display:flex;align-items:center;gap:8px}.profile-edit-cta{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;background:#ff3155;color:#fff;text-decoration:none;font:600 11px "IBM Plex Mono",monospace;text-transform:uppercase;white-space:nowrap}.profile-edit-cta:hover{background:#d92345}.profile-menu-btn{width:40px;height:40px;border:1px solid #454550;background:#202027;color:#fff;font-size:22px;cursor:pointer}
 .profile-menu{display:none;position:absolute;right:0;top:46px;z-index:20;min-width:160px;padding:6px;background:#202027;border:1px solid #454550;box-shadow:0 12px 30px #0009}
 .profile-menu.open{display:grid}.profile-menu a,.profile-menu button{padding:10px;text-align:left;background:none;border:0;color:#eee;text-decoration:none;font:12px 'IBM Plex Sans',sans-serif;cursor:pointer}.profile-menu a:hover,.profile-menu button:hover{background:#34343e}
 @media(max-width:600px){.profile-identity{align-items:flex-start;gap:12px;padding:16px;min-height:120px}.profile-avatar{width:72px;height:72px;flex-basis:72px}.profile-identity-meta span{font-size:9px}.profile-identity-name{font-size:27px}}
 </style>
 <div class="profile-avatar" id="identity-avatar">3S</div>
 <div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span><span id="identity-position">POSISI —</span><span id="identity-division">DIVISI —</span><span id="identity-rank">RANK —</span></div></div>
-<div class="profile-identity-actions"><button type="button" class="profile-menu-btn" id="profile-menu-btn" aria-label="Buka menu profil" aria-expanded="false">⋮</button><div class="profile-menu" id="profile-menu"><a href="#profile-form">Edit Profil</a><a href="../account-security/">Keamanan Akun</a></div></div>
+<div class="profile-identity-actions"><a class="profile-edit-cta" href="#profile-form">Edit Profil</a><button type="button" class="profile-menu-btn" id="profile-menu-btn" aria-label="Buka menu profil" aria-expanded="false">⋮</button><div class="profile-menu" id="profile-menu"><a href="#profile-form">Edit Profil</a><a href="../account-security/">Keamanan Akun</a></div></div>
 </section>
 <section class="profile-arena" id="profile-arena">
 <style>
