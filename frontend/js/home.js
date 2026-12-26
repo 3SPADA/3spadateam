@@ -156,17 +156,21 @@ function buildMatchFixtureCard(m) {
     const top10 = await res.json();
     const list = document.getElementById('arrancar-list');
 
-    const spotlight = top10.find(p => p && p.full_name) || null;
-    if (spotlight) {
-      const nameEl = document.getElementById('weekly-player-name');
-      const ignEl = document.getElementById('weekly-player-ign');
-      const scoreEl = document.getElementById('weekly-player-score');
-      if (nameEl) nameEl.textContent = spotlight.full_name;
-      const profileLink = document.getElementById('weekly-player-profile-link');
-      if (profileLink && spotlight.id) profileLink.href = `team/?player=${encodeURIComponent(spotlight.id)}`;
-      if (ignEl) ignEl.textContent = spotlight.ign ? '@' + spotlight.ign : '3SPADA PLAYER';
-      if (scoreEl) scoreEl.textContent = spotlight.overall_score ?? '—';
-    }
+    // Weekly Player identity is controlled by the admin spotlight metadata.
+    // The leaderboard may supply metrics/profile only when it matches that selection.
+    const spotlightName = document.getElementById('weekly-player-name')?.textContent?.trim().toLocaleLowerCase('id') || '';
+    const spotlightIgn = (document.getElementById('weekly-player-ign')?.textContent || '').replace(/^@/, '').trim().toLocaleLowerCase('id');
+    const matchedSpotlight = top10.find(p => {
+      const fullName = String(p?.full_name || '').trim().toLocaleLowerCase('id');
+      const ign = String(p?.ign || '').trim().toLocaleLowerCase('id');
+      return (spotlightName && fullName === spotlightName) || (spotlightIgn && ign === spotlightIgn);
+    }) || null;
+    const scoreEl = document.getElementById('weekly-player-score');
+    const profileLink = document.getElementById('weekly-player-profile-link');
+    if (scoreEl) scoreEl.textContent = matchedSpotlight?.overall_score ?? '—';
+    if (profileLink) profileLink.href = matchedSpotlight?.id
+      ? `team/?player=${encodeURIComponent(matchedSpotlight.id)}`
+      : 'team/';
 
     if (!res.ok || top10.length === 0) {
       list.innerHTML = '<li style="color:var(--muted); font-size:13px;">Belum ada data performa player.</li>';
