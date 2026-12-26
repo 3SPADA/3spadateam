@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Admin — 3SPADA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .admin-tabs{ display:flex; gap:8px; margin-bottom:32px; flex-wrap:wrap; }
+  .admin-tab{
+    background:none; border:1px solid var(--line); color:var(--muted);
+    padding:10px 20px; cursor:pointer; font-family:'IBM Plex Sans', sans-serif; font-size:14px;
+    clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+  }
+  .admin-tab.active{ color:var(--paper); border-color:var(--blade); background:var(--ink-3); }
+  .admin-panel{ display:none; }
+  .admin-panel.active{ display:block; }
+  .row-action{
+    background:none; border:none; cursor:pointer; font-family:'IBM Plex Mono', monospace;
+    font-size:12px; padding:4px 8px; margin-right:4px;
+  }
+  .row-action.edit{ color:var(--muted); }
+  .row-action.edit:hover{ color:var(--paper); }
+  .row-action.delete{ color:var(--loss); }
+  .row-action.delete:hover{ opacity:0.75; }
+  .division-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:#050507d9;backdrop-filter:blur(8px);}
+  .division-modal.is-open{display:flex;}
+  body.modal-open{overflow:hidden;}
+  .division-modal-card{width:min(100%,620px);max-height:min(90vh,850px);overflow:auto;padding:28px;background:var(--ink-2,#151519);border:1px solid var(--line);box-shadow:0 28px 90px #000c;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);}
+  .division-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+  .division-modal-head h3{margin:4px 0 0;color:var(--paper);font-family:'Big Shoulders Display',sans-serif;font-size:30px;text-transform:uppercase;}
+  .division-modal-close{width:38px;height:38px;border:1px solid var(--line);background:var(--ink);color:var(--paper);font-size:26px;cursor:pointer;}
+  .division-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .division-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+  .division-modal-actions .btn-primary{width:auto;min-width:150px;margin:0;}
+  .division-modal-actions .division-secondary{background:var(--ink-3);color:var(--paper);border:1px solid var(--line);}
+  @media(max-width:560px){.division-modal-card{padding:20px 16px;}.division-modal-grid{grid-template-columns:1fr;}.division-modal-actions{flex-direction:column-reverse;}.division-modal-actions .btn-primary{width:100%;}}
+  .content-field textarea{
+    width:100%; background:var(--ink); border:1px solid var(--line); color:var(--paper);
+    padding:12px 14px; font-family:'IBM Plex Sans', sans-serif; font-size:14px; resize:vertical; min-height:44px;
+  }
+  .content-field textarea:focus{ border-color:var(--blade); }
+
+  /* ADMIN WORKSPACE V2 — sidebar navigation + readable work area */
+  #admin-root>.section>.wrap{display:grid;grid-template-columns:224px minmax(0,1fr);column-gap:28px;align-items:start;}
+  #admin-root>.section>.wrap>.section-head{grid-column:1/-1;align-items:end;margin-bottom:28px;padding:24px 0 26px;border-bottom:1px solid var(--line);}
+  #admin-root>.section>.wrap>.section-head h2{font-size:clamp(34px,4vw,48px);}
+  #admin-root .admin-tabs{grid-column:1;grid-row:2;position:sticky;top:96px;display:flex;flex-direction:column;gap:6px;margin:0;padding:10px;background:var(--ink-2);border:1px solid var(--line);}
+  #admin-root .admin-tab{width:100%;text-align:left;padding:12px 14px;clip-path:none;border:1px solid transparent;border-left:3px solid transparent;background:transparent;color:var(--muted);font-weight:600;}
+  #admin-root .admin-tab:hover{background:var(--ink-3);color:var(--paper);}
+  #admin-root .admin-tab.active{background:#ff2e4d14;color:var(--paper);border-color:var(--line);border-left-color:var(--blade);}
+  #admin-root .admin-panel{grid-column:2;grid-row:2;min-width:0;}
+  #admin-root .admin-panel.active{animation:adminPanelIn .18s ease-out;}
+  @keyframes adminPanelIn{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+  #admin-root .admin-panel>.dash-grid{align-items:start;}
+  #admin-root .admin-panel .dash-card,#admin-root .admin-panel>.dash-card{max-width:none;width:100%;}
+  #admin-root .admin-panel h3{letter-spacing:.025em;}
+  #admin-root .admin-panel table{width:100%;border-collapse:collapse;}
+  #admin-root .admin-panel th{color:var(--muted);font:11px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:12px;border-bottom:1px solid var(--line);}
+  #admin-root .admin-panel td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  #admin-root .admin-panel input:not([type=checkbox]):not([type=radio]),#admin-root .admin-panel select,#admin-root .admin-panel textarea{max-width:100%;}
+  @media(max-width:900px){#admin-root>.section>.wrap{grid-template-columns:1fr;row-gap:20px;}#admin-root .admin-tabs{position:static;grid-column:1;grid-row:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}#admin-root .admin-panel{grid-column:1;grid-row:auto;}}
+  @media(max-width:520px){#admin-root .admin-tabs{grid-template-columns:1fr 1fr;gap:5px;padding:7px;}#admin-root .admin-tab{font-size:12px;padding:10px 8px;}#admin-root .admin-panel th,#admin-root .admin-panel td{padding:9px 7px;font-size:12px;}}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="navbar">
+    <a class="brand" href="../">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none">
+        <path d="M20 3 L34 18 C38 22 36 30 28 31 C25 31.4 22.5 30 21 28 L21 34 L25 34 L25 37 L15 37 L15 34 L19 34 L19 28 C17.5 30 15 31.4 12 31 C4 30 2 22 6 18 Z" fill="#ff2e4d"/>
+      </svg>
+      <span class="brand-name">3<span>SPADA</span></span>
+    </a>
+    <nav class="menu" id="menu">
+      <a href="../">Home</a>
+      <a href="../team/">Team</a>
+      <a href="../community/">Komunitas</a>
+      <a href="../about/">About Us</a>
+      <a href="../dashboard/">Dashboard</a>
+      <a href="#" id="btn-logout" class="cta-link">Logout</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Buka menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div id="admin-guard-msg" style="display:none;">
+  <div class="wrap" style="padding:96px 24px; text-align:center;">
+    <h2 style="font-size:28px;">Halaman ini khusus admin</h2>
+    <p style="margin:12px auto 0;">Akun kamu bukan admin, jadi tidak bisa mengelola konten landing page.</p>
+  </div>
+</div>
+
+<div id="admin-root" style="display:none;">
+  <section class="section" style="padding-top:56px;">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="section-num">Admin Panel</div>
+          <h2>Kelola Landing Page</h2>
+        </div>
+        <p>Ubah event, hasil pertandingan tim, dan teks halaman utama.</p>
+      </div>
+
+      <div class="admin-tabs">
+        <button class="admin-tab" data-panel="weekly-player">Weekly Player</button>
+        <button class="admin-tab active" data-panel="events">Event</button>
+        <button class="admin-tab" data-panel="matches">Hasil Pertandingan</button>
+        <button class="admin-tab" data-panel="sponsors">Sponsor</button>
+        <button class="admin-tab" data-panel="achievements">Achievement</button>
+        <button class="admin-tab" data-panel="content">Teks Halaman</button>
+        <button class="admin-tab" data-panel="marquee">Text Running</button>
+        <button class="admin-tab" data-panel="accounts">Kelola Akun</button>
+      <button class="admin-tab" data-panel="divisions">Kelola Divisi</button>
+        <button class="admin-tab" data-panel="attendance">Kelola Absensi</button>
+      </div>
+
+      <!-- ===== PANEL WEEKLY PLAYER ===== -->
+      <div class="admin-panel" id="panel-weekly-player">
+        <div class="dash-grid" style="align-items:start;">
+          <div class="dash-card" style="max-width:640px;">
+            <h3 style="margin-bottom:8px;">Weekly Player Spotlight</h3>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:18px;">Upload PNG pemain setiap minggu. Perubahan langsung tampil di halaman utama tanpa deploy ulang.</p>
+            <form id="weekly-player-form">
+              <div class="field">
+                <label for="weekly-player-image">Foto pemain (PNG transparan, maks. 4 MB)</label>
+                <input type="file" id="weekly-player-image" accept="image/png" required>
+              </div>
+              <div class="field">
+                <label for="weekly-player-name-input">Nama pemain</label>
+                <input type="text" id="weekly-player-name-input" maxlength="100" placeholder="Nama lengkap pemain">
+              </div>
+              <div class="field">
+                <label for="weekly-player-ign-input">IGN</label>
+                <input type="text" id="weekly-player-ign-input" maxlength="40" placeholder="Nama in-game">
+              </div>
+              <div class="field">
+                <label for="weekly-player-start">Mulai tampil</label>
+                <input type="date" id="weekly-player-start">
+              </div>
+              <div class="field">
+                <label for="weekly-player-end">Akhir periode</label>
+                <input type="date" id="weekly-player-end">
+              </div>
+              <button type="submit" class="btn-primary" id="weekly-player-submit">Publikasikan Spotlight</button>
+              <button type="button" class="btn-primary" id="weekly-player-delete" style="display:none;background:var(--ink-3);color:var(--paper);border:1px solid var(--line);margin-top:10px;">Hapus Spotlight</button>
+              <div class="form-msg" id="weekly-player-msg"></div>
+            </form>
+          </div>
+          <div class="dash-card">
+            <h3>Preview gambar</h3>
+            <div style="min-height:300px;background:radial-gradient(ellipse at center,#27202a,#0c0d12 70%);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;">
+              <img id="weekly-player-preview" alt="Preview pemain" style="display:none;max-width:100%;height:300px;object-fit:contain;">
+              <span id="weekly-player-empty" style="color:var(--muted);font-size:13px;">Belum ada gambar spotlight.</span>
+            </div>
+            <p id="weekly-player-current" style="color:var(--muted);font-size:12px;margin-top:12px;">Memuat status spotlight...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PANEL EVENT ===== -->
+      <div class="admin-panel active" id="panel-events">
+        <div class="dash-card" style="max-width:640px; margin-bottom:32px;">
+          <h3 id="event-form-title" style="margin-bottom:14px;">Tambah Event Baru</h3>
+          <form id="event-form">
+            <input type="hidden" id="event-edit-id" value="">
+            <div class="field">
+              <label for="event-date">Tanggal</label>
+              <input type="date" id="event-date" required>
+            </div>
+            <div class="field">
+              <label for="event-name">Nama Event</label>
+              <input type="text" id="event-name" placeholder="Contoh: IEL Season 5" required>
+            </div>
+            <div class="field">
+              <label for="event-location">Lokasi</label>
+              <input type="text" id="event-location" placeholder="Contoh: Pontianak, offline qualifier">
+            </div>
+            <div class="field">
+              <label for="event-tag">Tag</label>
+              <input type="text" id="event-tag" placeholder="Contoh: Kualifikasi, Fase Grup, Undangan">
+            </div>
+            <button type="submit" class="btn-primary" id="event-submit-btn">Simpan Event</button>
+            <button type="button" class="btn-primary" id="event-cancel-btn" style="display:none; background:var(--ink-3); color:var(--paper); border:1px solid var(--line); margin-top:10px;">Batal Edit</button>
+            <div class="form-msg" id="event-form-msg"></div>
+          </form>
+        </div>
+
+        <div class="dash-card">
+          <h3>Daftar Event</h3>
+          <table class="stat-table">
+            <thead><tr><th>Tanggal</th><th>Nama</th><th>Lokasi</th><th>Tag</th><th>Aksi</th></tr></thead>
+            <tbody id="event-body"><tr><td colspan="5" style="color:var(--muted)">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== PANEL HASIL PERTANDINGAN ===== -->
+      <div class="admin-panel" id="panel-matches">
+        <div class="dash-card" style="max-width:640px; margin-bottom:32px;">
+          <h3 id="match-form-title" style="margin-bottom:14px;">Tambah Hasil Pertandingan</h3>
+          <form id="match-form">
+            <input type="hidden" id="match-edit-id" value="">
+            <div class="field">
+              <label for="match-date">Tanggal</label>
+              <input type="date" id="match-date" required>
+            </div>
+            <div class="field">
+              <label for="match-opponent">Lawan</label>
+              <input type="text" id="match-opponent" placeholder="Contoh: EVOS Muda Kalbar" required>
+            </div>
+            <div class="field">
+              <label for="match-score">Skor</label>
+              <input type="text" id="match-score" placeholder="Contoh: 2-1" required>
+            </div>
+            <div class="field">
+              <label for="match-result">Hasil</label>
+              <select id="match-result" required>
+                <option value="menang">Menang</option>
+                <option value="kalah">Kalah</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary" id="match-submit-btn">Simpan Hasil</button>
+            <button type="button" class="btn-primary" id="match-cancel-btn" style="display:none; background:var(--ink-3); color:var(--paper); border:1px solid var(--line); margin-top:10px;">Batal Edit</button>
+            <div class="form-msg" id="match-form-msg"></div>
+          </form>
+        </div>
+
+        <div class="dash-card">
+          <h3>Daftar Hasil Pertandingan</h3>
+          <table class="stat-table">
+            <thead><tr><th>Tanggal</th><th>Lawan</th><th>Skor</th><th>Hasil</th><th>Aksi</th></tr></thead>
+            <tbody id="match-body"><tr><td colspan="5" style="color:var(--muted)">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== PANEL SPONSOR ===== -->
+      <div class="admin-panel" id="panel-sponsors">
+        <div class="dash-card" style="max-width:640px; margin-bottom:32px;">
+          <h3 id="sponsor-form-title" style="margin-bottom:14px;">Tambah Sponsor Baru</h3>
+          <form id="sponsor-form">
+            <input type="hidden" id="sponsor-edit-id" value="">
+            <div class="field">
+              <label for="sponsor-name">Nama Sponsor</label>
+              <input type="text" id="sponsor-name" placeholder="Contoh: NUSAHOST" required>
+            </div>
+            <div class="field">
+              <label for="sponsor-kind">Kategori</label>
+              <input type="text" id="sponsor-kind" placeholder="Contoh: Internet & Hosting">
+            </div>
+            <button type="submit" class="btn-primary" id="sponsor-submit-btn">Simpan Sponsor</button>
+            <button type="button" class="btn-primary" id="sponsor-cancel-btn" style="display:none; background:var(--ink-3); color:var(--paper); border:1px solid var(--line); margin-top:10px;">Batal Edit</button>
+            <div class="form-msg" id="sponsor-form-msg"></div>
+          </form>
+        </div>
+
+        <div class="dash-card">
+          <h3>Daftar Sponsor</h3>
+          <table class="stat-table">
+            <thead><tr><th>Nama</th><th>Kategori</th><th>Aksi</th></tr></thead>
+            <tbody id="sponsor-body"><tr><td colspan="3" style="color:var(--muted)">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== PANEL ACHIEVEMENT ===== -->
+      <div class="admin-panel" id="panel-achievements">
+        <div class="dash-card" style="max-width:640px; margin-bottom:32px;">
+          <h3 id="ach-form-title" style="margin-bottom:14px;">Tambah Achievement Baru</h3>
+          <form id="ach-form">
+            <input type="hidden" id="ach-edit-id" value="">
+            <div class="field">
+              <label for="ach-title">Judul</label>
+              <input type="text" id="ach-title" placeholder="Contoh: Juara 2 IEL Season 4" required>
+            </div>
+            <div class="field">
+              <label for="ach-year">Tahun</label>
+              <input type="text" id="ach-year" placeholder="Contoh: 2025">
+            </div>
+            <div class="field">
+              <label for="ach-desc">Deskripsi (opsional)</label>
+              <textarea id="ach-desc" rows="2" style="width:100%; background:var(--ink); border:1px solid var(--line); color:var(--paper); padding:12px 14px; font-family:'IBM Plex Sans', sans-serif; font-size:15px; resize:vertical;"></textarea>
+            </div>
+            <button type="submit" class="btn-primary" id="ach-submit-btn">Simpan Achievement</button>
+            <button type="button" class="btn-primary" id="ach-cancel-btn" style="display:none; background:var(--ink-3); color:var(--paper); border:1px solid var(--line); margin-top:10px;">Batal Edit</button>
+            <div class="form-msg" id="ach-form-msg"></div>
+          </form>
+        </div>
+
+        <div class="dash-card">
+          <h3>Daftar Achievement</h3>
+          <table class="stat-table">
+            <thead><tr><th>Tahun</th><th>Judul</th><th>Deskripsi</th><th>Aksi</th></tr></thead>
+            <tbody id="ach-body"><tr><td colspan="4" style="color:var(--muted)">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== PANEL TEKS HALAMAN ===== -->
+      <div class="admin-panel" id="panel-content">
+        <div class="dash-card" style="max-width:720px;">
+          <h3 style="margin-bottom:4px;">Halaman Home</h3>
+          <p style="font-size:13px; margin-bottom:18px;">Hero, statistik ringkas, dan bagian "Tentang Tim".</p>
+          <form id="content-form">
+            <div class="field content-field">
+              <label for="cf-hero_eyebrow">Label kecil di atas judul hero</label>
+              <input type="text" id="cf-hero_eyebrow">
+            </div>
+            <div class="field content-field">
+              <label for="cf-hero_title_line1">Judul hero — baris 1</label>
+              <input type="text" id="cf-hero_title_line1">
+            </div>
+            <div class="field content-field">
+              <label for="cf-hero_title_line2">Judul hero — baris 2</label>
+              <input type="text" id="cf-hero_title_line2">
+            </div>
+            <div class="field content-field">
+              <label for="cf-hero_title_accent">Judul hero — baris 3 (warna merah)</label>
+              <input type="text" id="cf-hero_title_accent">
+            </div>
+            <div class="field content-field">
+              <label for="cf-hero_tagline">Tagline di hero</label>
+              <textarea id="cf-hero_tagline" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-stat_founded">Angka: Tahun didirikan</label>
+              <input type="text" id="cf-stat_founded">
+            </div>
+            <div class="field content-field">
+              <label for="cf-stat_members">Angka: Jumlah anggota aktif</label>
+              <input type="text" id="cf-stat_members">
+            </div>
+            <div class="field content-field">
+              <label for="cf-stat_tournaments">Angka: Turnamen diikuti</label>
+              <input type="text" id="cf-stat_tournaments">
+            </div>
+            <div class="field content-field">
+              <label for="cf-stat_record">Angka: Rekor musim ini</label>
+              <input type="text" id="cf-stat_record">
+            </div>
+            <div class="field content-field">
+              <label for="cf-intro_title">Judul bagian "Tentang Tim"</label>
+              <input type="text" id="cf-intro_title">
+            </div>
+            <div class="field content-field">
+              <label for="cf-intro_paragraph_1">Paragraf 1 — Tentang Tim</label>
+              <textarea id="cf-intro_paragraph_1" rows="3"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-intro_paragraph_2">Paragraf 2 — Tentang Tim</label>
+              <textarea id="cf-intro_paragraph_2" rows="3"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-philosophy_text">Teks kotak "Filosofi main"</label>
+              <textarea id="cf-philosophy_text" rows="3"></textarea>
+            </div>
+
+            <h3 style="margin:32px 0 4px;">Halaman Team</h3>
+            <p style="font-size:13px; margin-bottom:18px;">Judul dan subjudul di atas daftar roster (daftar player/staff sendiri otomatis dari akun terdaftar, bukan dari sini).</p>
+            <div class="field content-field">
+              <label for="cf-team_title">Judul halaman Team</label>
+              <input type="text" id="cf-team_title">
+            </div>
+            <div class="field content-field">
+              <label for="cf-team_subtitle">Subjudul halaman Team</label>
+              <textarea id="cf-team_subtitle" rows="2"></textarea>
+            </div>
+
+            <h3 style="margin:32px 0 4px;">Halaman Komunitas</h3>
+            <p style="font-size:13px; margin-bottom:18px;">Judul dan subjudul di atas daftar member komunitas (daftar member-nya sendiri otomatis dari akun berstatus Komunitas, bukan dari sini).</p>
+            <div class="field content-field">
+              <label for="cf-community_title">Judul halaman Komunitas</label>
+              <input type="text" id="cf-community_title">
+            </div>
+            <div class="field content-field">
+              <label for="cf-community_subtitle">Subjudul halaman Komunitas</label>
+              <textarea id="cf-community_subtitle" rows="2"></textarea>
+            </div>
+
+            <h3 style="margin:32px 0 4px;">Halaman About Us</h3>
+            <p style="font-size:13px; margin-bottom:18px;">Cerita tim, visi/misi/nilai, jejak singkat, dan link kontak.</p>
+            <div class="field content-field">
+              <label for="cf-about_eyebrow">Label kecil di atas judul About</label>
+              <input type="text" id="cf-about_eyebrow">
+            </div>
+            <div class="field content-field">
+              <label for="cf-about_paragraph_1">Paragraf 1 — cerita tim</label>
+              <textarea id="cf-about_paragraph_1" rows="3"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-about_paragraph_2">Paragraf 2 — cerita tim</label>
+              <textarea id="cf-about_paragraph_2" rows="3"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-vision_text">Visi</label>
+              <textarea id="cf-vision_text" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-mission_text">Misi</label>
+              <textarea id="cf-mission_text" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-values_text">Nilai</label>
+              <textarea id="cf-values_text" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2023_title">Jejak Singkat 2023 — judul</label>
+              <input type="text" id="cf-timeline_2023_title">
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2023_desc">Jejak Singkat 2023 — deskripsi</label>
+              <textarea id="cf-timeline_2023_desc" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2024_title">Jejak Singkat 2024 — judul</label>
+              <input type="text" id="cf-timeline_2024_title">
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2024_desc">Jejak Singkat 2024 — deskripsi</label>
+              <textarea id="cf-timeline_2024_desc" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2025_title">Jejak Singkat 2025 — judul</label>
+              <input type="text" id="cf-timeline_2025_title">
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2025_desc">Jejak Singkat 2025 — deskripsi</label>
+              <textarea id="cf-timeline_2025_desc" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2026_title">Jejak Singkat 2026 — judul</label>
+              <input type="text" id="cf-timeline_2026_title">
+            </div>
+            <div class="field content-field">
+              <label for="cf-timeline_2026_desc">Jejak Singkat 2026 — deskripsi</label>
+              <textarea id="cf-timeline_2026_desc" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-contact_intro">Kalimat pembuka bagian Kontak</label>
+              <textarea id="cf-contact_intro" rows="2"></textarea>
+            </div>
+            <div class="field content-field">
+              <label for="cf-contact_instagram_url">Link Instagram</label>
+              <input type="text" id="cf-contact_instagram_url" placeholder="https://instagram.com/...">
+            </div>
+            <div class="field content-field">
+              <label for="cf-contact_tiktok_url">Link TikTok</label>
+              <input type="text" id="cf-contact_tiktok_url" placeholder="https://tiktok.com/@...">
+            </div>
+            <div class="field content-field">
+              <label for="cf-contact_discord_url">Link Discord</label>
+              <input type="text" id="cf-contact_discord_url" placeholder="https://discord.gg/...">
+            </div>
+            <div class="field content-field">
+              <label for="cf-contact_email_url">Link Email (mailto:)</label>
+              <input type="text" id="cf-contact_email_url" placeholder="mailto:contact@3spada.com">
+            </div>
+
+            <button type="submit" class="btn-primary">Simpan Semua Perubahan</button>
+            <div class="form-msg" id="content-form-msg"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ===== PANEL TEXT RUNNING / PARTNERSHIP ===== -->
+      <div class="admin-panel" id="panel-marquee">
+        <div class="dash-grid" style="align-items:start;">
+          <div class="dash-card" style="max-width:720px;">
+            <h3 style="margin-bottom:8px;">Announcement &amp; Partnership Bar</h3>
+            <p style="font-size:13px;margin-bottom:18px;">Kelola pesan berjalan di bawah hero. Cocok untuk pengumuman komunitas, turnamen, sponsor, dan partnership.</p>
+            <form id="marquee-form">
+              <div class="field">
+                <label for="marquee-enabled">Status tayang</label>
+                <select id="marquee-enabled"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+              </div>
+              <div class="field">
+                <label for="marquee-type">Kategori pesan</label>
+                <select id="marquee-type">
+                  <option value="community">Community</option><option value="event">Event</option>
+                  <option value="announcement">Announcement</option><option value="sponsor">Sponsor</option>
+                  <option value="partnership">Partnership</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="marquee-message">Isi pesan (maks. 240 karakter)</label>
+                <textarea id="marquee-message" rows="3" maxlength="240" placeholder="Contoh: 3SPADA × BRAND PARTNER — Building the Future of Esports Together" required></textarea>
+              </div>
+              <div class="field">
+                <label for="marquee-speed">Kecepatan</label>
+                <select id="marquee-speed"><option value="slow">Lambat</option><option value="normal" selected>Normal</option><option value="fast">Cepat</option></select>
+              </div>
+              <div class="field">
+                <label for="marquee-priority">Prioritas tayang</label>
+                <select id="marquee-priority"><option value="normal">Normal</option><option value="high">Tinggi</option></select>
+              </div>
+              <div class="field">
+                <label for="marquee-start">Mulai tayang (opsional)</label>
+                <input type="date" id="marquee-start">
+              </div>
+              <div class="field">
+                <label for="marquee-end">Akhir tayang (opsional)</label>
+                <input type="date" id="marquee-end">
+              </div>
+              <button type="submit" class="btn-primary" id="marquee-submit">Simpan Text Running</button>
+              <div class="form-msg" id="marquee-form-msg"></div>
+            </form>
+          </div>
+          <div class="dash-card">
+            <h3>Preview</h3>
+            <div class="marquee-preview" id="marquee-admin-preview">3SPADA — COMMUNITY • EVENT • PARTNERSHIP</div>
+            <p style="font-size:12px;margin-top:14px;">Pesan akan tampil otomatis di homepage sesuai status dan jadwal. Perubahan tidak memerlukan deploy ulang.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PANEL KELOLA AKUN ===== -->
+      <div class="admin-panel" id="panel-accounts">
+        <div class="dash-card">
+          <h3>Semua Akun Player &amp; Staff</h3>
+          <p style="font-size:13px; margin-bottom:16px;">Hapus akun di sini kalau ada yang keluar dari tim. Data absen dan statistik pertandingan akun itu ikut terhapus otomatis. Akun admin tidak bisa dihapus dari sini.</p>
+          <div class="form-msg" id="accounts-msg"></div>
+          <table class="stat-table">
+            <thead><tr><th>Nama</th><th>Username</th><th>Ubah Status</th><th>Role</th><th>Rank</th><th>Usia</th><th>Aksi</th></tr></thead>
+            <tbody id="accounts-body"><tr><td colspan="7" style="color:var(--muted)">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== PANEL KELOLA DIVISI ===== -->
+      <div class="admin-panel" id="panel-divisions">
+        <div class="dash-card" style="max-width:760px;margin-bottom:24px;">
+          <h3>Tambah Divisi</h3>
+          <form id="division-form">
+            <div class="field"><label for="division-name">Nama divisi</label><input id="division-name" maxlength="80" required placeholder="Contoh: Divisi Mobile Legends"></div>
+            <div class="field"><label for="division-slug">Slug (ID unik)</label><input id="division-slug" maxlength="80" placeholder="divisi-mobile-legends"></div>
+            <div class="field"><label for="division-description">Deskripsi</label><textarea id="division-description" maxlength="500"></textarea></div>
+            <div class="field"><label for="division-color">Warna identitas</label><input id="division-color" type="color" value="#ff2e4d"></div>
+            <div class="field"><label for="division-order">Urutan tampil</label><input id="division-order" type="number" value="0"></div>
+            <button type="submit" class="btn-primary">Tambah Divisi</button>
+            <div class="form-msg" id="division-form-msg"></div>
+          </form>
+        </div>
+        <div class="dash-card">
+        <div class="dash-card" style="margin-bottom:24px;">
+          <h3>Daftar Divisi</h3>
+          <div style="overflow-x:auto;"><table class="stat-table"><thead><tr><th>Divisi</th><th>Anggota</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="division-list-body"><tr><td colspan="4">Memuat...</td></tr></tbody></table></div>
+        </div>
+        <div class="dash-card" style="margin-bottom:24px;">
+          <h3>Riwayat Perpindahan Anggota</h3>
+          <div style="overflow-x:auto;"><table class="stat-table"><thead><tr><th>Waktu</th><th>Anggota</th><th>Dari</th><th>Ke</th><th>Catatan</th></tr></thead><tbody id="division-history-body"><tr><td colspan="5">Pilih riwayat pada daftar divisi.</td></tr></tbody></table></div>
+        </div>
+          <h3>Penempatan Anggota</h3>
+          <p style="font-size:13px;margin-bottom:16px;">Satu anggota hanya dapat berada di satu divisi. Memindahkan anggota otomatis mengganti divisi sebelumnya dan mencatat riwayat.</p>
+          <div class="form-msg" id="division-roster-msg"></div>
+          <div style="overflow-x:auto;"><table class="stat-table"><thead><tr><th>Nama</th><th>Role</th><th>Divisi</th><th>Aksi</th></tr></thead><tbody id="division-roster-body"><tr><td colspan="4">Memuat...</td></tr></tbody></table></div>
+        </div>
+      </div>
+      <!-- Division edit modal -->
+      <div class="division-modal" id="division-edit-modal" aria-hidden="true">
+        <section class="division-modal-card" role="dialog" aria-modal="true" aria-labelledby="division-edit-title">
+          <div class="division-modal-head">
+            <div><span class="section-num">DIVISION MANAGEMENT</span><h3 id="division-edit-title">Edit Divisi</h3></div>
+            <button type="button" class="division-modal-close" id="division-edit-cancel" aria-label="Tutup">×</button>
+          </div>
+          <form id="division-edit-form">
+            <input type="hidden" id="division-edit-id">
+            <div class="field"><label for="division-edit-name">Nama divisi</label><input id="division-edit-name" maxlength="80" required></div>
+            <div class="field"><label for="division-edit-slug">Slug (ID unik)</label><input id="division-edit-slug" maxlength="80" required></div>
+            <div class="field"><label for="division-edit-description">Deskripsi</label><textarea id="division-edit-description" maxlength="500"></textarea></div>
+            <div class="division-modal-grid">
+              <div class="field"><label for="division-edit-color">Warna identitas</label><input id="division-edit-color" type="color" value="#ff2e4d"></div>
+              <div class="field"><label for="division-edit-order">Urutan tampil</label><input id="division-edit-order" type="number" value="0"></div>
+            </div>
+            <div class="form-msg" id="division-edit-msg"></div>
+            <div class="division-modal-actions">
+              <button type="button" class="btn-primary division-secondary" id="division-edit-cancel-bottom">Batal</button>
+              <button type="submit" class="btn-primary">Simpan Perubahan</button>
+            </div>
+          </form>
+        </section>
+      </div>
+      <!-- ===== PANEL KELOLA ABSENSI ===== -->
+      <div class="admin-panel" id="panel-attendance">
+        <div class="dash-card" style="max-width:640px; margin-bottom:32px;">
+          <h3 id="att-form-title" style="margin-bottom:14px;">Tambah/Koreksi Absen</h3>
+          <form id="att-form">
+            <input type="hidden" id="att-edit-id" value="">
+            <div class="field">
+              <label for="att-user">Anggota</label>
+              <select id="att-user" required></select>
+            </div>
+            <div class="field">
+              <label for="att-date">Tanggal</label>
+              <input type="date" id="att-date" required>
+            </div>
+            <div class="field">
+              <label for="att-status">Status</label>
+              <select id="att-status" required>
+                <option value="hadir">Hadir</option>
+                <option value="izin">Izin</option>
+                <option value="alpha">Alpha</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="att-note">Catatan (opsional)</label>
+              <input type="text" id="att-note" placeholder="Contoh: sakit, izin keluarga">
+            </div>
+            <button type="submit" class="btn-primary" id="att-submit-btn">Simpan Absen</button>
+            <button type="button" class="btn-primary" id="att-cancel-btn" style="display:none; background:var(--ink-3); color:var(--paper); border:1px solid var(--line); margin-top:10px;">Batal Edit</button>
+            <div class="form-msg" id="att-form-msg"></div>
+          </form>
+        </div>
+
+        <div class="dash-card">
+          <h3>Rekap Absensi (200 terbaru)</h3>
+          <table class="stat-table">
+            <thead><tr><th>Tanggal</th><th>Nama</th><th>Status</th><th>Role</th><th>Catatan</th><th>Aksi</th></tr></thead>
+            <tbody id="att-body"><tr><td colspan="6" style="color:var(--muted)">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p>
+    <p>Dibuat untuk komunitas, oleh komunitas.</p>
+  </div>
+</footer>
+
+<script src="../js/anti-inspect.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/main.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/admin.js"></script>
+</body>
+</html>
