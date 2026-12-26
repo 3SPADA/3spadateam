@@ -1501,3 +1501,35 @@ footer p{ font-size:13px; margin:0; }
   .samurai-stage .samurai-sprite{animation:none!important}
   .samurai-stage .samurai-walker{transition:none!important}
 }
+
+
+/* Samurai Strike — ground contact, foreground shadow and baseline alignment */
+.samurai-stage .samurai-walker{
+  bottom:1.5%!important;
+  width:clamp(76px,8vw,104px)!important;
+  height:clamp(138px,19vw,184px)!important;
+  z-index:8!important;
+}
+.samurai-stage .samurai-walker:after{
+  content:"";position:absolute;z-index:-1;left:50%;bottom:1px;
+  width:76%;height:13px;transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,0,0,.82) 0%,rgba(0,0,0,.48) 44%,transparent 76%);
+  filter:blur(3px);
+}
+.samurai-stage .samurai-sprite{
+  filter:drop-shadow(0 4px 3px rgba(0,0,0,.78))!important;
+}
+.samurai-stage .scene-front-shadow{
+  position:absolute;z-index:7;left:0;right:0;bottom:0;height:19%;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 8% 20%,rgba(0,0,0,.58),transparent 20%),
+    linear-gradient(180deg,transparent 0%,rgba(5,5,9,.16) 28%,rgba(5,5,9,.58) 100%);
+  box-shadow:inset 0 -16px 22px rgba(0,0,0,.22);
+}
+.samurai-stage .samurai-rank{z-index:9!important;bottom:2%!important}
+@media(max-width:760px){
+  .samurai-stage .samurai-walker{bottom:1.5%!important;height:132px!important;width:70px!important}
+  .samurai-stage .scene-front-shadow{height:17%}
+}
