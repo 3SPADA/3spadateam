@@ -292,6 +292,7 @@ export default {
         if (request.method === "DELETE") {
           const result = await db.prepare("DELETE FROM announcements WHERE id = ?").bind(id).run();
           if (!result.meta.changes) return json({ error: "Pengumuman tidak ditemukan" }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "announcement_delete", entity: "announcement", entityId: id, summary: "Pengumuman dihapus" });
           return json({ message: "Pengumuman dihapus" }, 200, origin);
         }
         const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
@@ -308,6 +309,7 @@ export default {
         const result = await db.prepare("UPDATE announcements SET title = ?, message = ?, pinned = ? WHERE id = ?")
           .bind(title, message, pinned, id).run();
         if (!result.meta.changes) return json({ error: "Pengumuman tidak ditemukan" }, 404, origin);
+        await writeAudit({ actor: auth.actor, action: "announcement_update", entity: "announcement", entityId: id, summary: "Pengumuman diperbarui", details: { title, pinned: Boolean(pinned) } });
         return json({ message: "Pengumuman diperbarui" }, 200, origin);
       }
 
@@ -689,6 +691,7 @@ export default {
         const exists = await db.prepare("SELECT id FROM users WHERE id = ?").bind(userId).first();
         if (!exists) return json({ error: "Anggota tidak ditemukan" }, 404, origin);
         const result = await db.prepare("INSERT INTO attendance (user_id, session_date, status, note) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, session_date) DO UPDATE SET status = excluded.status, note = excluded.note").bind(userId, b.session_date, b.status, String(b.note || "").trim() || null).run();
+        await writeAudit({ actor: auth.actor, action: "attendance_upsert", entity: "attendance", entityId: result.meta.last_row_id, summary: "Absensi anggota disimpan", details: { user_id: userId, session_date: b.session_date, status: b.status } });
         return json({ id: result.meta.last_row_id || null, message: "Absensi tersimpan" }, 200, origin);
       }
       const attendanceIdMatch = url.pathname.match(/^\/api\/admin\/attendance\/(\d+)$/);
@@ -698,6 +701,7 @@ export default {
         if (request.method === "DELETE") {
           const result = await db.prepare("DELETE FROM attendance WHERE id = ?").bind(id).run();
           if (!result.meta.changes) return json({ error: "Data absensi tidak ditemukan" }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "attendance_delete", entity: "attendance", entityId: id, summary: "Data absensi dihapus" });
           return json({ message: "Absensi dihapus" }, 200, origin);
         }
         const parsed = await readBody(); if (parsed.error) return parsed.error;
@@ -705,6 +709,7 @@ export default {
         if (!validDate(b.session_date) || !["hadir","izin","alpha"].includes(b.status) || String(b.note || "").length > 500) return json({ error: "Data absensi tidak valid" }, 400, origin);
         const result = await db.prepare("UPDATE attendance SET session_date = ?, status = ?, note = ? WHERE id = ?").bind(b.session_date, b.status, String(b.note || "").trim() || null, id).run();
         if (!result.meta.changes) return json({ error: "Data absensi tidak ditemukan" }, 404, origin);
+        await writeAudit({ actor: auth.actor, action: "attendance_update", entity: "attendance", entityId: id, summary: "Data absensi diperbarui", details: { session_date: b.session_date, status: b.status } });
         return json({ message: "Absensi diperbarui" }, 200, origin);
       }
 
