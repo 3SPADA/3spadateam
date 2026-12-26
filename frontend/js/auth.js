@@ -167,6 +167,26 @@ async function submitAttendance(status, date, authHeaders) {
   }
 }
 
+function updateAttendanceStrike(rows) {
+  const countEl=document.getElementById('strike-count');
+  if(!countEl)return;
+  const sorted=[...rows].sort((a,b)=>String(b.session_date).localeCompare(String(a.session_date)));
+  let streak=0;
+  for(const row of sorted){if(row.status==='hadir')streak++;else break;}
+  const tiers=[{min:0,max:5,name:'JALUR PEMULA',rank:'ROOKIE',next:'RONIN'},{min:5,max:10,name:'RONIN DISCIPLINE',rank:'RONIN',next:'SAMURAI'},{min:10,max:20,name:'SAMURAI ELITE',rank:'SAMURAI',next:'SHOGUN'},{min:20,max:30,name:'SHOGUN LEGACY',rank:'SHOGUN',next:'LEGEND'},{min:30,max:30,name:'LEGENDARY WARRIOR',rank:'LEGEND',next:'PUNCAK TERCAPAI'}];
+  const tier=tiers.find(t=>streak>=t.min&&streak<t.max)||tiers[4];
+  const stage=Math.min(4,tiers.indexOf(tier));
+  const progress=tier.max===tier.min?100:Math.max(0,Math.min(100,((streak-tier.min)/(tier.max-tier.min))*100));
+  countEl.textContent=streak;
+  document.getElementById('strike-title').textContent=tier.name;
+  document.getElementById('strike-caption').textContent=streak===0?'Mulai dengan satu kehadiran. Setiap langkah membentuk seorang warrior.':streak>=30?'Kamu telah mencapai puncak disiplin. Pertahankan legendamu.':`Pertahankan streak untuk membuka tingkat ${tier.next}.`;
+  document.getElementById('samurai-rank').textContent=tier.rank;
+  document.getElementById('samurai-stage').className='samurai-stage stage-'+stage;
+  document.getElementById('strike-progress-label').textContent=tier.max===tier.min?`${streak} STRIKE TERKUMPUL`:`${streak} / ${tier.max} KEHADIRAN`;
+  document.getElementById('strike-next-label').textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next}`;
+  document.getElementById('strike-fill').style.width=progress+'%';
+}
+
 async function loadAttendanceHistory(authHeaders) {
   const tbody = document.getElementById('attendance-body');
   if (!tbody) return;
@@ -175,13 +195,14 @@ async function loadAttendanceHistory(authHeaders) {
     const rows = await res.json();
     if (!res.ok) throw new Error(rows.error || 'Gagal memuat riwayat absen');
 
+    updateAttendanceStrike(rows);
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="2" style="color:var(--muted)">Belum ada riwayat absen.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="2" style="color:var(--muted)">Belum ada riwayat absen. Mulai perjalananmu hari ini.</td></tr>';
       return;
     }
     const labelMap = { hadir: 'Hadir', izin: 'Izin', alpha: 'Alpha' };
     tbody.innerHTML = rows.map(r =>
-      `<tr><td>${escapeHtml(r.session_date)}</td><td>${escapeHtml(labelMap[r.status] || r.status)}</td></tr>`
+      `<tr><td>${escapeHtml(r.session_date)}</td><td><span class="attendance-status status-${escapeHtml(r.status)}">${escapeHtml(labelMap[r.status] || r.status)}</span></td></tr>`
     ).join('');
   } catch (err) {
     tbody.innerHTML = '<tr><td colspan="2" style="color:var(--loss)">Gagal memuat data.</td></tr>';
