@@ -384,6 +384,24 @@ export default {
         return json(users, 200, origin);
       }
 
+      const gameIdMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/game-id$/);
+      if (gameIdMatch && request.method === "PUT") {
+        const admin = await getAuthUser(request, env);
+        if (!admin) return json({ error: "Belum login" }, 401, origin);
+        if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
+        let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const gameId = String(body.in_game_player_id || "").trim();
+        if (!gameId || gameId.length > 80) return json({ error: "Game ID wajib diisi (maksimal 80 karakter)" }, 400, origin);
+        const targetId = Number(gameIdMatch[1]);
+        const target = await db.prepare("SELECT id, role FROM users WHERE id = ?").bind(targetId).first();
+        if (!target || target.role === "admin") return json({ error: "Akun anggota tidak ditemukan" }, 404, origin);
+        const duplicate = await db.prepare("SELECT id FROM users WHERE in_game_player_id = ? AND id <> ?").bind(gameId, targetId).first();
+        if (duplicate) return json({ error: "Game ID tersebut sudah digunakan akun lain" }, 409, origin);
+        await db.prepare("UPDATE users SET in_game_player_id = ? WHERE id = ?").bind(gameId, targetId).run();
+        await writeAudit({ actor: admin, action: "game_id_update", entity: "user", entityId: targetId, summary: "Game ID anggota diperbarui", details: { in_game_player_id: gameId } });
+        return json({ message: "Game ID berhasil diperbarui", in_game_player_id: gameId }, 200, origin);
+      }
+
       const accessLevelMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/access-level$/);
       if (accessLevelMatch && request.method === "PUT") {
         const admin = await getAuthUser(request, env);
