@@ -236,7 +236,7 @@ function handlePhotoFileChange(input) {
   if (file.size > MAX_PHOTO_SIZE) { showMsg(msg, 'Ukuran gambar maksimal 2 MB.', 'error'); input.value = ''; return; }
   _currentPhotoFile = file;
   const preview = document.getElementById('profile-photo-preview');
-  preview.src = URL.createObjectURL(file); preview.style.display = 'block';
+  if (preview) { preview.src = URL.createObjectURL(file); preview.style.display = 'block'; }
   showMsg(msg, 'Foto siap diunggah saat kamu menyimpan profil.', 'success');
 }
 function handleBannerFileChange(input) {
@@ -246,7 +246,7 @@ function handleBannerFileChange(input) {
   if (file.size > MAX_PHOTO_SIZE) { showMsg(msg, 'Ukuran gambar maksimal 2 MB.', 'error'); input.value = ''; return; }
   _currentBannerFile = file;
   const preview = document.getElementById('profile-banner-preview');
-  preview.src = URL.createObjectURL(file); preview.style.display = 'block';
+  if (preview) { preview.src = URL.createObjectURL(file); preview.style.display = 'block'; }
   showMsg(msg, 'Banner siap diunggah saat kamu menyimpan profil.', 'success');
 }
 async function uploadProfileMedia(file, endpoint, authHeaders) {
@@ -546,7 +546,7 @@ if (profileForm || passwordForm) {
         document.getElementById('profile-usia').value = me.age || '';
         if (_currentPhotoUrl) {
           const preview = document.getElementById('profile-photo-preview');
-          preview.src = _currentPhotoUrl; preview.style.display = 'block';
+          if (preview) { preview.src = _currentPhotoUrl; preview.style.display = 'block'; }
         }
         const gameIdField = document.getElementById('profile-game-id');
         if (gameIdField) gameIdField.value = me.in_game_player_id || 'Belum diisi';
