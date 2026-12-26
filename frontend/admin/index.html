@@ -36,12 +36,12 @@
 .chart-foot{margin-top:12px;color:#777783;font-size:10px;line-height:1.5}
 @media(max-width:900px){.analytics-grid{grid-template-columns:1fr}}
 </style>
-</head>
+<style id="dashboard-profile-menu-style">.profile-wrap{position:relative}.profile{border:1px solid transparent;background:transparent;cursor:pointer;text-align:left;padding:5px 8px;border-radius:9px}.profile:hover,.profile[aria-expanded="true"]{border-color:var(--line);background:#141419}.profile-menu{display:none;position:absolute;right:0;top:calc(100% + 7px);width:190px;padding:7px;background:#17171d;border:1px solid #383842;border-radius:9px;z-index:20;box-shadow:0 14px 36px #0009}.profile-wrap.open .profile-menu{display:block}.profile-menu a{display:block;padding:10px;border-radius:7px;color:#d7d7df;text-decoration:none;font-size:12px}.profile-menu a:hover{background:#292029;color:#fff}</style></head>
 <body>
 <div class="shell">
 <aside class="sidebar"><div class="brand"><span class="spade">♠</span> 3<span>SPADA</span> <small style="font:10px 'IBM Plex Mono';color:var(--muted)">ADMIN</small></div><div class="env">● STAGING PREVIEW</div><nav class="nav"><a class="active" href="/admin/"><span class="ico">▦</span>Dashboard</a><a href="/admin/organization.html"><span class="ico">♙</span>Organisasi</a><a href="/admin/event-match.html?tab=events"><span class="ico">▣</span>Event & Match</a><a href="/admin/sponsor-achievement.html?tab=sponsors"><span class="ico">✧</span>Sponsor & Achievement</a><a href="/admin/content.html"><span class="ico">▤</span>Konten Website</a><a href="/admin/weekly-player.html"><span class="ico">◉</span>Weekly Player</a><a href="/admin/attendance.html?tab=attendance"><span class="ico">◷</span>Absensi & Laporan</a></nav><div class="side-bottom"><a href="/admin/legacy.html">ADMIN V1 · LEGACY</a><br><span style="color:#666672">Workspace aktif · V2</span></div></aside>
 <main class="main">
-  <div class="topbar"><div class="crumb">WORKSPACE / OVERVIEW</div><div class="profile"><div class="avatar">A</div><div><strong style="display:block;font-size:12px">Administrator</strong><small class="muted">Super Admin</small></div></div></div>
+  <div class="topbar"><div class="crumb">WORKSPACE / OVERVIEW</div><div class="profile-wrap"><button class="profile" id="dashboardProfileBtn" type="button" aria-expanded="false"><div class="avatar" id="dashboardAvatar">A</div><div><strong id="dashboardAdminName" style="display:block;font-size:12px">Administrator</strong><small class="muted" id="dashboardAdminRole">Super Admin</small></div><span aria-hidden="true">⌄</span></button><div class="profile-menu" id="dashboardProfileMenu"><a href="/admin/organization.html?tab=access">Role & Hak Akses</a><a href="/admin/legacy.html">Admin V1 · Legacy</a></div></div></div>
   <div class="heading"><div><div class="eyebrow">3SPADA MANAGEMENT SYSTEM</div><h1>ADMIN OVERVIEW</h1></div><p id="admin-greeting" aria-live="polite">Memuat sapaan, Boss...</p></div>
   <section class="grid">
     <article class="stat"><div class="stat-label">Total Anggota</div><div class="stat-value" id="stat-total-members">—</div><div class="stat-foot">PLAYER + STAFF</div></article>
@@ -257,5 +257,5 @@
   greeting.textContent = title + ' ' + message;
 })();
 </script>
-</body>
+<script id="dashboard-profile-menu-script">(()=>{const wrap=document.querySelector('.profile-wrap'),btn=document.getElementById('dashboardProfileBtn');if(!wrap||!btn)return;btn.addEventListener('click',()=>{const open=wrap.classList.toggle('open');btn.setAttribute('aria-expanded',String(open))});document.addEventListener('click',e=>{if(!wrap.contains(e.target)){wrap.classList.remove('open');btn.setAttribute('aria-expanded','false')}});})();</script></body>
 </html>
