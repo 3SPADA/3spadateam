@@ -1229,3 +1229,32 @@ footer p{ font-size:13px; margin:0; }
 .attendance-history-card{margin-top:0}.attendance-history-head{align-items:center;margin-bottom:16px}.attendance-log-tag{font:500 9px 'IBM Plex Mono',monospace;color:var(--muted);border:1px solid var(--line);padding:7px 9px}.attendance-table-wrap{overflow-x:auto}.attendance-status{display:inline-flex;padding:4px 9px;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.05em;border:1px solid var(--line)}.status-hadir{color:#5bd69a;border-color:rgba(91,214,154,.25);background:rgba(51,193,122,.08)}.status-izin{color:#e7bd6c;border-color:rgba(231,189,108,.25)}.status-alpha{color:#ff7181;border-color:rgba(255,84,104,.25)}
 @media(max-width:760px){.attendance-hero{padding:20px 16px}.attendance-hero-top{display:block}.attendance-date-chip{display:inline-block;text-align:left;margin-top:16px}.strike-panel{padding:17px 13px}.attendance-action-card{grid-template-columns:1fr;padding:19px}.attendance-actions{display:grid;grid-template-columns:1fr 1fr}.attendance-btn{padding:12px 8px;font-size:10px}.samurai-stage{height:175px}.attendance-history-head{align-items:flex-start}.attendance-log-tag{font-size:8px}.strike-count strong{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.samurai-figure,.samurai-aura,.strike-fill,.attendance-btn{transition:none}}
+
+
+/* ---------- SAMURAI STRIKE: CONTINUOUS WALKING JOURNEY ---------- */
+.samurai-stage{display:block;height:204px;overflow:hidden;margin:8px 0 0}
+.samurai-ground{left:4%;right:4%;width:auto;bottom:22px}
+.samurai-walker{position:absolute;z-index:3;left:calc(5% + var(--journey-progress)*.9);bottom:22px;width:104px;height:158px;transform:translateX(-50%);transition:left 1s cubic-bezier(.2,.8,.2,1);will-change:left}
+.samurai-walker .samurai-figure{animation:samurai-body-bob .62s ease-in-out infinite;transform-origin:50% 100%}
+.samurai-walker .samurai-cape{transform-origin:12% 12%;animation:samurai-cape-flutter .42s ease-in-out infinite alternate}
+.samurai-walker .samurai-arm{animation:samurai-arm-swing .62s ease-in-out infinite;transform-origin:50% 8%}
+.samurai-walker .samurai-leg{transform-origin:50% 0;animation:samurai-leg-walk .62s ease-in-out infinite}
+.samurai-walker .leg-two{animation-delay:-.31s}
+.samurai-walker .samurai-sword{animation:samurai-sword-bounce .62s ease-in-out infinite;transform-origin:50% 10%}
+.samurai-walker .samurai-aura{left:50%;transform:translateX(-50%);animation:samurai-aura-pulse 1.8s ease-in-out infinite}
+.samurai-rank{left:50%;transform:translateX(-50%);white-space:nowrap}
+@keyframes samurai-body-bob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@keyframes samurai-cape-flutter{from{transform:skewY(-5deg) scaleX(1)}to{transform:skewY(7deg) scaleX(1.04)}}
+@keyframes samurai-arm-swing{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(17deg)}}
+@keyframes samurai-leg-walk{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-20deg)}}
+@keyframes samurai-sword-bounce{0%,100%{rotate:-2deg}50%{rotate:3deg}}
+@keyframes samurai-aura-pulse{0%,100%{opacity:.25;scale:.92}50%{opacity:.65;scale:1.08}}
+.strike-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
+.strike-milestones span{display:flex;flex-direction:column;gap:3px;font-size:8px}
+.strike-milestones b{font-size:9px;color:#b8b8c1;font-weight:500}
+.stage-1 .samurai-walker .samurai-figure{filter:drop-shadow(0 0 14px rgba(255,46,77,.22))}
+.stage-2 .samurai-walker .samurai-figure{filter:drop-shadow(0 0 17px rgba(255,46,77,.32))}
+.stage-3 .samurai-walker .samurai-figure{filter:drop-shadow(0 0 20px rgba(255,46,77,.4))}
+.stage-4 .samurai-walker .samurai-figure{filter:drop-shadow(0 0 24px rgba(215,182,110,.48))}
+@media(max-width:760px){.samurai-stage{height:188px}.samurai-walker{scale:.84;transform:translateX(-50%);transform-origin:bottom center}.strike-milestones span{font-size:7px;letter-spacing:0}}
+@media(prefers-reduced-motion:reduce){.samurai-walker,.samurai-walker *{animation:none!important;transition:none!important}}
