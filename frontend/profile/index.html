@@ -19,6 +19,7 @@
 .profile-edit-dialog #profile-form input[type=file]{max-width:100%}
 body.profile-modal-open{overflow:hidden}
 @media(max-width:620px){.profile-edit-modal{padding:10px}.profile-edit-dialog{padding:16px}.profile-edit-dialog #profile-form{grid-template-columns:1fr}.profile-edit-dialog #profile-form .field{grid-column:1/-1}}
+.profile-game-id-readonly{background:#202027!important;border-color:#ff3155!important;color:#ffb3c0!important;letter-spacing:.08em;font-family:'IBM Plex Mono',monospace;cursor:not-allowed}.profile-readonly-hint{display:block;color:#858590;font-size:11px;margin-top:6px}
 </style></head><body>
 <header><div class="navbar"><a class="brand" href="../">♠ <span class="brand-name">3<span>SPADA</span></span></a><nav class="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="../dashboard/">Dashboard</a><a href="../login/" id="account-logout" class="cta-link">Logout</a></nav></div></header>
 <div class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link" href="../dashboard/#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="../dashboard/#performance-section">◫ Performa Saya</a><div class="sidebar-spacer"></div><a class="side-link active" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="account-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:56px"><div class="wrap dashboard-wrap"><div class="section-head"><div><span class="section-num">AKUN 3SPADA</span><h1>Profil Saya</h1><p>Perbarui informasi profil dan identitas permainan kamu.</p></div></div><section class="profile-identity" id="profile-identity" aria-label="Identitas pemain">
@@ -129,6 +130,11 @@ body.profile-modal-open{overflow:hidden}
               <input type="text" id="profile-ign">
             </div>
             <div class="field">
+              <label for="profile-game-id">Game ID</label>
+              <input type="text" id="profile-game-id" readonly aria-readonly="true" value="Memuat..." class="profile-game-id-readonly">
+              <small class="profile-readonly-hint">ID permanen akun, tidak dapat diubah.</small>
+            </div>
+            <div class="field">
               <label for="profile-usia">Usia</label>
               <input type="number" id="profile-usia" min="5" max="100">
             </div>
@@ -166,27 +172,12 @@ body.profile-modal-open{overflow:hidden}
                 </span>
               </div>
             </div>
-            <div class="field">
-              <label for="profile-photo">Foto Profil (opsional)</label>
-              <div style="display:flex; align-items:center; gap:14px;">
-                <img id="profile-photo-preview" src="" alt="" style="width:56px; height:56px; object-fit:cover; border:1px solid var(--line); display:none;">
-                <input type="file" id="profile-photo" accept="image/*">
-              </div>
-              <p style="font-size:12px; color:var(--muted); margin:6px 0 0;">JPG, PNG, atau WebP. Maksimal 2 MB.</p>
-              <div class="form-msg" id="profile-photo-msg"></div>
-            </div>
-            <div class="field">
-              <label for="profile-banner">Banner Profil (opsional)</label>
-              <img id="profile-banner-preview" src="" alt="Preview banner profil" style="display:none;width:100%;max-width:520px;max-height:150px;object-fit:cover;border:1px solid var(--line);margin-bottom:10px;">
-              <input type="file" id="profile-banner" accept="image/jpeg,image/png,image/webp">
-              <p style="font-size:12px;color:var(--muted);margin:6px 0 0;">JPG, PNG, atau WebP. Maksimal 2 MB.</p>
-              <div class="form-msg" id="profile-banner-msg"></div>
-            </div>
             <button type="submit" class="btn-primary">Simpan Profil</button>
             <div class="form-msg" id="profile-form-msg"></div>
           </form>
         </div></div><div id="account-page-msg" class="form-msg"></div>
   </div>
+<input type="file" id="profile-photo" accept="image/jpeg,image/png,image/webp" hidden><input type="file" id="profile-banner" accept="image/jpeg,image/png,image/webp" hidden>
 </div></div></section></main></div>
 <footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer>
 <script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/auth.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="../js/profile-performance.js"></script></body></html>
