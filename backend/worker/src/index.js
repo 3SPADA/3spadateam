@@ -830,15 +830,14 @@ export default {
         const gameRole = body.game_role || null;
         const rank = body.rank || null;
         const age = body.age === "" || body.age === undefined || body.age === null ? null : Number(body.age);
-        const photo = body.photo_url || null;
         if (!fullName || fullName.length > 100) return json({ error: "Nama lengkap wajib diisi (maksimal 100 karakter)" }, 400, origin);
         if (ign && ign.length > 40) return json({ error: "IGN maksimal 40 karakter" }, 400, origin);
         if (gameRole && !VALID_GAME_ROLES.includes(gameRole)) return json({ error: "Role tidak valid" }, 400, origin);
         if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
         if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
-        if (photo !== null && (typeof photo !== "string" || photo.length > 1400000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))) return json({ error: "Foto harus PNG/JPG/WEBP dan maksimal sekitar 1 MB" }, 400, origin);
-        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, photo_url = ?, age = ?, rank_tier = ? WHERE id = ?")
-          .bind(fullName, ign, gameRole, photo, age, rank, user.id).run();
+        // photo_url/banner_url are changed only by the authenticated Storage upload endpoints.
+        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ? WHERE id = ?")
+          .bind(fullName, ign, gameRole, age, rank, user.id).run();
         return json({ message: "Profil diperbarui" }, 200, origin);
       }
 
