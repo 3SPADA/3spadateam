@@ -1266,3 +1266,80 @@ footer p{ font-size:13px; margin:0; }
 @keyframes samurai-rookie-walk{from{background-position:0 0}to{background-position:100% 0}}
 .samurai-walker .samurai-aura{z-index:-1}
 @media(prefers-reduced-motion:reduce){.samurai-sprite{animation:none;background-position:0 0}}
+
+
+/* ===== SAMURAI STRIKE LIVING JOURNEY ARENA v2 ===== */
+.samurai-stage{
+  position:relative;isolation:isolate;display:block;min-height:276px;height:clamp(250px,30vw,330px);
+  margin:12px 0 4px;overflow:hidden;border:1px solid rgba(255,255,255,.09);
+  border-radius:5px;
+  background:
+    radial-gradient(ellipse at 76% 34%,rgba(190,28,49,.28) 0 8%,transparent 8.5%),
+    radial-gradient(ellipse at 76% 34%,rgba(255,65,77,.13) 0 15%,transparent 15.5%),
+    linear-gradient(180deg,#111018 0%,#1c1720 40%,#34202a 68%,#161419 100%);
+}
+.samurai-stage:before{
+  content:"";position:absolute;z-index:-2;inset:0;
+  background:
+    linear-gradient(180deg,transparent 0 56%,rgba(10,10,14,.18) 57%,rgba(8,8,12,.88) 100%),
+    radial-gradient(ellipse at 18% 75%,#54404a 0 10%,transparent 10.5%),
+    radial-gradient(ellipse at 37% 68%,#463744 0 13%,transparent 13.5%),
+    radial-gradient(ellipse at 58% 71%,#59404b 0 16%,transparent 16.5%),
+    radial-gradient(ellipse at 88% 72%,#493541 0 17%,transparent 17.5%),
+    linear-gradient(155deg,transparent 0 42%,rgba(9,9,14,.55) 42.2% 43%,transparent 43.2%),
+    linear-gradient(25deg,transparent 0 47%,rgba(9,9,14,.48) 47.2% 48%,transparent 48.2%);
+  opacity:.95;
+}
+.samurai-stage:after{
+  content:"";position:absolute;z-index:0;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 20% 82%,rgba(210,48,65,.12),transparent 34%),
+    radial-gradient(ellipse at 70% 88%,rgba(210,48,65,.12),transparent 32%),
+    repeating-linear-gradient(112deg,transparent 0 78px,rgba(255,255,255,.018) 79px 80px,transparent 81px 160px);
+  animation:arena-atmosphere 12s ease-in-out infinite alternate;
+}
+.samurai-ground{
+  position:absolute;z-index:2;left:0;right:0;bottom:24px;height:34px;width:auto;
+  border-top:2px solid rgba(206,174,157,.48);
+  background:linear-gradient(180deg,rgba(116,82,76,.38),rgba(13,12,17,.98));
+  box-shadow:0 -8px 28px rgba(255,54,70,.10),0 9px 22px rgba(0,0,0,.55);
+}
+.samurai-ground:before{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 42px,rgba(255,255,255,.07) 43px 45px,transparent 46px 86px);
+  opacity:.5;
+}
+.samurai-walker{
+  z-index:4;width:clamp(112px,13vw,144px);height:clamp(174px,20vw,218px);
+  bottom:42px;transition:left 1.15s cubic-bezier(.18,.75,.2,1);
+}
+.samurai-sprite{
+  width:100%;height:100%;inset:0;
+  background-size:1000% 100%;background-repeat:no-repeat;
+  animation:samurai-rookie-walk 1.05s steps(10,jump-none) infinite;
+  filter:drop-shadow(0 12px 9px rgba(0,0,0,.62));
+}
+.samurai-aura{
+  position:absolute;z-index:-1;left:50%;bottom:5px;width:110px;height:30px;
+  border-radius:50%;background:radial-gradient(ellipse,rgba(255,39,62,.32),transparent 70%);
+  transform:translateX(-50%);filter:blur(5px);animation:ground-glow 2.6s ease-in-out infinite;
+}
+.samurai-rank{z-index:5;bottom:4px;padding:4px 12px;border:1px solid rgba(255,255,255,.12);background:rgba(9,8,13,.82);border-radius:3px;letter-spacing:2px}
+@keyframes arena-atmosphere{from{transform:translateX(-1.5%);opacity:.65}to{transform:translateX(1.5%);opacity:1}}
+@keyframes ground-glow{0%,100%{opacity:.45;scale:.9 1}50%{opacity:.9;scale:1.16 1}}
+@keyframes samurai-rookie-walk{from{background-position:0 0}to{background-position:100% 0}}
+.stage-1 .samurai-stage,.stage-1{--tier-glow:rgba(255,45,67,.18)}
+.stage-2{--tier-glow:rgba(255,45,67,.24)}
+.stage-3{--tier-glow:rgba(255,45,67,.30)}
+.stage-4{--tier-glow:rgba(224,177,88,.32)}
+.samurai-stage{box-shadow:inset 0 0 55px var(--tier-glow,rgba(255,40,60,.10))}
+@media(max-width:760px){
+ .samurai-stage{height:235px;min-height:235px}
+ .samurai-walker{width:104px;height:162px;bottom:40px}
+ .samurai-ground{bottom:22px}
+ .samurai-rank{bottom:2px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .samurai-stage:after,.samurai-sprite,.samurai-aura{animation:none!important}
+ .samurai-walker{transition:none!important}
+}
