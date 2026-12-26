@@ -552,8 +552,8 @@ export default {
         ? env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object"
         : "";
       const supabaseStorageHeaders = () => ({
-        "apikey": env.SUPABASE_SECRET_KEY || "",
-        "Authorization": "Bearer " + (env.SUPABASE_SECRET_KEY || "")
+        "apikey": env.SUPABASE_SERVICE_ROLE_KEY || "",
+        "Authorization": "Bearer " + (env.SUPABASE_SERVICE_ROLE_KEY || "")
       });
       if (url.pathname === "/api/weekly-player" && request.method === "GET") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = 'weekly_player'").first();
@@ -576,7 +576,7 @@ export default {
       }
       if (url.pathname === "/api/weekly-player" && ["PUT", "DELETE"].includes(request.method)) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
-        if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Konfigurasi SUPABASE_URL atau SUPABASE_SECRET_KEY belum dipasang di Worker" }, 503, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "Konfigurasi SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum dipasang di Worker" }, 503, origin);
         const objectUrl = supabaseStorageUrl + "/" + encodeURIComponent(weeklyBucket) + "/" + weeklyObjectPath;
         if (request.method === "DELETE") {
           const storageResponse = await fetch(objectUrl, { method: "DELETE", headers: supabaseStorageHeaders() });
@@ -774,7 +774,7 @@ export default {
       if (profileMediaMatch && request.method === "POST") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Konfigurasi Supabase Storage belum dipasang di Worker" }, 503, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "Konfigurasi Supabase Storage belum dipasang di Worker" }, 503, origin);
         let form;
         try { form = await request.formData(); } catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
         const file = form.get("file");
@@ -789,14 +789,14 @@ export default {
         if (!mime) return json({ error: "Isi file tidak dikenali sebagai JPG, PNG, atau WebP" }, 415, origin);
         const kind = profileMediaMatch[1] === "profile-photo" ? "photo" : "banner";
         const objectPath = "users/" + String(user.id) + "/" + kind + "-" + Date.now() + "-" + crypto.randomUUID() + "." + extension;
-        const bucket = "profile-staging";
+        const bucket = env.SUPABASE_PROFILE_BUCKET || "profile-staging";
         const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
         const uploadUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath;
         const storageResponse = await fetch(uploadUrl, {
           method: "POST",
           headers: {
-            "apikey": env.SUPABASE_SECRET_KEY,
-            "Authorization": "Bearer " + env.SUPABASE_SECRET_KEY,
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY,
             "Content-Type": mime,
             "Cache-Control": "public, max-age=31536000"
           },
