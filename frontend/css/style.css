@@ -1262,7 +1262,7 @@ footer p{ font-size:13px; margin:0; }
 /* Samurai Strike sprite-sheet integration */
 .samurai-walker{width:clamp(88px,10vw,124px);height:clamp(138px,16vw,190px);bottom:22px}
 .samurai-walker .samurai-figure{display:none!important}
-.samurai-sprite{position:absolute;inset:0;background-image:url('../assets/samurai/rookie-walk.png');background-repeat:no-repeat;background-size:1000% 100%;background-position:0 0;image-rendering:auto;animation:samurai-rookie-walk 1s steps(10,end) infinite;filter:drop-shadow(0 8px 5px rgba(0,0,0,.32))}
+.samurai-sprite{position:absolute;inset:0;background-image:url('../assets/samurai/samurai-rookie-walk.png');background-repeat:no-repeat;background-size:1000% 100%;background-position:0 0;image-rendering:auto;animation:samurai-rookie-walk 1s steps(10,end) infinite;filter:drop-shadow(0 8px 5px rgba(0,0,0,.32))}
 @keyframes samurai-rookie-walk{from{background-position:0 0}to{background-position:100% 0}}
 .samurai-walker .samurai-aura{z-index:-1}
 @media(prefers-reduced-motion:reduce){.samurai-sprite{animation:none;background-position:0 0}}
