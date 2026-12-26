@@ -1,3 +1,49 @@
+// Dialog konfirmasi terpusat agar tidak memakai popup native browser.
+function showAdminConfirm(message, options = {}) {
+  return new Promise(resolve => {
+    let overlay = document.getElementById('admin-confirm-overlay');
+    if (!overlay) {
+      const style = document.createElement('style');
+      style.id = 'admin-confirm-style';
+      style.textContent = ".admin-confirm-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:rgba(4,4,8,.78);backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}.admin-confirm-overlay.is-open{opacity:1;visibility:visible}.admin-confirm-card{width:min(100%,440px);padding:26px;background:var(--ink-2,#151519);border:1px solid var(--line,#303039);box-shadow:0 28px 90px #000c;color:var(--paper,#f4f4f6);transform:translateY(12px) scale(.98);transition:transform .18s ease}.admin-confirm-overlay.is-open .admin-confirm-card{transform:translateY(0) scale(1)}.admin-confirm-kicker{margin:0 0 7px;color:var(--red,#ff3154);font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.16em;text-transform:uppercase}.admin-confirm-title{margin:0 0 10px;font:700 30px 'Big Shoulders Display',sans-serif;text-transform:uppercase}.admin-confirm-message{margin:0;color:var(--muted,#a1a1aa);font-size:14px;line-height:1.65;white-space:pre-wrap}.admin-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}.admin-confirm-actions button{min-width:112px;padding:11px 16px;border:1px solid var(--line,#303039);font:600 12px 'IBM Plex Sans',sans-serif;cursor:pointer}.admin-confirm-cancel{background:transparent;color:var(--paper,#f4f4f6)}.admin-confirm-accept{background:var(--red,#ff3154);border-color:var(--red,#ff3154)!important;color:white}.admin-confirm-actions button:focus-visible{outline:2px solid white;outline-offset:3px}@media(max-width:480px){.admin-confirm-card{padding:22px 18px}.admin-confirm-actions{flex-direction:column-reverse}.admin-confirm-actions button{width:100%}}";
+      document.head.appendChild(style);
+      overlay = document.createElement('div');
+      overlay.id = 'admin-confirm-overlay';
+      overlay.className = 'admin-confirm-overlay';
+      overlay.innerHTML = '<section class="admin-confirm-card" role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message"><p class="admin-confirm-kicker">3SPADA ADMIN</p><h2 class="admin-confirm-title" id="admin-confirm-title">Konfirmasi tindakan</h2><p class="admin-confirm-message" id="admin-confirm-message"></p><div class="admin-confirm-actions"><button type="button" class="admin-confirm-cancel">Batal</button><button type="button" class="admin-confirm-accept">Ya, lanjutkan</button></div></section>';
+      document.body.appendChild(overlay);
+    }
+    const title = overlay.querySelector('#admin-confirm-title');
+    const body = overlay.querySelector('#admin-confirm-message');
+    const cancel = overlay.querySelector('.admin-confirm-cancel');
+    const accept = overlay.querySelector('.admin-confirm-accept');
+    title.textContent = options.title || 'Konfirmasi tindakan';
+    body.textContent = String(message || 'Apakah kamu yakin ingin melanjutkan?');
+    accept.textContent = options.confirmText || 'Ya, lanjutkan';
+    cancel.textContent = options.cancelText || 'Batal';
+    overlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    const finish = value => {
+      overlay.classList.remove('is-open');
+      document.body.style.overflow = '';
+      cancel.removeEventListener('click', onCancel);
+      accept.removeEventListener('click', onAccept);
+      overlay.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(value);
+    };
+    const onCancel = () => finish(false);
+    const onAccept = () => finish(true);
+    const onBackdrop = event => { if (event.target === overlay) finish(false); };
+    const onKey = event => { if (event.key === 'Escape') finish(false); };
+    cancel.addEventListener('click', onCancel);
+    accept.addEventListener('click', onAccept);
+    overlay.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+    requestAnimationFrame(() => cancel.focus());
+  });
+}
+
 // Halaman ini butuh js/auth.js dimuat lebih dulu (pakai getToken, clearToken, API_BASE, showMsg)
 
 const adminRoot = document.getElementById('admin-root');
@@ -179,7 +225,7 @@ function exitEventEditMode() {
 }
 
 async function handleEventDelete(id) {
-  if (!confirm('Hapus event ini?')) return;
+  if (!(await showAdminConfirm('Hapus event ini?', { title: 'Hapus event', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('event-form-msg');
   try {
     const res = await fetch(`${API_BASE}/events/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -285,7 +331,7 @@ function exitMatchEditMode() {
 }
 
 async function handleMatchDelete(id) {
-  if (!confirm('Hapus hasil pertandingan ini?')) return;
+  if (!(await showAdminConfirm('Hapus hasil pertandingan ini?', { title: 'Hapus hasil', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('match-form-msg');
   try {
     const res = await fetch(`${API_BASE}/matches/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -386,7 +432,7 @@ function exitSponsorEditMode() {
 }
 
 async function handleSponsorDelete(id) {
-  if (!confirm('Hapus sponsor ini?')) return;
+  if (!(await showAdminConfirm('Hapus sponsor ini?', { title: 'Hapus sponsor', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('sponsor-form-msg');
   try {
     const res = await fetch(`${API_BASE}/sponsors/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -564,7 +610,7 @@ async function handleRoleChange(select, authHeaders) {
   const roleLabel = { community: 'Komunitas', player: 'Player', staff: 'Staff' };
   const msg = document.getElementById('accounts-msg');
 
-  if (!confirm(`Ubah status "${name}" jadi ${roleLabel[newRole]}?`)) {
+  if (!(await showAdminConfirm(`Ubah status "${name}" jadi ${roleLabel[newRole]}?`, { title: 'Ubah role anggota', confirmText: 'Ubah role' }))) {
     select.value = select.dataset.previousValue;
     return;
   }
@@ -586,7 +632,7 @@ async function handleRoleChange(select, authHeaders) {
 }
 
 async function handleAccountDelete(id, name, authHeaders) {
-  if (!confirm(`Hapus akun "${name}"? Data absen dan statistik pertandingannya ikut terhapus. Tidak bisa dibatalkan.`)) return;
+  if (!(await showAdminConfirm(`Hapus akun "${name}"? Data absen dan statistik pertandingannya ikut terhapus. Tidak bisa dibatalkan.`, { title: 'Hapus akun', confirmText: 'Hapus permanen' }))) return;
   const msg = document.getElementById('accounts-msg');
   try {
     const res = await fetch(`${API_BASE}/admin/users/${id}`, { method: 'DELETE', headers: authHeaders });
@@ -733,7 +779,7 @@ function exitAttEditMode() {
 }
 
 async function handleAttDelete(id) {
-  if (!confirm('Hapus data absen ini?')) return;
+  if (!(await showAdminConfirm('Hapus data absen ini?', { title: 'Hapus absensi', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('att-form-msg');
   try {
     const res = await fetch(`${API_BASE}/admin/attendance/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -837,7 +883,7 @@ function exitAchEditMode() {
 }
 
 async function handleAchDelete(id) {
-  if (!confirm('Hapus achievement ini?')) return;
+  if (!(await showAdminConfirm('Hapus achievement ini?', { title: 'Hapus achievement', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('ach-form-msg');
   try {
     const res = await fetch(`${API_BASE}/achievements/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -947,7 +993,7 @@ async function handleWeeklyPlayerSubmit(e) {
 }
 
 async function handleWeeklyPlayerDelete() {
-  if (!confirm('Hapus Weekly Player Spotlight dari halaman utama?')) return;
+  if (!(await showAdminConfirm('Hapus Weekly Player Spotlight dari halaman utama?', { title: 'Hapus spotlight', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('weekly-player-msg');
   try {
     const res = await fetch(API_BASE + '/weekly-player', { method: 'DELETE', headers: _adminAuthHeaders });
@@ -1046,7 +1092,7 @@ async function handleDivisionEditSubmit(event) {
 
 async function updateDivisionStatus(id, status) {
   const label = status === 'archived' ? 'mengarsipkan' : 'mengaktifkan kembali';
-  if (!confirm('Yakin ' + label + ' divisi ini?')) return;
+  if (!(await showAdminConfirm('Yakin ' + label + ' divisi ini?', { title: 'Konfirmasi status divisi', confirmText: 'Ya, lanjutkan' }))) return;
   try {
     const response = await fetch(API_BASE + '/admin/divisions/' + id + '/status', { method: 'PATCH', headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders }, body: JSON.stringify({ status }) });
     const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Gagal mengubah status divisi');
