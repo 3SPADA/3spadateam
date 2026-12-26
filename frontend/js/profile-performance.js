@@ -38,6 +38,7 @@
    if($('identity-username')) $('identity-username').textContent='@'+(me.username||'—');
    if($('identity-game-id')) $('identity-game-id').textContent='ID GAME #'+String(me.id).padStart(5,'0');
    if($('identity-division')) $('identity-division').textContent='DIVISI '+(me.division_name||'BELUM DITETAPKAN');
+   if($('identity-position')) $('identity-position').textContent='POSISI '+(me.game_role||'BELUM DIATUR');
    if($('identity-rank')) $('identity-rank').textContent='RANK '+(me.rank||'UNRANKED');
    if(identityAvatar){if(me.photo_url){identityAvatar.innerHTML='<img src="'+safe(me.photo_url)+'" alt="Foto profil">';}else identityAvatar.textContent=(me.full_name||me.username||'3S').trim().slice(0,2).toUpperCase();}
    const identityCard=$('profile-identity'); if(identityCard && me.banner_url) identityCard.style.backgroundImage='url("'+String(me.banner_url).replace(/["\\]/g,'')+'")';
@@ -58,6 +59,28 @@
     else $('profile-rating-chart').style.display='none';
    }else{$('profile-rating-chart').style.display='none';$('profile-trend-note').textContent='Belum ada data pertandingan untuk membentuk grafik.';}
    renderHistory(stats);
+   // Monthly summary and attendance use only records returned by existing APIs.
+   const attendanceBox=$('profile-schedule-content');
+   try{
+    const attendanceR=await fetch(API_BASE+'/attendance/me',{headers});
+    const attendance=attendanceR.ok?await attendanceR.json():[];
+    const now=new Date(), monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    const monthStats=stats.filter(s=>String(s.match_date||'').slice(0,7)===monthKey);
+    const monthAttendance=attendance.filter(a=>String(a.session_date||'').slice(0,7)===monthKey);
+    const attended=monthAttendance.filter(a=>a.status==='hadir').length;
+    const attendanceRate=monthAttendance.length?Math.round(attended/monthAttendance.length*100):null;
+    const avg=monthStats.length?monthStats.reduce((n,s)=>n+Number(s.rating||0),0)/monthStats.length:null;
+    const goals=monthStats.reduce((n,s)=>n+Number(s.goals||0),0);
+    const assists=monthStats.reduce((n,s)=>n+Number(s.assists||0),0);
+    $('profile-monthly-stats').innerHTML='<div class="profile-extra-stats"><div class="profile-extra-stat"><small>Match</small><strong>'+monthStats.length+'</strong></div><div class="profile-extra-stat"><small>Avg Rating</small><strong>'+(avg===null?'—':fmt(avg))+'</strong></div><div class="profile-extra-stat"><small>Gol</small><strong>'+goals+'</strong></div><div class="profile-extra-stat"><small>Assist</small><strong>'+assists+'</strong></div><div class="profile-extra-stat"><small>Hadir</small><strong>'+attended+'</strong></div><div class="profile-extra-stat"><small>Kehadiran</small><strong>'+(attendanceRate===null?'—':attendanceRate+'%')+'</strong></div></div><p>Ringkasan '+safe(now.toLocaleDateString('id-ID',{month:'long',year:'numeric'}))+'.</p>';
+    if(attendanceBox){
+     if(!attendance.length) attendanceBox.innerHTML='Belum ada riwayat absensi. Jadwal latihan personal belum tersedia.';
+     else attendanceBox.innerHTML='<p>Riwayat absensi terbaru</p><table class="profile-extra-table"><thead><tr><th>Tanggal</th><th>Status</th></tr></thead><tbody>'+attendance.slice(0,5).map(a=>'<tr><td>'+safe(a.session_date)+'</td><td>'+safe((a.status||'—').toUpperCase())+'</td></tr>').join('')+'</tbody></table><p>Jadwal latihan personal belum tersedia pada API saat ini.</p>';
+    }
+   }catch(attendanceError){
+    if(attendanceBox) attendanceBox.textContent='Riwayat absensi belum dapat dimuat. Jadwal latihan personal belum tersedia.';
+    $('profile-monthly-stats').textContent='Statistik bulanan belum dapat dimuat.';
+   }
    const leaders=Array.isArray(topData)?topData:(topData.players||[]);
    const sameRole=leaders.filter(x=>x.game_role===me.game_role);
    const benchmark=sameRole[0]||null;
