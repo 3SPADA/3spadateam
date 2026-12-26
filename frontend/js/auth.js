@@ -96,90 +96,58 @@ if (loginForm) {
   });
 }
 
-// ---------- DASHBOARD ----------
+// ---------- DASHBOARD / MEMBER PAGES ----------
 const dashRoot = document.getElementById('dashboard-root');
 if (dashRoot) {
   (async () => {
     const token = getToken();
     if (!token) { window.location.href = '../login/'; return; }
-
     const authHeaders = { 'Authorization': 'Bearer ' + token };
-
+    const $ = id => document.getElementById(id);
     try {
       const meRes = await fetch(API_BASE + '/me', { headers: authHeaders });
       if (meRes.status === 401) { clearToken(); window.location.href = '../login/'; return; }
       const me = await meRes.json();
-
-      document.getElementById('dash-name').textContent = me.full_name;
-      const welcomeName = document.getElementById('welcome-name');
-      if (welcomeName) welcomeName.textContent = me.full_name || me.username;
-      const welcomeAvatar = document.querySelector('.welcome-avatar');
-      if (welcomeAvatar) { if (me.photo_url) { const img=document.createElement('img'); img.src=me.photo_url; img.alt='Foto profil'; welcomeAvatar.replaceChildren(img); } else welcomeAvatar.textContent = (me.full_name || me.username || '3S').trim().split(/\\s+/).map(x => x[0]).slice(0,2).join('').toUpperCase(); }
-      const welcomeCard=document.getElementById('dashboard-welcome');
-      if (welcomeCard && me.banner_url) welcomeCard.style.backgroundImage='url("'+String(me.banner_url).replace(/["\\\\]/g,'')+'")';
-      document.getElementById('dash-role').textContent = (me.game_role || '-') + ' · ' + me.role.toUpperCase();
+      if ($('dash-name')) $('dash-name').textContent = me.full_name || me.username || 'Player';
+      if ($('welcome-name')) $('welcome-name').textContent = me.full_name || me.username;
+      const avatar = document.querySelector('.welcome-avatar');
+      if (avatar) {
+        if (me.photo_url) { const img=document.createElement('img'); img.src=me.photo_url; img.alt='Foto profil'; avatar.replaceChildren(img); }
+        else avatar.textContent=(me.full_name||me.username||'3S').trim().split(/\\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+      }
+      const welcome = $('dashboard-welcome');
+      if (welcome && me.banner_url) welcome.style.backgroundImage='url("'+String(me.banner_url).replace(/["\\\\]/g,'')+'")';
+      if ($('dash-role')) $('dash-role').textContent=(me.game_role||'-')+' · '+String(me.role||'player').toUpperCase();
       _currentRole = me.role;
+      const isStaff = me.role === 'staff' || me.role === 'admin';
+      const isManager = me.role === 'admin' || (me.role === 'staff' && me.staff_level === 'manager');
+      if (isStaff) ['link-staff-stats','side-stats','card-stats'].forEach(id=>{const el=$(id);if(el)el.style.display=id.startsWith('card-')?'flex':'inline-flex';});
+      if (isManager) ['side-announcements','card-announcements','side-reports','card-reports','link-reports','link-announcements'].forEach(id=>{const el=$(id);if(el)el.style.display=id.startsWith('card-')||id.startsWith('side-')?'flex':'inline-flex';});
+      if (me.role === 'admin') { if ($('link-admin-panel')) $('link-admin-panel').style.display='inline-flex'; if ($('side-admin')) $('side-admin').style.display='flex'; }
 
-      const isStaff = me.role === 'staff';
-      const isManager = isStaff && me.staff_level === 'manager';
-      const isAdmin = me.role === 'admin';
-      if (isStaff || isAdmin) {
-        ['link-staff-stats','side-stats','card-stats'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.style.display = id.startsWith('card-') ? 'flex' : 'inline-flex';
-        });
+      if ($('announcements-list')) await loadAnnouncements(authHeaders);
+      if ($('attendance-date')) $('attendance-date').textContent = new Date().toISOString().slice(0,10);
+      if ($('btn-hadir')) $('btn-hadir').addEventListener('click',()=>submitAttendance('hadir',new Date().toISOString().slice(0,10),authHeaders));
+      if ($('btn-izin')) $('btn-izin').addEventListener('click',()=>submitAttendance('izin',new Date().toISOString().slice(0,10),authHeaders));
+      if ($('attendance-body')) await loadAttendanceHistory(authHeaders);
+      if ($('rep-overall')) await loadPerformanceReport(authHeaders);
+      if ($('role-dashboard')) await loadRoleDashboard(me,authHeaders);
+      if ($('stats-body') || $('rating-chart')) {
+        const statsRes=await fetch(API_BASE+'/stats/me',{headers:authHeaders});
+        const stats=await statsRes.json();
+        const tbody=$('stats-body');
+        if (tbody) {
+          tbody.innerHTML='';
+          if (!statsRes.ok) tbody.innerHTML='<tr><td colspan="7">Gagal memuat statistik.</td></tr>';
+          else if (!stats.length) tbody.innerHTML='<tr><td colspan="7" style="color:var(--muted)">Belum ada data statistik.</td></tr>';
+          else stats.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${escapeHtml(s.match_date)}</td><td>${escapeHtml(s.opponent)}</td><td>${s.result==='menang'?'Menang':'Kalah'}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.passes}</td><td>${Number(s.rating).toFixed(1)}</td>`;tbody.appendChild(tr);});
+        }
+        if (typeof renderRatingChart==='function') renderRatingChart(stats);
       }
-      if (isManager || isAdmin) {
-        ['side-announcements','card-announcements','side-reports','card-reports','link-reports','link-announcements'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.style.display = id.startsWith('card-') || id.startsWith('side-') ? 'flex' : 'inline-flex';
-        });
-      }
-      if (me.role === 'admin') {
-        const adminLink = document.getElementById('link-admin-panel');
-        if (adminLink) adminLink.style.display = 'inline-flex';
-        const sideAdmin = document.getElementById('side-admin'); if (sideAdmin) sideAdmin.style.display = 'flex';
-      }
-
-      await loadAnnouncements(authHeaders);
-
-      // Absensi hari ini
-      const today = new Date().toISOString().slice(0, 10);
-      document.getElementById('attendance-date').textContent = today;
-
-      document.getElementById('btn-hadir').addEventListener('click', () => submitAttendance('hadir', today, authHeaders));
-      document.getElementById('btn-izin').addEventListener('click', () => submitAttendance('izin', today, authHeaders));
-
-      await loadAttendanceHistory(authHeaders);
-
-      await loadPerformanceReport(authHeaders);
-      await loadRoleDashboard(me, authHeaders);
-
-      // Riwayat statistik
-      const statsRes = await fetch(API_BASE + '/stats/me', { headers: authHeaders });
-      const stats = await statsRes.json();
-      const tbody = document.getElementById('stats-body');
-      tbody.innerHTML = '';
-      if (stats.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">Belum ada data statistik.</td></tr>';
-      } else {
-        stats.forEach(s => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `<td>${escapeHtml(s.match_date)}</td><td>${escapeHtml(s.opponent)}</td><td>${s.result === 'menang' ? 'Menang' : 'Kalah'}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.passes}</td><td>${Number(s.rating).toFixed(1)}</td>`;
-          tbody.appendChild(tr);
-        });
-      }
-      renderRatingChart(stats);
-    } catch (err) {
-      console.error(err);
-    }
+    } catch(err) { console.error('Gagal memuat halaman member:',err); }
   })();
-
-  document.getElementById('sidebar-logout')?.addEventListener('click', () => { clearToken(); window.location.href = '../login/'; });
-  document.getElementById('btn-logout')?.addEventListener('click', () => {
-    clearToken();
-    window.location.href = '../login/';
-  });
+  document.getElementById('sidebar-logout')?.addEventListener('click',()=>{clearToken();window.location.href='../login/';});
+  document.getElementById('btn-logout')?.addEventListener('click',()=>{clearToken();window.location.href='../login/';});
 }
 
 async function submitAttendance(status, date, authHeaders) {
