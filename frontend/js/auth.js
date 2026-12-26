@@ -219,39 +219,39 @@ async function loadAttendanceHistory(authHeaders) {
 
 let _currentRole = '';
 let _currentPhotoUrl = null;
+let _currentPhotoFile = null;
+let _currentBannerFile = null;
 
 // Batas ukuran file mentah sebelum dikonversi ke base64 (base64 bikin ukurannya
 // bengkak ~33%, jadi 1MB file asli jadi ~1.35MB pas dikirim ke server).
-const MAX_PHOTO_SIZE = 1 * 1024 * 1024;
+const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
 
 function handlePhotoFileChange(input) {
-  const file = input.files[0];
-  const msg = document.getElementById('profile-photo-msg');
+  const file = input.files[0], msg = document.getElementById('profile-photo-msg');
   if (!file) return;
-
-  if (!file.type.startsWith('image/')) {
-    showMsg(msg, 'File harus berupa gambar (JPG/PNG/dst).', 'error');
-    input.value = '';
-    return;
-  }
-  if (file.size > MAX_PHOTO_SIZE) {
-    showMsg(msg, 'Ukuran foto maksimal 1 MB. Coba kompres dulu atau pilih foto lain.', 'error');
-    input.value = '';
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = () => {
-    _currentPhotoUrl = reader.result; // hasilnya string base64 data URL
-    const preview = document.getElementById('profile-photo-preview');
-    preview.src = _currentPhotoUrl;
-    preview.style.display = 'block';
-    showMsg(msg, 'Foto siap disimpan — klik "Simpan Profil" untuk menerapkan.', 'success');
-  };
-  reader.onerror = () => {
-    showMsg(msg, 'Gagal membaca file foto.', 'error');
-  };
-  reader.readAsDataURL(file);
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { showMsg(msg, 'Pilih file JPG, PNG, atau WebP.', 'error'); input.value = ''; return; }
+  if (file.size > MAX_PHOTO_SIZE) { showMsg(msg, 'Ukuran gambar maksimal 2 MB.', 'error'); input.value = ''; return; }
+  _currentPhotoFile = file;
+  const preview = document.getElementById('profile-photo-preview');
+  preview.src = URL.createObjectURL(file); preview.style.display = 'block';
+  showMsg(msg, 'Foto siap diunggah saat kamu menyimpan profil.', 'success');
+}
+function handleBannerFileChange(input) {
+  const file = input.files[0], msg = document.getElementById('profile-banner-msg');
+  if (!file) return;
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { showMsg(msg, 'Pilih file JPG, PNG, atau WebP.', 'error'); input.value = ''; return; }
+  if (file.size > MAX_PHOTO_SIZE) { showMsg(msg, 'Ukuran gambar maksimal 2 MB.', 'error'); input.value = ''; return; }
+  _currentBannerFile = file;
+  const preview = document.getElementById('profile-banner-preview');
+  preview.src = URL.createObjectURL(file); preview.style.display = 'block';
+  showMsg(msg, 'Banner siap diunggah saat kamu menyimpan profil.', 'success');
+}
+async function uploadProfileMedia(file, endpoint, authHeaders) {
+  const form = new FormData(); form.append('file', file, file.name);
+  const res = await fetch(API_BASE + endpoint, { method: 'POST', headers: authHeaders, body: form });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Gagal mengunggah gambar');
+  return data.url;
 }
 
 async function handleProfileSubmit(e, authHeaders) {
@@ -260,28 +260,42 @@ async function handleProfileSubmit(e, authHeaders) {
   const roleRadio = document.querySelector('input[name="profile-role"]:checked');
   const rankRadio = document.querySelector('input[name="profile-rank"]:checked');
   const usia = document.getElementById('profile-usia').value;
-  const body = {
-    full_name: document.getElementById('profile-name').value.trim(),
-    ign: document.getElementById('profile-ign').value.trim(),
-    game_role: roleRadio ? roleRadio.value : '',
-    rank: rankRadio ? rankRadio.value : '',
-    age: usia ? Number(usia) : null,
-    photo_url: _currentPhotoUrl
-  };
+  const saveButton = profileForm.querySelector('button[type="submit"]');
+  if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Menyimpan...'; }
   try {
-    const res = await fetch(API_BASE + '/me', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...authHeaders },
-      body: JSON.stringify(body)
-    });
+    if (_currentPhotoFile) {
+      _currentPhotoUrl = await uploadProfileMedia(_currentPhotoFile, '/me/profile-photo', authHeaders);
+      _currentPhotoFile = null;
+      const avatar = document.getElementById('identity-avatar');
+      if (avatar) avatar.innerHTML = '<img src="' + _currentPhotoUrl + '" alt="Foto profil">';
+    }
+    if (_currentBannerFile) {
+      const bannerUrl = await uploadProfileMedia(_currentBannerFile, '/me/profile-banner', authHeaders);
+      _currentBannerFile = null;
+      const bannerPreview = document.getElementById('profile-banner-preview');
+      if (bannerPreview) { bannerPreview.src = bannerUrl; bannerPreview.style.display = 'block'; }
+    }
+    const body = {
+      full_name: document.getElementById('profile-name').value.trim(),
+      ign: document.getElementById('profile-ign').value.trim(),
+      game_role: roleRadio ? roleRadio.value : '',
+      rank: rankRadio ? rankRadio.value : '',
+      age: usia ? Number(usia) : null
+    };
+    const res = await fetch(API_BASE + '/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal menyimpan profil');
-    showMsg(msg, 'Profil tersimpan.', 'success');
-    document.getElementById('dash-name').textContent = body.full_name;
-    document.getElementById('dash-role').textContent = (body.game_role || '-') + ' · ' + _currentRole.toUpperCase();
-  } catch (err) {
-    showMsg(msg, err.message, 'error');
-  }
+    showMsg(msg, 'Profil dan gambar berhasil disimpan.', 'success');
+    const identityName = document.getElementById('identity-name');
+    if (identityName) identityName.textContent = body.full_name;
+    const identityIgn = document.getElementById('identity-username');
+    if (identityIgn) identityIgn.textContent = '@' + (body.ign || '—');
+    const dashName = document.getElementById('dash-name');
+    if (dashName) dashName.textContent = body.full_name;
+    const dashRole = document.getElementById('dash-role');
+    if (dashRole) dashRole.textContent = (body.game_role || '-') + ' · ' + _currentRole.toUpperCase();
+  } catch (err) { showMsg(msg, err.message, 'error'); }
+  finally { if (saveButton) { saveButton.disabled = false; saveButton.textContent = 'Simpan Profil'; } }
 }
 
 async function handlePasswordSubmit(e, authHeaders) {
@@ -499,6 +513,9 @@ if (profileForm || passwordForm) {
           preview.src = _currentPhotoUrl; preview.style.display = 'block';
         }
         document.getElementById('profile-photo').addEventListener('change', function(){ handlePhotoFileChange(this); });
+        document.getElementById('profile-banner')?.addEventListener('change', function(){ handleBannerFileChange(this); });
+        const bannerPreview = document.getElementById('profile-banner-preview');
+        if (bannerPreview && me.banner_url) { bannerPreview.src = me.banner_url; bannerPreview.style.display = 'block'; }
         if (me.game_role) { const el=document.querySelector(`input[name="profile-role"][value="${me.game_role}"]`); if(el) el.checked=true; }
         if (me.rank) { const el=document.querySelector(`input[name="profile-rank"][value="${me.rank}"]`); if(el) el.checked=true; }
         profileForm.addEventListener('submit', e => handleProfileSubmit(e, authHeaders));
