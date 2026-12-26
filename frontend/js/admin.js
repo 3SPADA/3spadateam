@@ -125,12 +125,16 @@ if (adminRoot) {
 }
 
 function setupTabs() {
-  document.querySelectorAll('.admin-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('active', t === tab));
-      document.querySelectorAll('.admin-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab.dataset.panel));
-    });
-  });
+  const tabs = [...document.querySelectorAll('.admin-tab')];
+  const activate = panel => {
+    const tab = tabs.find(item => item.dataset.panel === panel);
+    if (!tab) return;
+    tabs.forEach(item => item.classList.toggle('active', item === tab));
+    document.querySelectorAll('.admin-panel').forEach(item => item.classList.toggle('active', item.id === 'panel-' + panel));
+  };
+  tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.panel)));
+  const requested = new URLSearchParams(window.location.search).get('panel');
+  if (requested) activate(requested);
 }
 
 // ================= EVENT =================
