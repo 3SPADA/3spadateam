@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   age INTEGER,
   rank_tier TEXT,
   ign TEXT,
+  in_game_player_id TEXT,
   photo_url TEXT,
   joined_at TEXT DEFAULT (date('now')),
   created_at TEXT DEFAULT (datetime('now'))
