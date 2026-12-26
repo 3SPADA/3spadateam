@@ -195,7 +195,7 @@ function updateAttendanceStrike(rows) {
   document.getElementById('strike-caption').textContent=streak===0?'Mulai dengan satu kehadiran. Setiap langkah membentuk seorang warrior.':streak>=30?'Kamu telah mencapai puncak disiplin. Pertahankan legendamu.':`Pertahankan streak untuk membuka tingkat ${tier.next}.`;
   document.getElementById('samurai-rank').textContent=tier.rank;
   stage.className='samurai-stage stage-'+tierIndex;
-  if(walker) walker.style.setProperty('--journey-progress',overallProgress+'%');
+  if(walker) walker.style.setProperty('--journey-left',(8+(overallProgress*.84))+'%');
   document.getElementById('strike-progress-label').textContent=`${streak} / 30 STRIKE`;
   document.getElementById('strike-next-label').textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next} · ${Math.round(tierProgress)}%`;
   document.getElementById('strike-fill').style.width=overallProgress+'%';
