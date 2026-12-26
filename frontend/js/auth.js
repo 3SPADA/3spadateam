@@ -519,6 +519,14 @@ function setProfileEditModal(open) {
   }
 }
 profileEditOpen?.addEventListener('click', e => { e.preventDefault(); setProfileEditModal(true); });
+function openProfileMediaPicker(inputId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  setProfileEditModal(true);
+  input.click();
+}
+document.getElementById('profile-photo-edit')?.addEventListener('click', () => openProfileMediaPicker('profile-photo'));
+document.getElementById('profile-banner-edit')?.addEventListener('click', () => openProfileMediaPicker('profile-banner'));
 profileEditClose?.addEventListener('click', () => setProfileEditModal(false));
 profileEditModal?.addEventListener('click', e => { if (e.target === profileEditModal) setProfileEditModal(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && profileEditModal?.classList.contains('is-open')) setProfileEditModal(false); });
