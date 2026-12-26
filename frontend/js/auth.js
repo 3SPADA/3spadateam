@@ -273,6 +273,7 @@ async function handleProfileSubmit(e, authHeaders) {
     }
     if (_currentBannerFile) {
       const bannerUrl = await uploadProfileMedia(_currentBannerFile, '/me/profile-banner', authHeaders);
+      _currentBannerUrl = bannerUrl;
       _currentBannerFile = null;
       const bannerPreview = document.getElementById('profile-banner-preview');
       if (bannerPreview) { bannerPreview.src = bannerUrl; bannerPreview.style.display = 'block'; }
@@ -288,6 +289,13 @@ async function handleProfileSubmit(e, authHeaders) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal menyimpan profil');
     showMsg(msg, 'Profil dan gambar berhasil disimpan.', 'success');
+    const identityRole = document.getElementById('identity-position');
+    if (identityRole) identityRole.textContent = 'POSISI ' + (body.game_role || 'BELUM DIATUR');
+    const identityRank = document.getElementById('identity-rank');
+    if (identityRank) identityRank.textContent = 'RANK ' + (body.rank || 'UNRANKED');
+    const identityCard = document.getElementById('profile-identity');
+    if (identityCard && _currentBannerUrl) identityCard.style.backgroundImage = 'url("' + _currentBannerUrl.replace(/["\\\\]/g, '') + '")';
+    setTimeout(() => setProfileEditModal(false), 650);
     const identityName = document.getElementById('identity-name');
     if (identityName) identityName.textContent = body.full_name;
     const identityIgn = document.getElementById('identity-username');
@@ -495,6 +503,25 @@ async function loadRoleDashboard(me, authHeaders) {
 // ---------- ACCOUNT PAGES: PROFILE & SECURITY ----------
 const profileForm = document.getElementById('profile-form');
 const passwordForm = document.getElementById('password-form');
+const profileEditModal = document.getElementById('profile-edit-modal');
+const profileEditOpen = document.getElementById('profile-edit-open');
+const profileEditClose = document.getElementById('profile-edit-close');
+function setProfileEditModal(open) {
+  if (!profileEditModal) return;
+  profileEditModal.classList.toggle('is-open', open);
+  profileEditModal.setAttribute('aria-hidden', String(!open));
+  document.body.classList.toggle('profile-modal-open', open);
+  if (open) {
+    const first = profileEditModal.querySelector('input:not([type="file"])');
+    first?.focus();
+  } else {
+    profileEditOpen?.focus();
+  }
+}
+profileEditOpen?.addEventListener('click', e => { e.preventDefault(); setProfileEditModal(true); });
+profileEditClose?.addEventListener('click', () => setProfileEditModal(false));
+profileEditModal?.addEventListener('click', e => { if (e.target === profileEditModal) setProfileEditModal(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && profileEditModal?.classList.contains('is-open')) setProfileEditModal(false); });
 if (profileForm || passwordForm) {
   (async () => {
     const token = getToken();
@@ -516,6 +543,7 @@ if (profileForm || passwordForm) {
         }
         document.getElementById('profile-photo').addEventListener('change', function(){ handlePhotoFileChange(this); });
         document.getElementById('profile-banner')?.addEventListener('change', function(){ handleBannerFileChange(this); });
+        _currentBannerUrl = me.banner_url || null;
         const bannerPreview = document.getElementById('profile-banner-preview');
         if (bannerPreview && me.banner_url) { bannerPreview.src = me.banner_url; bannerPreview.style.display = 'block'; }
         if (me.game_role) { const el=document.querySelector(`input[name="profile-role"][value="${me.game_role}"]`); if(el) el.checked=true; }
