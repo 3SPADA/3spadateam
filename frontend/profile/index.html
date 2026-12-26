@@ -21,7 +21,7 @@
 @media(max-width:600px){.profile-identity{align-items:flex-start;gap:12px;padding:16px;min-height:120px}.profile-avatar{width:72px;height:72px;flex-basis:72px}.profile-identity-meta span{font-size:9px}.profile-identity-name{font-size:27px}}
 </style>
 <div class="profile-avatar" id="identity-avatar">3S</div>
-<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span><span id="identity-division">DIVISI —</span><span id="identity-rank">RANK —</span></div></div>
+<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span><span id="identity-position">POSISI —</span><span id="identity-division">DIVISI —</span><span id="identity-rank">RANK —</span></div></div>
 <div class="profile-identity-actions"><button type="button" class="profile-menu-btn" id="profile-menu-btn" aria-label="Buka menu profil" aria-expanded="false">⋮</button><div class="profile-menu" id="profile-menu"><a href="#profile-form">Edit Profil</a><a href="../account-security/">Keamanan Akun</a></div></div>
 </section>
 <section class="profile-arena" id="profile-arena">
@@ -38,6 +38,30 @@
  <article class="arena-card"><h3>Your Improvement Plan</h3><div class="arena-gap" id="arena-improvements"><div class="arena-empty">Menyiapkan rekomendasi...</div></div></article>
  <article class="arena-card"><h3>Recent Match History</h3><div id="arena-match-history"><div class="arena-empty">Memuat riwayat pertandingan...</div></div></article>
 </div>
+</section>
+<section class="profile-extra-grid" aria-label="Informasi perkembangan pemain">
+<style>
+.profile-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 34px}
+.profile-extra-card{min-width:0;background:linear-gradient(145deg,#19191f,#101014);border:1px solid #303039;padding:20px}
+.profile-extra-card.wide{grid-column:1/-1}
+.profile-extra-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#ff3155;text-transform:uppercase}
+.profile-extra-card h3{font:700 23px 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:5px 0 12px}
+.profile-extra-card p{font-size:13px;color:#a5a5af;line-height:1.6}
+.profile-extra-empty{padding:14px;background:#202027;border:1px dashed #41414b;color:#aaa;font-size:12px;line-height:1.6}
+.profile-extra-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.profile-extra-stat{background:#202027;padding:12px;min-width:0}
+.profile-extra-stat small{display:block;color:#999;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase}
+.profile-extra-stat strong{display:block;font:700 25px 'Big Shoulders Display',sans-serif;margin-top:4px}
+.profile-extra-table{width:100%;border-collapse:collapse;font-size:12px}
+.profile-extra-table th,.profile-extra-table td{padding:9px 6px;border-bottom:1px solid #303039;text-align:left}
+.profile-extra-table th{color:#999;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase}
+@media(max-width:760px){.profile-extra-grid{grid-template-columns:1fr}.profile-extra-card.wide{grid-column:auto}.profile-extra-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<article class="profile-extra-card"><span class="profile-extra-kicker">PLAYER GOALS</span><h3>Target Pribadi</h3><div class="profile-extra-empty" id="profile-goals-empty">Target latihan dan target performa akan tampil di sini setelah fitur target pemain tersedia.</div></article>
+<article class="profile-extra-card"><span class="profile-extra-kicker">TRAINING & ATTENDANCE</span><h3>Jadwal & Absensi</h3><div id="profile-schedule-content" class="profile-extra-empty">Jadwal latihan personal belum tersedia. Riwayat absensi sedang dimuat...</div></article>
+<article class="profile-extra-card"><span class="profile-extra-kicker">COACH FEEDBACK</span><h3>Catatan Coach</h3><div class="profile-extra-empty" id="profile-coach-notes">Belum ada catatan coach yang terhubung ke profil pemain.</div></article>
+<article class="profile-extra-card"><span class="profile-extra-kicker">MONTHLY REVIEW</span><h3>Statistik Bulanan</h3><div id="profile-monthly-stats" class="profile-extra-empty">Menghitung statistik dari catatan pertandingan...</div></article>
+<article class="profile-extra-card wide"><span class="profile-extra-kicker">PLAYER HONORS</span><h3>Lemari Trofi</h3><div class="profile-extra-empty" id="profile-trophy-cabinet">Belum ada data trofi personal. Prestasi tim tidak akan otomatis dianggap sebagai trofi individu.</div></article>
 </section>
 <div class="dash-grid"><div class="dash-card">
           <h3>Edit Profil</h3>
