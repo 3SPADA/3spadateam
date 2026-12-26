@@ -769,10 +769,53 @@ export default {
         return json({ token }, 200, origin);
       }
 
+      // Profile media upload: authenticated 3SPADA token; object path is server-generated.
+      const profileMediaMatch = url.pathname.match(/^\/api\/me\/(profile-photo|profile-banner)$/);
+      if (profileMediaMatch && request.method === "POST") {
+        const user = await getAuthUser(request, env);
+        if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: "Konfigurasi Supabase Storage belum dipasang di Worker" }, 503, origin);
+        let form;
+        try { form = await request.formData(); } catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
+        const file = form.get("file");
+        if (!(file instanceof File)) return json({ error: "File gambar wajib dipilih" }, 400, origin);
+        if (file.size < 1 || file.size > 2 * 1024 * 1024) return json({ error: "Ukuran gambar maksimal 2 MB" }, 400, origin);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const starts = (values) => values.every((v, i) => bytes[i] === v);
+        let mime = null, extension = null;
+        if (starts([0xFF,0xD8,0xFF])) { mime = "image/jpeg"; extension = "jpg"; }
+        else if (starts([0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A])) { mime = "image/png"; extension = "png"; }
+        else if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP") { mime = "image/webp"; extension = "webp"; }
+        if (!mime) return json({ error: "Isi file tidak dikenali sebagai JPG, PNG, atau WebP" }, 415, origin);
+        const kind = profileMediaMatch[1] === "profile-photo" ? "photo" : "banner";
+        const objectPath = "users/" + String(user.id) + "/" + kind + "-" + Date.now() + "-" + crypto.randomUUID() + "." + extension;
+        const bucket = "profile-staging";
+        const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+        const uploadUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath;
+        const storageResponse = await fetch(uploadUrl, {
+          method: "POST",
+          headers: {
+            "apikey": env.SUPABASE_SECRET_KEY,
+            "Authorization": "Bearer " + env.SUPABASE_SECRET_KEY,
+            "Content-Type": mime,
+            "Cache-Control": "public, max-age=31536000"
+          },
+          body: bytes
+        });
+        if (!storageResponse.ok) {
+          console.error("Profile media upload failed:", storageResponse.status);
+          return json({ error: "Supabase Storage gagal menerima gambar" }, 502, origin);
+        }
+        const publicUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/" + bucket + "/" + encodedPath;
+        const column = kind === "photo" ? "photo_url" : "banner_url";
+        await db.prepare("UPDATE users SET " + column + " = ? WHERE id = ?").bind(publicUrl, user.id).run();
+        return json({ message: "Gambar berhasil diunggah", url: publicUrl, type: kind }, 201, origin);
+      }
+
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.photo_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.photo_url, u.banner_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
         return json(profile, 200, origin);
       }
