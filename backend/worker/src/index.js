@@ -380,7 +380,7 @@ export default {
         const admin = await getAuthUser(request, env);
         if (!admin) return json({ error: "Belum login" }, 401, origin);
         if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
-        const users = await all(db, "SELECT id, username, full_name, role, staff_level, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
+        const users = await all(db, "SELECT id, username, full_name, role, staff_level, game_role, rank_tier AS rank, in_game_player_id, age, division_id FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
         return json(users, 200, origin);
       }
 
@@ -920,7 +920,7 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.age, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.in_game_player_id, u.photo_url, u.age, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
         "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
