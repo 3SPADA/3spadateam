@@ -113,7 +113,9 @@ if (dashRoot) {
       const welcomeName = document.getElementById('welcome-name');
       if (welcomeName) welcomeName.textContent = me.full_name || me.username;
       const welcomeAvatar = document.querySelector('.welcome-avatar');
-      if (welcomeAvatar) welcomeAvatar.textContent = (me.full_name || me.username || '3S').trim().split(/\\s+/).map(x => x[0]).slice(0,2).join('').toUpperCase();
+      if (welcomeAvatar) { if (me.photo_url) { const img=document.createElement('img'); img.src=me.photo_url; img.alt='Foto profil'; welcomeAvatar.replaceChildren(img); } else welcomeAvatar.textContent = (me.full_name || me.username || '3S').trim().split(/\\s+/).map(x => x[0]).slice(0,2).join('').toUpperCase(); }
+      const welcomeCard=document.getElementById('dashboard-welcome');
+      if (welcomeCard && me.banner_url) welcomeCard.style.backgroundImage='url("'+String(me.banner_url).replace(/["\\\\]/g,'')+'")';
       document.getElementById('dash-role').textContent = (me.game_role || '-') + ' · ' + me.role.toUpperCase();
       _currentRole = me.role;
 
