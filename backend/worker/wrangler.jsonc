@@ -49,7 +49,8 @@
       "vars": {
         "CORS_ORIGIN": "https://3spada.my.id,https://3spadateam.pages.dev,https://feature-staging-environment.3spadateam.pages.dev,https://9a058ded.3spadateam.pages.dev,https://b0bab199.3spadateam.pages.dev",
         "SUPABASE_URL": "https://maelcsrhincnmoptcnwj.supabase.co",
-        "SUPABASE_BUCKET": "weekly-player"
+        "SUPABASE_BUCKET": "weekly-player",
+        "SUPABASE_PROFILE_BUCKET": "profile-staging"
       },
       "d1_databases": [
         {
