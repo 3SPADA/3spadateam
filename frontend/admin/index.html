@@ -118,6 +118,23 @@
 <script src="../js/config.js"></script>
 <script src="../js/auth.js"></script>
 <script>
+  document.documentElement.style.visibility = "hidden";
+  (async () => {
+    const token = typeof getToken === "function" ? getToken() : null;
+    if (!token) { window.location.replace("../login/"); return; }
+    try {
+      const response = await fetch(API_BASE + "/me", { headers: { "Authorization": "Bearer " + token } });
+      if (!response.ok) { if (typeof clearToken === "function") clearToken(); window.location.replace("../login/"); return; }
+      const user = await response.json();
+      if (user.role !== "admin") { window.location.replace("../dashboard/"); return; }
+      document.documentElement.style.visibility = "visible";
+    } catch (error) {
+      document.documentElement.style.visibility = "visible";
+      console.error("Admin session verification failed:", error);
+    }
+  })();
+</script>
+<script>
 (() => {
   const API = "https://3spada-api-staging.r3dlavaofficial.workers.dev";
   const byId = id => document.getElementById(id);
