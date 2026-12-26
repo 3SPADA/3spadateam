@@ -1444,3 +1444,60 @@ footer p{ font-size:13px; margin:0; }
  .prop-flag{right:19%;bottom:70px;width:30px;height:66px}
  .samurai-walker{width:78px;height:130px;bottom:11px}
 }
+
+
+/* Samurai Strike — reference composition: distant panorama + single foreground plate */
+.samurai-stage{
+  position:relative!important;isolation:isolate!important;display:block!important;
+  height:clamp(300px,38vw,430px)!important;min-height:300px!important;
+  overflow:hidden!important;background:#17141d!important;
+  border:1px solid rgba(255,255,255,.10);border-radius:5px;
+}
+.samurai-stage:before,.samurai-stage:after{content:none!important;display:none!important}
+.samurai-stage .scene-layer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden;pointer-events:none}
+.samurai-stage .scene-layer img{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;max-width:none!important;
+  object-fit:cover!important;object-position:center center!important;
+}
+.samurai-stage .scene-sky{z-index:0!important}
+.samurai-stage .scene-clouds{z-index:1!important;opacity:.88}
+.samurai-stage .scene-mountains{z-index:2!important;opacity:1}
+.samurai-stage .scene-hills{z-index:3!important;opacity:1}
+.samurai-stage .scene-castle{z-index:4!important;opacity:1}
+.samurai-stage .scene-foreground{
+  z-index:5!important;inset:0!important;height:100%!important;opacity:1!important;
+}
+.samurai-stage .scene-foreground img{
+  object-fit:cover!important;object-position:center bottom!important;
+}
+.samurai-stage .samurai-ground,
+.samurai-stage .scene-prop{display:none!important}
+.samurai-stage .samurai-walker{
+  position:absolute!important;z-index:7!important;
+  left:var(--journey-left,8%)!important;bottom:13%!important;
+  width:clamp(76px,8.5vw,112px)!important;
+  height:clamp(142px,21vw,205px)!important;
+  transform:translateX(-50%)!important;transition:left 1.1s cubic-bezier(.2,.72,.2,1)!important;
+}
+.samurai-stage .samurai-sprite{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  background-size:1000% 100%!important;background-position:0 0;
+  animation:samurai-rookie-walk 1s steps(10,jump-none) infinite;
+  filter:drop-shadow(0 5px 5px rgba(0,0,0,.65));
+}
+.samurai-stage .samurai-aura{bottom:0!important;width:80%!important;height:13px!important}
+.samurai-stage .samurai-rank{
+  position:absolute!important;z-index:8!important;left:var(--journey-left,8%)!important;
+  bottom:3%!important;transform:translateX(-50%)!important;
+  padding:3px 8px!important;font-size:8px!important;letter-spacing:1.5px!important;
+}
+@media(max-width:760px){
+  .samurai-stage{height:clamp(240px,56vw,330px)!important;min-height:240px!important}
+  .samurai-stage .samurai-walker{width:72px!important;height:136px!important;bottom:13%!important}
+  .samurai-stage .samurai-rank{font-size:7px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .samurai-stage .samurai-sprite{animation:none!important}
+  .samurai-stage .samurai-walker{transition:none!important}
+}
