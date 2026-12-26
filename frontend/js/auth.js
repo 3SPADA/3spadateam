@@ -172,21 +172,34 @@ function updateAttendanceStrike(rows) {
   if(!countEl)return;
   const sorted=[...rows].sort((a,b)=>String(b.session_date).localeCompare(String(a.session_date)));
   let streak=0;
-  for(const row of sorted){if(row.status==='hadir')streak++;else break;}
-  const tiers=[{min:0,max:5,name:'JALUR PEMULA',rank:'ROOKIE',next:'RONIN'},{min:5,max:10,name:'RONIN DISCIPLINE',rank:'RONIN',next:'SAMURAI'},{min:10,max:20,name:'SAMURAI ELITE',rank:'SAMURAI',next:'SHOGUN'},{min:20,max:30,name:'SHOGUN LEGACY',rank:'SHOGUN',next:'LEGEND'},{min:30,max:30,name:'LEGENDARY WARRIOR',rank:'LEGEND',next:'PUNCAK TERCAPAI'}];
-  const tier=tiers.find(t=>streak>=t.min&&streak<t.max)||tiers[4];
-  const stage=Math.min(4,tiers.indexOf(tier));
-  const progress=tier.max===tier.min?100:Math.max(0,Math.min(100,((streak-tier.min)/(tier.max-tier.min))*100));
+  for(const row of sorted){
+    if(row.status==='izin') continue;
+    if(row.status==='hadir'){streak++;continue;}
+    if(row.status==='alpha') break;
+  }
+  const tiers=[
+    {min:0,max:5,name:'JALUR PEMULA',rank:'ROOKIE',next:'RONIN'},
+    {min:5,max:10,name:'RONIN DISCIPLINE',rank:'RONIN',next:'SAMURAI'},
+    {min:10,max:20,name:'SAMURAI ELITE',rank:'SAMURAI',next:'COMMANDER'},
+    {min:20,max:30,name:'COMMANDER LEGACY',rank:'COMMANDER',next:'SHOGUN'},
+    {min:30,max:Infinity,name:'SHOGUN ASCENDANT',rank:'SHOGUN',next:'PUNCAK TERCAPAI'}
+  ];
+  const tierIndex=tiers.findIndex(t=>streak>=t.min&&streak<t.max);
+  const tier=tiers[tierIndex];
+  const stage=document.getElementById('samurai-stage');
+  const walker=document.getElementById('samurai-walker');
+  const overallProgress=Math.min(100,(streak/30)*100);
+  const tierProgress=tier.max===Infinity?100:Math.max(0,Math.min(100,((streak-tier.min)/(tier.max-tier.min))*100));
   countEl.textContent=streak;
   document.getElementById('strike-title').textContent=tier.name;
   document.getElementById('strike-caption').textContent=streak===0?'Mulai dengan satu kehadiran. Setiap langkah membentuk seorang warrior.':streak>=30?'Kamu telah mencapai puncak disiplin. Pertahankan legendamu.':`Pertahankan streak untuk membuka tingkat ${tier.next}.`;
   document.getElementById('samurai-rank').textContent=tier.rank;
-  document.getElementById('samurai-stage').className='samurai-stage stage-'+stage;
-  document.getElementById('strike-progress-label').textContent=tier.max===tier.min?`${streak} STRIKE TERKUMPUL`:`${streak} / ${tier.max} KEHADIRAN`;
-  document.getElementById('strike-next-label').textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next}`;
-  document.getElementById('strike-fill').style.width=progress+'%';
+  stage.className='samurai-stage stage-'+tierIndex;
+  if(walker) walker.style.setProperty('--journey-progress',overallProgress+'%');
+  document.getElementById('strike-progress-label').textContent=`${streak} / 30 STRIKE`;
+  document.getElementById('strike-next-label').textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next} · ${Math.round(tierProgress)}%`;
+  document.getElementById('strike-fill').style.width=overallProgress+'%';
 }
-
 async function loadAttendanceHistory(authHeaders) {
   const tbody = document.getElementById('attendance-body');
   if (!tbody) return;
