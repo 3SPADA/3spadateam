@@ -27,18 +27,40 @@ body.profile-modal-open{overflow:hidden}
 .profile-identity:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,9,12,.96) 0%,rgba(12,10,14,.82) 48%,rgba(12,10,14,.42) 100%);z-index:0}
 .profile-identity:after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#ff3155;z-index:2}
 .profile-identity>*{position:relative;z-index:1}
-.profile-avatar{width:112px;height:112px;flex:0 0 112px;display:grid;place-items:center;background:#17171d;border:2px solid #ff3155;border-radius:12px;overflow:hidden;font:800 36px 'Big Shoulders Display',sans-serif;color:#ff3155;box-shadow:0 8px 24px #0009}
+.profile-avatar-wrap{position:relative;flex:0 0 112px;width:112px;height:112px;z-index:4!important}
+.profile-avatar{width:100%;height:100%;display:grid;place-items:center;background:#17171d;border:2px solid #ff3155;border-radius:12px;overflow:hidden;font:800 36px 'Big Shoulders Display',sans-serif;color:#ff3155;box-shadow:0 8px 24px #0009}
 .profile-avatar img{width:100%;height:100%;object-fit:cover}
-.profile-identity-main{min-width:0;flex:1}.profile-identity-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#ff3155;text-transform:uppercase}
-.profile-identity-name{font:800 clamp(25px,4vw,36px) 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:3px 0 8px;overflow-wrap:anywhere}
-.profile-identity-meta{display:flex;flex-wrap:wrap;gap:8px}.profile-identity-meta span{padding:6px 9px;background:#24242c;border:1px solid #383842;color:#c6c6ce;font:10px 'IBM Plex Mono',monospace}
+.profile-media-edit{position:absolute;right:-7px;bottom:-7px;width:32px;height:32px;display:grid;place-items:center;border:1px solid #fff8;border-radius:50%;background:#ff3155;color:#fff;cursor:pointer;opacity:0;transform:translateY(4px);transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 14px #0009;z-index:6}
+.profile-avatar-wrap:hover .profile-media-edit,.profile-avatar-wrap:focus-within .profile-media-edit,.profile-identity:hover>.profile-banner-edit,.profile-identity:focus-within>.profile-banner-edit{opacity:1;transform:translateY(0)}
+.profile-media-edit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.profile-banner-edit{position:absolute;right:14px;bottom:14px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #fff8;border-radius:50%;background:#ff3155;color:#fff;cursor:pointer;opacity:0;transform:translateY(4px);transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 14px #0009;z-index:5}
+.profile-identity-main{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+.profile-identity-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#ff3155;text-transform:uppercase}
+.profile-identity-name{font:800 clamp(25px,4vw,36px) 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:3px 0 10px;overflow-wrap:anywhere;line-height:1}
+.profile-identity-meta{display:flex;flex-wrap:wrap;gap:7px;max-width:100%;padding-top:2px}
+.profile-identity-meta span{padding:6px 9px;background:#24242c;border:1px solid #383842;color:#c6c6ce;font:10px 'IBM Plex Mono',monospace}
 .profile-identity-actions{position:relative;align-self:flex-start;display:flex;align-items:center;gap:8px}.profile-edit-cta{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;background:#ff3155;color:#fff;text-decoration:none;font:600 11px "IBM Plex Mono",monospace;text-transform:uppercase;white-space:nowrap}.profile-edit-cta:hover{background:#d92345}.profile-menu-btn{width:40px;height:40px;border:1px solid #454550;background:#202027;color:#fff;font-size:22px;cursor:pointer}
 .profile-menu{display:none;position:absolute;right:0;top:46px;z-index:20;min-width:160px;padding:6px;background:#202027;border:1px solid #454550;box-shadow:0 12px 30px #0009}
 .profile-menu.open{display:grid}.profile-menu a,.profile-menu button{padding:10px;text-align:left;background:none;border:0;color:#eee;text-decoration:none;font:12px 'IBM Plex Sans',sans-serif;cursor:pointer}.profile-menu a:hover,.profile-menu button:hover{background:#34343e}
-@media(max-width:600px){.profile-identity{align-items:flex-start;gap:12px;padding:16px;min-height:120px}.profile-avatar{width:72px;height:72px;flex-basis:72px}.profile-identity-meta span{font-size:9px}.profile-identity-name{font-size:27px}}
+@media(max-width:700px){
+.profile-identity{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px;padding:14px;min-height:0;padding-bottom:52px}
+.profile-avatar-wrap{width:72px;height:72px;flex-basis:72px}
+.profile-avatar{width:72px;height:72px;font-size:26px}
+.profile-identity-main{min-width:0}
+.profile-identity-name{font-size:27px;margin-bottom:8px}
+.profile-identity-meta{gap:5px}
+.profile-identity-meta span{font-size:8px;padding:5px 6px}
+.profile-identity-actions{position:absolute;right:12px;top:12px}
+.profile-edit-cta{padding:8px 10px;font-size:9px}
+.profile-menu-btn{width:34px;height:34px}
+.profile-banner-edit{right:12px;bottom:10px;width:30px;height:30px;opacity:1;transform:none}
+.profile-media-edit{opacity:1;transform:none;width:28px;height:28px}
+}
+@media(hover:none){.profile-media-edit{opacity:1;transform:none}}
 </style>
-<div class="profile-avatar" id="identity-avatar">3S</div>
+<div class="profile-avatar-wrap"><div class="profile-avatar" id="identity-avatar">3S</div><button type="button" class="profile-media-edit" id="profile-photo-edit" aria-label="Ganti foto profil" title="Ganti foto profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
 <div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span><span id="identity-position">POSISI —</span><span id="identity-division">DIVISI —</span><span id="identity-rank">RANK —</span></div></div>
+<button type="button" class="profile-banner-edit profile-media-edit" id="profile-banner-edit" aria-label="Ganti banner profil" title="Ganti banner profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
 <div class="profile-identity-actions"><a class="profile-edit-cta" href="#profile-edit-modal" id="profile-edit-open">Edit Profil</a><button type="button" class="profile-menu-btn" id="profile-menu-btn" aria-label="Buka menu profil" aria-expanded="false">⋮</button><div class="profile-menu" id="profile-menu"><a href="#profile-form">Edit Profil</a><a href="../account-security/">Keamanan Akun</a></div></div>
 </section>
 <section class="profile-arena" id="profile-arena">
