@@ -19,11 +19,21 @@
   if(!items.length)items.push(['Pertahankan performa','Belum terlihat gap besar dari data pembanding. Jaga konsistensi rating dan kehadiran latihan.']);
   $('arena-improvements').innerHTML=items.slice(0,4).map(x=>'<div class="arena-gap-item"><strong>'+safe(x[0])+'</strong><span>'+safe(x[1])+'</span></div>').join('');
  }
+ const menuBtn=$('profile-menu-btn'), menu=$('profile-menu');
+ if(menuBtn&&menu){menuBtn.addEventListener('click',()=>{const open=menu.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(open));});document.addEventListener('click',e=>{if(!e.target.closest('.profile-identity-actions')){menu.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');}});}
  async function load(){
   if(!token){empty('arena-leaderboard','Login diperlukan untuk melihat statistik.');empty('arena-improvements','Login diperlukan untuk melihat rekomendasi.');return;}
   try{
    const [meR,statsR,repR,topR]=await Promise.all(['/me','/stats/me','/reports/me','/leaderboard/top'].map(p=>fetch(API_BASE+p,{headers})));
    const [me,stats,report,topData]=await Promise.all([meR.json(),statsR.json(),repR.json(),topR.json()]);
+   const identityName=$('identity-name'), identityAvatar=$('identity-avatar');
+   if(identityName) identityName.textContent=me.full_name||me.username||'Pemain 3SPADA';
+   if($('identity-username')) $('identity-username').textContent='@'+(me.username||'—');
+   if($('identity-game-id')) $('identity-game-id').textContent='ID GAME #'+String(me.id).padStart(5,'0');
+   if($('identity-division')) $('identity-division').textContent='DIVISI '+(me.division_name||'BELUM DITETAPKAN');
+   if($('identity-rank')) $('identity-rank').textContent='RANK '+(me.rank||'UNRANKED');
+   if(identityAvatar){if(me.photo_url){identityAvatar.innerHTML='<img src="'+safe(me.photo_url)+'" alt="Foto profil">';}else identityAvatar.textContent=(me.full_name||me.username||'3S').trim().slice(0,2).toUpperCase();}
+
    if(!meR.ok||!statsR.ok||!repR.ok||!topR.ok)throw new Error('Data performa belum dapat dimuat.');
    $('arena-overall').textContent=report.overall_score==null?'—':fmt(report.overall_score);
    $('arena-rating').textContent=report.total_matches?fmt(report.avg_rating):'—';
