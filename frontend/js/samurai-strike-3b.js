@@ -1,3 +1,4 @@
+let teksTerakhir='',statusTerakhir='';
 function gambar(dt){
   let selesaiJalan=false;
   if(jalan){jalan.t+=dt;selesaiJalan=jalan.t>=jalan.lama;}
@@ -107,6 +108,8 @@ function gambar(dt){
   if(duel){const h=26*ease01(0,MASUK,duel.masuk)*(1-ease01(0,.5,duel.pulang));c.fillStyle='#000';c.fillRect(0,0,900,h);c.fillRect(0,360-h,900,h);}
   if(ucap)balon((xLama-KX)*Z+450,(G-s.y-158-KY)*Z+180,ucap[0],ucap[1]);
   darahBar(p,dt);
-  document.getElementById('teks').textContent=`${NAMA[tier][1]} · ${strike} strike · ${namaSenjata} · drama ${drama}`;
-  document.getElementById('status').textContent=duel?'Duel berlangsung':'Siap duel';
+  const labelTeks=`${NAMA[tier][1]} · ${strike} strike · ${namaSenjata} · drama ${drama}`;
+  if(labelTeks!==teksTerakhir){document.getElementById('teks').textContent=labelTeks;teksTerakhir=labelTeks;}
+  const labelStatus=duel?'Duel berlangsung':'Siap duel';
+  if(labelStatus!==statusTerakhir){document.getElementById('status').textContent=labelStatus;statusTerakhir=labelStatus;}
 }
