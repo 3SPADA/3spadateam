@@ -594,7 +594,7 @@ export default {
         const storyId = communityStoriesPath[1] ? Number(communityStoriesPath[1]) : null;
         if (request.method === "GET" && !storyId) {
           const stories = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS resolved_photo_url, s.photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured, s.is_published FROM community_stories s JOIN users u ON u.id = s.user_id ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
-          return json({ stories: stories.map(row => ({ ...row, is_featured: Boolean(row.is_featured), is_published: Boolean(row.is_published) })), members: await all(db, "SELECT id, full_name, role, ign FROM users WHERE role IN ('community','player','staff','admin') ORDER BY full_name COLLATE NOCASE") }, 200, origin);
+          return json({ stories: stories.map(row => ({ ...row, is_featured: Boolean(row.is_featured), is_published: Boolean(row.is_published) })), members: await all(db, "SELECT id, full_name, role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') ORDER BY full_name COLLATE NOCASE") }, 200, origin);
         }
         if (request.method === "POST" || request.method === "PUT") {
           if ((request.method === "POST" && storyId) || (request.method === "PUT" && !storyId)) return json({ error: "Rute cerita tidak valid" }, 400, origin);
