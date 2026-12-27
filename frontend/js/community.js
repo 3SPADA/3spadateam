@@ -286,9 +286,6 @@ async function commLoadBracket() {
     frame.hidden = false;
     status.textContent = 'SUMBER BRACKET TERHUBUNG';
     frame.src = parsed.href;
-    frame.addEventListener('load', () => {
-      status.textContent = 'BRACKET EMBED DIMUAT';
-    }, { once: true });
   } catch (error) {
     console.warn('Gagal memuat community bracket:', error);
     status.textContent = 'BRACKET BELUM TERSEDIA';
