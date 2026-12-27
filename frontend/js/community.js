@@ -284,7 +284,7 @@ async function commLoadBracket() {
     open.hidden = false;
     empty.hidden = true;
     frame.hidden = false;
-    status.textContent = 'SUMBER BRACKET TERHUBUNG';
+    status.textContent = 'TAUTAN BRACKET TERSEDIA';
     frame.src = new URL('./concept.html?bracket-embed=1', window.location.href).href;
     frame.onload = () => { try { const doc=frame.contentDocument; const fitHeight=()=>{frame.style.height=Math.max(620,doc.documentElement.scrollHeight+8)+'px'}; fitHeight(); if(frame.__fitObserver)frame.__fitObserver.disconnect(); frame.__fitObserver=new ResizeObserver(fitHeight); frame.__fitObserver.observe(doc.documentElement); } catch(e) { console.warn('Bracket frame sizing unavailable',e); } };
   } catch (error) {
