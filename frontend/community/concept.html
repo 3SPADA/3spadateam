@@ -168,6 +168,14 @@ body.bracket-embed #tournament .tourney-top{display:none!important}
 body.bracket-embed #tournament .tourney-shell{max-width:none!important;border:0!important;box-shadow:none!important}
 body.bracket-embed #tournament .tourney-content{padding:18px!important}
 </style><script>if(new URLSearchParams(location.search).has('bracket-embed'))document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('bracket-embed'));</script>
+<style>
+@media(max-width:680px){
+ .native-bracket-scroll{overflow-x:auto!important;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ .native-bracket-rounds{width:max-content!important;min-width:max-content;justify-content:flex-start;gap:14px;transform-origin:top left}
+ .native-bracket-rounds>.bracket-round{flex:0 0 184px;width:184px;min-width:184px}
+ .native-bracket-rounds .bracket-match{width:100%;min-width:0}
+}
+</style>
 </head>
 <body>
 <header>
@@ -306,9 +314,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
  const refreshButton=$('communityBracketRefresh');
  const viewTools=$('bracketViewTools'),zoomOut=$('bracketZoomOut'),zoomIn=$('bracketZoomIn'),fitButton=$('bracketFit'),zoomLabel=$('bracketZoomLevel');
  let bracketZoom=0;
- const applyBracketZoom=()=>{const viewport=$('nativeBracketScroll'),base=roundsNode;if(!viewport||!base)return;const naturalWidth=Math.max(1,base.offsetWidth),naturalHeight=Math.max(1,base.offsetHeight),availableWidth=Math.max(1,viewport.clientWidth-16),fit=Math.min(1,availableWidth/naturalWidth),scale=bracketZoom===0?fit:bracketZoom;base.dataset.zoomScale=String(scale);base.style.width='100%';base.style.transform='scale('+scale+')';viewport.style.height=(naturalHeight*scale+16)+'px';zoomLabel.textContent=Math.round(scale*100)+'%';};
- zoomOut?.addEventListener('click',()=>{const current=bracketZoom===0?Math.min(1,($('nativeBracketScroll').clientWidth-16)/roundsNode.scrollWidth):bracketZoom;bracketZoom=Math.max(.35,current-.1);applyBracketZoom()});
- zoomIn?.addEventListener('click',()=>{const current=bracketZoom===0?Math.min(1,($('nativeBracketScroll').clientWidth-16)/roundsNode.scrollWidth):bracketZoom;bracketZoom=Math.min(1.8,current+.1);applyBracketZoom()});
+ const applyBracketZoom=()=>{const viewport=$('nativeBracketScroll'),base=roundsNode;if(!viewport||!base)return;const mobile=window.matchMedia('(max-width:680px)').matches;const naturalWidth=Math.max(1,base.scrollWidth),naturalHeight=Math.max(1,base.offsetHeight),availableWidth=Math.max(1,viewport.clientWidth-16),fit=Math.min(1,availableWidth/naturalWidth),scale=bracketZoom===0?(mobile?1:fit):bracketZoom;base.dataset.zoomScale=String(scale);base.style.width=mobile?'max-content':'100%';base.style.transform='scale('+scale+')';viewport.style.height=(naturalHeight*scale+16)+'px';zoomLabel.textContent=Math.round(scale*100)+'%';};
+ zoomOut?.addEventListener('click',()=>{const mobile=window.matchMedia('(max-width:680px)').matches;const current=bracketZoom===0?(mobile?1:Math.min(1,($('nativeBracketScroll').clientWidth-16)/roundsNode.scrollWidth)):bracketZoom;bracketZoom=Math.max(.35,current-.1);applyBracketZoom()});
+ zoomIn?.addEventListener('click',()=>{const mobile=window.matchMedia('(max-width:680px)').matches;const current=bracketZoom===0?(mobile?1:Math.min(1,($('nativeBracketScroll').clientWidth-16)/roundsNode.scrollWidth)):bracketZoom;bracketZoom=Math.min(1.8,current+.1);applyBracketZoom()});
  fitButton?.addEventListener('click',()=>{bracketZoom=0;applyBracketZoom()});
  const setStatus=(label,ok=false)=>{status.lastChild.textContent=' '+label;status.classList.toggle('is-connected',ok)};
  const roundLabel=(round,maxRound,type)=>{
