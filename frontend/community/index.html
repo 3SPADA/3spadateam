@@ -7,9 +7,9 @@
 <title>Komunitas — 3SPADA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
-<link rel="stylesheet" href="../css/community.css?v=20261227-v3">
+<link rel="stylesheet" href="../css/community.css?v=20261227-v4">
 </head>
 <body>
 
@@ -86,11 +86,39 @@
     </div>
   </section>
 
+  <section class="community-tournament section" id="community-tournament">
+    <div class="wrap">
+      <div class="community-section-heading">
+        <div>
+          <div class="community-section-kicker">TOURNAMENT CENTER / 02</div>
+          <h2>LIVE BRACKET</h2>
+          <p class="community-directory-intro">Ikuti perkembangan turnamen komunitas melalui bracket yang diperbarui oleh admin atau staff 3SPADA.</p>
+        </div>
+        <div class="community-bracket-live"><i></i><span id="community-bracket-status">MENUNGGU SUMBER BRACKET</span></div>
+      </div>
+      <div class="community-bracket-shell">
+        <div class="community-bracket-top">
+          <div class="community-bracket-brand"><span>3S</span><div><small>3SPADA / TOURNAMENT HUB</small><strong id="community-bracket-title">COMMUNITY TOURNAMENT</strong></div></div>
+          <a id="community-bracket-open" class="community-bracket-open" href="#" target="_blank" rel="noopener noreferrer" hidden>BUKA BRACKET <span>↗</span></a>
+        </div>
+        <div class="community-bracket-frame" id="community-bracket-frame">
+          <div class="community-bracket-empty" id="community-bracket-empty">
+            <span class="community-bracket-empty-mark">BRACKET / LIVE</span>
+            <h3>BRACKET AKAN TAMPIL DI SINI</h3>
+            <p>Admin atau staff belum menambahkan tautan bracket turnamen. Silakan kembali untuk melihat pembaruan pertandingan.</p>
+          </div>
+          <iframe id="community-bracket-embed" title="Live tournament bracket 3SPADA" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+        </div>
+        <div class="community-bracket-footer"><span>LIVE SOURCE / STAFF-MANAGED</span><span>Jika embed tidak tersedia, buka sumber bracket secara langsung.</span></div>
+      </div>
+    </div>
+  </section>
+
   <section class="community-directory section" id="community-directory">
     <div class="wrap">
       <div class="community-section-heading">
         <div>
-          <div class="community-section-kicker">THE NETWORK / 02</div>
+          <div class="community-section-kicker">THE NETWORK / 03</div>
           <h2 id="c-community_title">MEMBER KOMUNITAS</h2>
           <p class="community-directory-intro">Kenali para member, cari berdasarkan nama atau IGN, dan temukan role permainan mereka.</p>
         </div>
@@ -128,7 +156,7 @@
   <section class="community-join">
     <div class="wrap community-join-inner">
       <div>
-        <div class="community-section-kicker">YOUR NEXT MOVE / 03</div>
+        <div class="community-section-kicker">YOUR NEXT MOVE / 04</div>
         <h2>RUANGMU<br><span>ADA DI SINI.</span></h2>
         <p>Mulai dari komunitas. Bangun pengalaman, kenal sesama pemain, dan tumbuh bersama 3SPADA.</p>
       </div>
@@ -148,6 +176,6 @@
 <script src="../js/config.js"></script>
 <script src="../js/main.js"></script>
 <script src="../js/content.js"></script>
-<script src="../js/community.js?v=20261227-v2"></script>
+<script src="../js/community.js?v=20261227-v3"></script>
 </body>
 </html>
