@@ -88,6 +88,8 @@ function commRenderSpotlight(person) {
 function commStoryCard(person, index, featured) {
   const role = person.storyRole;
   const copy = COMMUNITY_STORY_COPY[role] || COMMUNITY_STORY_COPY.community;
+  const storyDescription = commEscapeHtml(person.community_story || person.story || copy.description);
+  const storyQuote = commEscapeHtml(person.story_quote || person.community_quote || copy.quote);
   const name = commEscapeHtml(person.full_name || 'Member 3SPADA');
   const ign = person.ign ? ' · @' + commEscapeHtml(person.ign) : '';
   const photoUrl = commSafePhotoUrl(person.photo_url);
@@ -104,8 +106,8 @@ function commStoryCard(person, index, featured) {
       <div class="community-story-content">
         <span class="community-story-category">${copy.label}</span>
         <h3 class="community-story-name">${name}</h3>
-        <p class="community-story-copy">${copy.description}</p>
-        <div class="community-story-quote">${copy.quote}</div>
+        <p class="community-story-copy">${storyDescription}</p>
+        <div class="community-story-quote">${storyQuote}</div>
       </div>
     </article>`;
 }
@@ -118,13 +120,24 @@ function commRenderStories() {
     (priority[a.storyRole] ?? 9) - (priority[b.storyRole] ?? 9) ||
     String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id')
   );
-  if (count) count.textContent = String(sorted.length).padStart(2, '0');
-  if (!sorted.length) {
+  const selected = [];
+  ['player', 'staff', 'community'].forEach(role => {
+    const person = sorted.find(item => item.storyRole === role);
+    if (person) selected.push(person);
+  });
+  sorted.forEach(person => {
+    if (selected.length < 6 && !selected.some(item => String(item.id) === String(person.id))) selected.push(person);
+  });
+  const featuredFirst = selected.sort((a, b) =>
+    (priority[a.storyRole] ?? 9) - (priority[b.storyRole] ?? 9)
+  );
+  if (count) count.textContent = String(featuredFirst.length).padStart(2, '0');
+  if (!featuredFirst.length) {
     grid.innerHTML = '<div class="community-story-loading">PROFIL KOMUNITAS BELUM TERSEDIA.</div>';
     grid.setAttribute('aria-busy', 'false');
     return;
   }
-  grid.innerHTML = sorted.map((person, index) => commStoryCard(person, index, index === 0)).join('');
+  grid.innerHTML = featuredFirst.map((person, index) => commStoryCard(person, index, index === 0)).join('');
   grid.setAttribute('aria-busy', 'false');
   grid.querySelectorAll('.community-story-visual img').forEach(image => {
     image.addEventListener('error', () => {
