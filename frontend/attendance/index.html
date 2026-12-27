@@ -67,11 +67,30 @@
  .attendance-calendar-legend{gap:10px}
 }
 
+
+/* Keep Samurai Strike as the hero; actions stay attached to the duel arena. */
+.attendance-action-inline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;margin:10px 0 13px;background:linear-gradient(100deg,rgba(95,9,25,.34),rgba(18,13,22,.9));border:1px solid rgba(227,28,59,.34);border-left:2px solid var(--blade)}
+.attendance-action-inline>div:first-child{min-width:180px;flex:1}
+.attendance-action-inline h2{font-size:17px!important;margin:2px 0 0}
+.attendance-action-inline p{font-size:11px;margin:3px 0 0;color:#a5a5ae}
+.attendance-action-inline .attendance-actions{display:flex;gap:7px;flex-shrink:0}
+.attendance-action-inline .attendance-btn{padding:11px 13px;font-size:10px}
+.attendance-action-inline #pesan,.attendance-action-inline .form-msg{flex-basis:100%;margin:0}
+.attendance-action-inline .attendance-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:none}
+@media(max-width:760px){
+ .attendance-action-inline{display:block;padding:10px;margin:9px 0 12px}
+ .attendance-action-inline>div:first-child{min-width:0}
+ .attendance-action-inline h2{font-size:16px!important}
+ .attendance-action-inline p{font-size:10px}
+ .attendance-action-inline .attendance-actions{display:grid;grid-template-columns:1fr 1fr;margin-top:9px}
+ .attendance-action-inline .attendance-btn{padding:11px 6px;font-size:9px}
+}
+
 </style></head><body>
 <header><div class="navbar"><a class="brand" href="../"><span class="brand-name">3<span>SPADA</span></span></a><nav class="menu" id="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="#" id="btn-logout" class="cta-link">Logout</a></nav><button class="burger" id="burger" aria-label="Buka menu"><span></span><span></span><span></span></button></div></header>
 <div id="dashboard-root" class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link active" href="../attendance/">▣ Absensi</a><a class="side-link " href="../performance/">◫ Performa Saya</a><a class="side-link staff-only" id="side-stats" href="../staff-stats/" style="display:none">＋ Input Statistik</a><a class="side-link staff-only" id="side-announcements" href="../announcements/" style="display:none">▤ Kelola Pengumuman</a><a class="side-link staff-only" id="side-reports" href="../reports/" style="display:none">▥ Laporan Tim</a><div class="sidebar-spacer"></div><a class="side-link" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="sidebar-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:42px"><div class="wrap dashboard-wrap"><div class="section-head"><div><div class="section-num">MEMBER PORTAL</div><h2 id="dash-name">Absensi Latihan</h2><p id="dash-role" style="margin-top:6px">Memuat akun...</p></div></div><section class="attendance-hero">
 <div class="attendance-hero-top"><div><span class="attendance-kicker">WARRIOR DISCIPLINE / 01</span><h1>THE ATTENDANCE PATH</h1><p>Disiplin ditempa dari kehadiran. Jaga ritmemu, tingkatkan reputasimu.</p></div><div class="attendance-date-chip"><small>SESI HARI INI</small><strong id="attendance-date">—</strong></div></div>
-<div class="attendance-action-card attendance-action-top"><div><span class="attendance-kicker">TODAY'S TRAINING</span><h2>HADIR DAN TEMPA DIRI</h2><p>Setiap sesi hadir menambah strike. Izin tetap tercatat, tetapi tidak menambah streak.</p></div><div class="attendance-actions"><button class="attendance-btn attendance-btn-present" id="btn-hadir"><span>01</span> SAYA HADIR</button><button class="attendance-btn attendance-btn-excuse" id="btn-izin"><span>02</span> IZIN LATIHAN</button></div><span id="pesan" class="samurai-error" role="alert"></span><div class="form-msg" id="attendance-msg"></div></div>
+
 <div class="strike-panel">
 <div class="strike-heading"><div><span class="attendance-kicker">YOUR STRIKE JOURNEY</span><h2 id="strike-title">JALUR PEMULA</h2><p id="strike-caption">Satu kehadiran adalah satu langkah menuju kehormatan.</p></div><div class="strike-count"><strong id="strike-count">0</strong><span>STRIKE</span></div></div>
 <div class="samurai-stage stage-0" id="samurai-stage" aria-label="Samurai Strike — cinematic attendance duel">
@@ -80,10 +99,11 @@
   <span class="samurai-live-text" id="teks" aria-live="polite">Siap duel</span>
   <span class="samurai-rank" id="samurai-rank">ROOKIE</span>
 </div>
+<div class="attendance-action-card attendance-action-inline"><div><span class="attendance-kicker">TODAY'S TRAINING</span><h2>HADIR DAN TEMPA DIRI</h2><p>Setiap sesi hadir menambah strike. Izin tetap tercatat, tetapi tidak menambah streak.</p></div><div class="attendance-actions"><button class="attendance-btn attendance-btn-present" id="btn-hadir"><span>01</span> SAYA HADIR</button><button class="attendance-btn attendance-btn-excuse" id="btn-izin"><span>02</span> IZIN LATIHAN</button></div><span id="pesan" class="samurai-error" role="alert"></span><div class="form-msg" id="attendance-msg"></div></div>
 <div class="strike-progress-meta"><span id="strike-progress-label">0 / 5 KEHADIRAN</span><span id="strike-next-label">MENUJU RONIN</span></div>
 <div class="strike-track samurai-blood-track"><canvas id="isi" aria-label="Progress strike"></canvas><div class="strike-fill" id="strike-fill" style="width:0%"></div><div class="strike-markers" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
 <div class="strike-milestones"><span>ROOKIE <b>0</b></span><span>RONIN <b>5</b></span><span>SAMURAI <b>10</b></span><span>COMMANDER <b>20</b></span><span>SHOGUN <b>30</b></span></div>
 </div>
 
 <div class="dash-card attendance-history-card"><div class="attendance-history-head"><div><span class="attendance-kicker">TRAINING LOG</span><h2>RIWAYAT KEHADIRAN</h2></div><span class="attendance-log-tag">KALENDER KEHADIRAN</span></div><div id="attendance-calendar" class="attendance-calendar" aria-live="polite"><div class="attendance-calendar-loading">Memuat kalender...</div></div></div></div></section></main></div>
-<footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer><script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/samurai-strike-1.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1b.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1c.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1d.js?v=20261227-perf1"></script><script src="../js/samurai-strike-1e.js?v=20261227-fix1"></script><script src="../js/samurai-strike-2.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a1.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a2.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a3.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3b.js?v=20261227-perf1"></script><script src="../js/samurai-strike-3c.js?v=20261227-perf2"></script><script src="../js/auth.js?v=20261227-perf2"></script></body></html>
+<footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer><script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/samurai-strike-1.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1b.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1c.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1d.js?v=20261227-perf1"></script><script src="../js/samurai-strike-1e.js?v=20261227-fix1"></script><script src="../js/samurai-strike-2.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a1.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a2.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a3.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3b.js?v=20261227-perf1"></script><script src="../js/samurai-strike-3c.js?v=20261227-perf2"></script><script src="../js/auth.js?v=20261227-attlock1"></script></body></html>
