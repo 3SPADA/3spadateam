@@ -25,6 +25,42 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
 @media(max-width:680px){.wrap{width:min(100% - 32px,520px)}header{height:66px}.mobile-toggle{display:block}.menu{display:none;position:absolute;left:0;right:0;top:65px;padding:18px 22px 22px;background:#101015;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start;gap:18px}.menu.open{display:flex}.menu a.active:after{margin-top:4px}.nav-actions{display:none}.hero{min-height:unset}.hero-grid{grid-template-columns:1fr;padding:56px 0 74px}.hero h1{font-size:clamp(68px,17vw,98px)}.hero-copy>p{font-size:13px}.spotlight-visual{min-height:350px;margin-top:0}.creator-photo{right:13%;width:60%;height:93%}.spotlight-info{left:0;bottom:5px}.spotlight-stamp{right:3%;top:4%;width:85px;height:85px}.hero-bottom-inner{font-size:7px;gap:10px;flex-wrap:wrap}.hero-bottom-inner span:last-child{display:none}.section{padding:57px 0}.section-head{align-items:flex-start;flex-direction:column;gap:12px}.section-head h2{font-size:48px}.section-head p{font-size:12px}.event-grid{grid-template-columns:1fr;gap:13px}.event-card{display:grid;grid-template-columns:43% 57%}.poster{height:100%;min-height:205px;padding:12px}.poster-title{font-size:43px}.poster:after{width:160px;height:160px}.event-info{padding:13px}.event-info h3{font-size:22px}.event-info p{font-size:10px}.tourney-top{padding:13px;align-items:flex-start}.tourney-title h3{font-size:23px}.live-status{font-size:7px;padding:7px}.tourney-content{padding:13px}.tourney-toolbar{align-items:flex-start;flex-direction:column}.tourney-meta{text-align:left}.tourney-foot{padding:12px 13px;font-size:7px}.creator-rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.creator-image{height:170px}.creator-card:nth-child(n+3){display:none}.creator-info{padding:11px}.join{padding:48px 0}.join-inner{align-items:flex-start;flex-direction:column}.join .btn-primary{margin-top:4px}.join:after{font-size:115px;bottom:-24px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
+<style>
+/* Community Stories — people-first profile cards */
+.stories{background:linear-gradient(180deg,#0b0b0f,#111015 48%,#0b0b0f);border-bottom:1px solid #292630}
+.story-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 22px}
+.story-filter{border:1px solid #38333e;background:#141319;color:#aaa5b0;padding:9px 12px;font:600 8px var(--mono);letter-spacing:.09em;cursor:pointer;transition:.2s}
+.story-filter:hover{border-color:#8d394b;color:#fff}
+.story-filter.active{background:#3a111e;border-color:#923448;color:#ff9aaa}
+.story-grid{display:grid;grid-template-columns:1.18fr .91fr .91fr;gap:15px;align-items:stretch}
+.story-card{position:relative;min-width:0;overflow:hidden;border:1px solid #34303a;background:linear-gradient(150deg,#19171e,#101015 75%);transition:transform .22s,border-color .22s,box-shadow .22s}
+.story-card:hover{transform:translateY(-4px);border-color:#873247;box-shadow:0 18px 38px #0007}
+.story-card[hidden]{display:none!important}
+.story-image{height:202px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#6e2439,#1a141b 68%)}
+.story-image img{width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block;filter:grayscale(1) contrast(1.08);transition:transform .35s,filter .35s}
+.story-card:hover .story-image img{transform:scale(1.035);filter:grayscale(.55) contrast(1.08)}
+.story-image:after{content:"";position:absolute;inset:32% 0 0;background:linear-gradient(transparent,#111015)}
+.story-image .story-photo-tag{position:absolute;z-index:2;top:12px;left:12px;padding:6px 8px;background:#09090dcc;border:1px solid #ffffff38;color:#fff;font:600 8px var(--mono);letter-spacing:.1em}
+.story-image .story-index{position:absolute;z-index:2;right:12px;bottom:10px;color:#ffffffc9;font:600 8px var(--mono);letter-spacing:.1em}
+.story-copy{padding:17px 17px 18px}
+.story-role{display:inline-flex;align-items:center;gap:7px;color:#ff8b9c;font:600 8px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.story-role:before{content:"";width:6px;height:6px;background:var(--red);box-shadow:0 0 9px #ff304f80}
+.story-copy h3{font:800 29px/.9 var(--display);text-transform:uppercase;margin:9px 0 9px}
+.story-copy p{font-size:11px;line-height:1.75;color:#aaa5b0;margin:0}
+.story-quote{margin-top:14px;padding-top:12px;border-top:1px solid #302c36;color:#e9e3e9;font:500 9px/1.65 var(--mono)}
+.story-quote:before{content:"“";color:var(--red);font:700 20px var(--display);vertical-align:-4px;margin-right:4px}
+.story-card.featured{display:grid;grid-template-columns:43% 57%;min-height:100%}
+.story-card.featured .story-image{height:auto;min-height:320px}
+.story-card.featured .story-image img{position:absolute;inset:0}
+.story-card.featured .story-image:after{inset:0;background:linear-gradient(90deg,transparent 68%,#111015 100%),linear-gradient(0deg,#11101533,transparent 40%)}
+.story-card.featured .story-copy{display:flex;flex-direction:column;justify-content:center;padding:24px 21px}
+.story-card.featured .story-copy h3{font-size:36px}
+.story-card.featured .story-copy p{font-size:12px}
+.story-card.featured .story-quote{font-size:9px}
+.story-footnote{display:flex;justify-content:space-between;gap:12px;margin-top:15px;color:#797580;font:500 8px var(--mono);letter-spacing:.08em}
+@media(max-width:900px){.story-grid{grid-template-columns:1fr 1fr}.story-card.featured{grid-column:1/-1;min-height:265px}.story-card.featured .story-image{min-height:265px}}
+@media(max-width:580px){.story-grid{grid-template-columns:1fr}.story-card.featured{grid-column:auto;grid-template-columns:1fr}.story-card.featured .story-image{height:220px;min-height:220px}.story-card.featured .story-image img{position:static}.story-card.featured .story-image:after{inset:36% 0 0;background:linear-gradient(transparent,#111015)}.story-card.featured .story-copy{padding:17px}.story-card.featured .story-copy h3{font-size:31px}.story-card .story-image{height:205px}.story-footnote{flex-direction:column}}
+</style>
 </head>
 <body>
 <header>
@@ -59,6 +95,59 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
   <div class="hero-bottom"><div class="wrap hero-bottom-inner"><span><strong>01</strong> / COMMUNITY ACTIVITIES</span><span><strong>02</strong> / TOURNAMENT CENTER</span><span><strong>03</strong> / CREATOR NETWORK</span><span>3SPADA COMMUNITY HUB — CONCEPT</span></div></div>
 </section>
 
+<section class="section stories" id="stories">
+  <div class="wrap">
+    <div class="section-head">
+      <div><div class="eyebrow">COMMUNITY STORIES / 01</div><h2>THE PEOPLE BEHIND 3SPADA</h2></div>
+      <p>Setiap orang punya perjalanan. Kenali member, player, dan staff melalui foto serta cerita singkat tentang proses, kontribusi, dan semangat mereka bersama komunitas.</p>
+    </div>
+    <div class="story-toolbar" role="group" aria-label="Filter cerita komunitas">
+      <button class="story-filter active" data-story-filter="all" aria-pressed="true">ALL STORIES</button>
+      <button class="story-filter" data-story-filter="member" aria-pressed="false">COMMUNITY MEMBER</button>
+      <button class="story-filter" data-story-filter="player" aria-pressed="false">OFFICIAL PLAYER</button>
+      <button class="story-filter" data-story-filter="staff" aria-pressed="false">STAFF</button>
+    </div>
+    <div class="story-grid" id="storyGrid">
+      <article class="story-card featured" data-story-kind="player">
+        <div class="story-image">
+          <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=85" alt="Foto contoh profil pemain 3SPADA" loading="lazy">
+          <span class="story-photo-tag">PROFILE / SAMPLE</span><span class="story-index">01 — PLAYER</span>
+        </div>
+        <div class="story-copy">
+          <span class="story-role">OFFICIAL PLAYER</span>
+          <h3>NAMA PLAYER 01</h3>
+          <p>Baginya, menjadi pemain bukan hanya tentang menang. Setiap latihan, evaluasi, dan kekalahan adalah bagian dari proses untuk tumbuh. Ia belajar menjaga disiplin, percaya pada rekan satu tim, dan kembali mencoba ketika hasil belum sesuai harapan.</p>
+          <div class="story-quote">Proses yang konsisten lebih penting daripada terlihat hebat dalam satu pertandingan.</div>
+        </div>
+      </article>
+      <article class="story-card" data-story-kind="member">
+        <div class="story-image">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85" alt="Foto contoh profil member komunitas" loading="lazy">
+          <span class="story-photo-tag">PROFILE / SAMPLE</span><span class="story-index">02 — MEMBER</span>
+        </div>
+        <div class="story-copy">
+          <span class="story-role">COMMUNITY MEMBER</span>
+          <h3>NAMA MEMBER 01</h3>
+          <p>Awalnya ia hanya mencari teman bermain. Dari obrolan sederhana, ia menemukan lingkungan yang saling mendukung, berbagi pengalaman, dan memberi ruang bagi pemain baru untuk berkembang.</p>
+          <div class="story-quote">Komunitas yang baik membuat setiap orang merasa punya tempat.</div>
+        </div>
+      </article>
+      <article class="story-card" data-story-kind="staff">
+        <div class="story-image">
+          <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85" alt="Foto contoh profil staff komunitas" loading="lazy">
+          <span class="story-photo-tag">PROFILE / SAMPLE</span><span class="story-index">03 — STAFF</span>
+        </div>
+        <div class="story-copy">
+          <span class="story-role">COMMUNITY STAFF</span>
+          <h3>NAMA STAFF 01</h3>
+          <p>Di balik layar, ada orang-orang yang memastikan komunitas terus bergerak. Ia membantu mengatur kegiatan, mendengarkan masukan, dan menjaga agar setiap anggota punya kesempatan untuk berkontribusi.</p>
+          <div class="story-quote">Tidak semua kontribusi terlihat di panggung, tetapi semuanya berarti.</div>
+        </div>
+      </article>
+    </div>
+    <div class="story-footnote"><span>PHOTO-LED PROFILE CARDS / MEMBER · PLAYER · STAFF</span><span>CONTOH KONTEN — BUKAN PROFIL ASLI</span></div>
+  </div>
+</section>
 <section class="section events" id="events">
   <div class="wrap">
     <div class="section-head"><div><div class="eyebrow">COMMUNITY ACTIVITIES / 01</div><h2>WHAT'S HAPPENING</h2></div><p>Aktivitas komunitas bukan cuma pertandingan. Temukan turnamen, sesi bermain bersama, dan agenda yang mempertemukan para member.</p></div>
@@ -106,6 +195,7 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
 </main>
 <footer><div class="wrap footer-inner"><div class="footer-brand">3<span>SPADA</span></div><p>© 2026 3SPADA Esport Community · Sambas, Kalimantan Barat.</p><p>BUILT BY THE COMMUNITY.</p></div></footer>
 <script>
+document.querySelectorAll('.story-filter').forEach(button=>button.addEventListener('click',()=>{const kind=button.dataset.storyFilter;document.querySelectorAll('.story-filter').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});document.querySelectorAll('.story-card').forEach(card=>{card.hidden=kind!=='all'&&card.dataset.storyKind!==kind;});}));
 const toggle=document.getElementById('mobileToggle');const menu=document.getElementById('menu');toggle?.addEventListener('click',()=>menu.classList.toggle('open'));
 document.querySelectorAll('.tourney-tab').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.tourney-tab').forEach(tab=>tab.classList.remove('active'));button.classList.add('active');const mode=button.dataset.filter;document.querySelectorAll('.match').forEach(match=>{const state=match.dataset.state;match.style.opacity=mode==='all'||(mode==='live'&&state==='live')||(mode==='upcoming'&&state==='upcoming')?'1':'.25';});}));
 const rail=document.getElementById('creatorRail');document.getElementById('prevCreator')?.addEventListener('click',()=>rail.scrollBy({left:-260,behavior:'smooth'}));document.getElementById('nextCreator')?.addEventListener('click',()=>rail.scrollBy({left:260,behavior:'smooth'}));
