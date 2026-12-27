@@ -1,7 +1,26 @@
-// 3SPADA Community directory — public list with local search and game-role filters.
+// 3SPADA Community Hub — real member/player/staff profiles with role-led stories.
 const COMM_AVATAR_COLORS = ['#ff2e4d', '#4a5568', '#33c17a', '#c9a227', '#6c7686', '#8a5cf6', '#2b9fd6'];
+const COMMUNITY_STORY_COPY = {
+  community: {
+    label: 'COMMUNITY MEMBER',
+    description: 'Komunitas tumbuh dari orang-orang yang mau hadir, berbagi pengalaman, dan membuka ruang bagi sesama pemain untuk berkembang. Setiap anggota membawa energi dan cerita yang membuat ruang ini terus hidup.',
+    quote: 'Ruang yang baik dimulai dari rasa saling mendukung.'
+  },
+  player: {
+    label: 'OFFICIAL PLAYER',
+    description: 'Di balik setiap pertandingan ada latihan, evaluasi, dan kerja sama. Perjalanan kompetitif dibangun dari konsistensi, kemauan belajar, dan kepercayaan pada rekan satu tim.',
+    quote: 'Berkembang bersama tim adalah kemenangan yang terus dibangun.'
+  },
+  staff: {
+    label: 'COMMUNITY STAFF',
+    description: 'Tidak semua kontribusi terlihat di arena. Koordinasi, persiapan, dan kepedulian di balik layar membantu kegiatan berjalan serta memberi ruang bagi orang lain untuk tampil maksimal.',
+    quote: 'Kontribusi yang tidak selalu terlihat tetap punya arti.'
+  }
+};
 let communityMembers = [];
+let communityPeople = [];
 let activeCommunityRole = 'all';
+let activeStoryFilter = 'all';
 let communityQuery = '';
 
 function commEscapeHtml(value) {
@@ -20,6 +39,129 @@ function commAvatarColorFor(id) {
 function commSafePhotoUrl(value) {
   const url = String(value || '').trim();
   return /^https?:\/\//i.test(url) ? url : '';
+}
+function commIsPng(url) {
+  return /\.png(?:[?#].*)?$/i.test(String(url || ''));
+}
+function commRoleFor(profile) {
+  const role = String(profile?.role || '').toLowerCase();
+  if (role === 'community') return 'community';
+  if (role === 'player') return 'player';
+  if (role === 'staff') return 'staff';
+  return '';
+}
+function commRoleLabel(role) {
+  return COMMUNITY_STORY_COPY[role]?.label || 'COMMUNITY MEMBER';
+}
+function commRenderSpotlight(person) {
+  const image = document.getElementById('community-spotlight-image');
+  const initials = document.getElementById('community-spotlight-initials');
+  const name = document.getElementById('community-spotlight-name');
+  const role = document.getElementById('community-spotlight-role');
+  const label = document.getElementById('community-spotlight-label');
+  if (!name || !role || !label || !initials || !image) return;
+  if (!person) {
+    name.textContent = 'THE PEOPLE OF 3SPADA';
+    role.textContent = 'Member · Player · Staff';
+    label.textContent = 'COMMUNITY SPOTLIGHT / PROFILE COMING SOON';
+    initials.textContent = '3S';
+    image.hidden = true;
+    return;
+  }
+  const fullName = String(person.full_name || 'Member 3SPADA');
+  const photoUrl = commSafePhotoUrl(person.photo_url);
+  name.textContent = fullName;
+  role.textContent = commRoleLabel(person.storyRole);
+  label.textContent = 'COMMUNITY SPOTLIGHT / ' + commRoleLabel(person.storyRole);
+  initials.textContent = commInitialsFromName(fullName);
+  initials.style.background = commAvatarColorFor(person.id);
+  image.hidden = !photoUrl;
+  image.classList.toggle('is-photo', Boolean(photoUrl && !commIsPng(photoUrl)));
+  image.alt = 'Foto ' + fullName;
+  if (photoUrl) {
+    image.src = photoUrl;
+    image.onerror = () => { image.hidden = true; };
+  } else {
+    image.removeAttribute('src');
+  }
+}
+function commStoryCard(person, index, featured) {
+  const role = person.storyRole;
+  const copy = COMMUNITY_STORY_COPY[role] || COMMUNITY_STORY_COPY.community;
+  const name = commEscapeHtml(person.full_name || 'Member 3SPADA');
+  const ign = person.ign ? ' · @' + commEscapeHtml(person.ign) : '';
+  const photoUrl = commSafePhotoUrl(person.photo_url);
+  const initials = commEscapeHtml(commInitialsFromName(person.full_name));
+  const img = photoUrl
+    ? '<img src="' + commEscapeHtml(photoUrl) + '" class="' + (commIsPng(photoUrl) ? 'is-cutout' : 'is-photo') + '" alt="Foto ' + name + '" loading="lazy" decoding="async">'
+    : '<span class="community-story-initials" style="background:' + commAvatarColorFor(person.id) + ';">' + initials + '</span>';
+  return `
+    <article class="community-story-card ${featured ? 'is-featured' : ''}" data-story-role="${role}">
+      <div class="community-story-visual">
+        <span class="community-story-id">PROFILE / ${String(index + 1).padStart(2, '0')}</span>
+        ${img}
+      </div>
+      <div class="community-story-content">
+        <span class="community-story-category">${copy.label}</span>
+        <h3 class="community-story-name">${name}</h3>
+        <p class="community-story-copy">${copy.description}</p>
+        <div class="community-story-quote">${copy.quote}</div>
+      </div>
+    </article>`;
+}
+function commRenderStories() {
+  const grid = document.getElementById('community-stories-grid');
+  const count = document.getElementById('community-story-count');
+  if (!grid) return;
+  const priority = { player: 0, staff: 1, community: 2 };
+  const sorted = communityPeople.slice().sort((a, b) =>
+    (priority[a.storyRole] ?? 9) - (priority[b.storyRole] ?? 9) ||
+    String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id')
+  );
+  if (count) count.textContent = String(sorted.length).padStart(2, '0');
+  if (!sorted.length) {
+    grid.innerHTML = '<div class="community-story-loading">PROFIL KOMUNITAS BELUM TERSEDIA.</div>';
+    grid.setAttribute('aria-busy', 'false');
+    return;
+  }
+  grid.innerHTML = sorted.map((person, index) => commStoryCard(person, index, index === 0)).join('');
+  grid.setAttribute('aria-busy', 'false');
+  grid.querySelectorAll('.community-story-visual img').forEach(image => {
+    image.addEventListener('error', () => {
+      const wrapper = image.parentElement;
+      if (!wrapper) return;
+      const fallback = document.createElement('span');
+      fallback.className = 'community-story-initials';
+      fallback.textContent = commInitialsFromName(image.alt.replace(/^Foto\s*/, ''));
+      image.remove();
+      wrapper.append(fallback);
+    }, { once: true });
+  });
+  commApplyStoryFilter();
+}
+function commApplyStoryFilter(filter = activeStoryFilter) {
+  activeStoryFilter = filter;
+  const grid = document.getElementById('community-stories-grid');
+  if (!grid) return;
+  const cards = grid.querySelectorAll('.community-story-card');
+  let visible = 0;
+  cards.forEach(card => {
+    const show = filter === 'all' || card.dataset.storyRole === filter;
+    card.hidden = !show;
+    if (show) visible++;
+  });
+  document.querySelectorAll('.community-story-filter').forEach(button => {
+    const active = button.dataset.storyFilter === filter;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const empty = document.getElementById('community-stories-empty');
+  if (empty) empty.hidden = visible > 0;
+}
+function setupStoryControls() {
+  document.querySelectorAll('.community-story-filter').forEach(button => {
+    button.addEventListener('click', () => commApplyStoryFilter(button.dataset.storyFilter || 'all'));
+  });
 }
 function renderCommunityCard(member, index) {
   const name = commEscapeHtml(member.full_name || 'Member 3SPADA');
@@ -102,39 +244,59 @@ function updateCommunityStats(members) {
   if (roles) roles.textContent = String(activeRoles.size).padStart(2, '0');
   if (resultCount) resultCount.textContent = String(members.length).padStart(2, '0');
 }
+async function commFetchJson(path) {
+  const response = await fetch(API_BASE + path);
+  if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+  const data = await response.json();
+  if (!Array.isArray(data)) throw new Error(path + ' returned invalid data');
+  return data;
+}
 (async () => {
-  const box = document.getElementById('roster-community');
-  if (!box) return;
+  const directory = document.getElementById('roster-community');
   setupCommunityControls();
-  try {
-    const response = await fetch(API_BASE + '/community-roster');
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const result = await response.json();
-    if (!Array.isArray(result)) throw new Error('Invalid community roster response');
-    communityMembers = result.slice().sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
+  setupStoryControls();
+
+  const [communityResult, rosterResult] = await Promise.allSettled([
+    commFetchJson('/community-roster'),
+    commFetchJson('/roster')
+  ]);
+
+  if (communityResult.status === 'fulfilled') {
+    communityMembers = communityResult.value.slice().sort((a, b) =>
+      String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id')
+    );
     updateCommunityStats(communityMembers);
-    box.innerHTML = communityMembers.length
-      ? communityMembers.map(renderCommunityCard).join('')
-      : '<div class="community-loading">BELUM ADA MEMBER KOMUNITAS TERDAFTAR.</div>';
-    box.setAttribute('aria-busy', 'false');
-    box.querySelectorAll('.community-avatar img').forEach(image => {
-      image.addEventListener('error', () => {
-        const wrapper = image.parentElement;
-        if (!wrapper) return;
-        image.remove();
-        const fallback = document.createElement('span');
-        fallback.className = 'community-avatar-initials';
-        fallback.textContent = commInitialsFromName(image.alt.replace(/^Foto\s*/, ''));
-        fallback.style.background = commAvatarColorFor(communityMembers.find(member => member.full_name === image.alt.replace(/^Foto\s*/, ''))?.id);
-        wrapper.append(fallback);
-      }, { once: true });
-    });
+    if (directory) {
+      directory.innerHTML = communityMembers.length
+        ? communityMembers.map(renderCommunityCard).join('')
+        : '<div class="community-loading">BELUM ADA MEMBER KOMUNITAS TERDAFTAR.</div>';
+      directory.setAttribute('aria-busy', 'false');
+    }
     applyCommunityFilters();
-  } catch (error) {
-    console.error('Gagal memuat data komunitas:', error);
-    box.setAttribute('aria-busy', 'false');
-    box.innerHTML = '';
+  } else if (directory) {
+    console.error('Gagal memuat daftar member:', communityResult.reason);
+    directory.setAttribute('aria-busy', 'false');
+    directory.innerHTML = '';
     const message = document.getElementById('community-error');
     if (message) message.hidden = false;
   }
+
+  const officialPeople = rosterResult.status === 'fulfilled' ? rosterResult.value : [];
+  const communityPeople = communityResult.status === 'fulfilled' ? communityResult.value : [];
+  const uniquePeople = new Map();
+  [...officialPeople, ...communityPeople].forEach(person => {
+    const storyRole = commRoleFor(person);
+    if (!storyRole) return;
+    const key = String(person.id ?? person.username ?? person.full_name ?? Math.random());
+    if (!uniquePeople.has(key)) uniquePeople.set(key, { ...person, storyRole });
+  });
+  communityPeople.length = 0;
+  communityPeople.push(...uniquePeople.values());
+  window.communityPeople = communityPeople;
+  commRenderSpotlight(
+    communityPeople.find(person => person.storyRole === 'community' && commSafePhotoUrl(person.photo_url)) ||
+    communityPeople.find(person => commSafePhotoUrl(person.photo_url)) ||
+    communityPeople[0] || null
+  );
+  commRenderStories();
 })();
