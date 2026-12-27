@@ -15,10 +15,63 @@
 #teks.samurai-live-text{min-height:0}
 @media(max-width:760px){.samurai-stage{height:auto;min-height:190px;aspect-ratio:900/360}.samurai-live-text{max-width:68%;font-size:8px}.samurai-blood-track{height:44px}}
 @media(prefers-reduced-motion:reduce){.samurai-stage:after{animation:none!important}}
+
+/* Attendance UX refinement: action-first layout and monthly calendar */
+.attendance-action-top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 18px;margin:18px 0 0;position:relative;z-index:2}
+.attendance-action-top h2{font-size:19px!important;margin:4px 0 0}
+.attendance-action-top p{max-width:500px;font-size:12px;margin-top:5px}
+.attendance-action-top .attendance-actions{flex-shrink:0}
+.attendance-action-top .attendance-btn{padding:12px 15px}
+.attendance-action-top #pesan{flex-basis:100%;margin:0}
+.attendance-action-top .form-msg{flex-basis:100%;margin:0}
+.attendance-history-card{margin-top:18px}
+.attendance-calendar{border:1px solid #303039;background:rgba(7,7,10,.44);padding:16px}
+.attendance-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.attendance-calendar-toolbar h3{font:700 22px 'Big Shoulders Display',sans-serif;letter-spacing:.04em;text-transform:uppercase;margin:4px 0 2px;color:#f2f2f5}
+.attendance-calendar-summary{font-size:11px;color:#a5a5ae;margin:0}
+.attendance-calendar-nav{display:flex;align-items:center;gap:7px}
+.attendance-calendar-nav button{width:34px;height:34px;border:1px solid #45454f;background:#17171e;color:#eee;font-size:17px;cursor:pointer}
+.attendance-calendar-nav button:disabled{opacity:.35;cursor:not-allowed}
+.attendance-calendar-weekdays,.attendance-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.attendance-calendar-weekdays{margin-bottom:6px}
+.attendance-calendar-weekdays span{text-align:center;color:#858590;font:600 9px 'IBM Plex Mono',monospace;letter-spacing:.08em;padding:7px 0}
+.attendance-calendar-day{min-width:0;min-height:62px;padding:8px 7px;border:1px solid #292931;background:#121218;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.attendance-calendar-day.is-empty{background:transparent;border-color:transparent}
+.attendance-calendar-day.is-today{outline:1px solid #f2f2f5;outline-offset:-2px}
+.attendance-calendar-day .attendance-day-number{font:600 11px 'IBM Plex Mono',monospace;color:#c7c7ce}
+.attendance-calendar-day .attendance-day-mark{font:600 8px 'IBM Plex Mono',monospace;letter-spacing:.05em;color:#73737e}
+.attendance-calendar-day.status-hadir{background:rgba(51,193,122,.11);border-color:rgba(91,214,154,.4)}
+.attendance-calendar-day.status-hadir .attendance-day-mark{color:#5bd69a}
+.attendance-calendar-day.status-izin{background:rgba(231,189,108,.09);border-color:rgba(231,189,108,.38)}
+.attendance-calendar-day.status-izin .attendance-day-mark{color:#e7bd6c}
+.attendance-calendar-day.status-alpha{background:rgba(255,84,104,.09);border-color:rgba(255,84,104,.38)}
+.attendance-calendar-day.status-alpha .attendance-day-mark{color:#ff7181}
+.attendance-calendar-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid #292931}
+.attendance-calendar-legend span{display:inline-flex;align-items:center;gap:6px;color:#a5a5ae;font-size:10px}
+.attendance-calendar-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.attendance-calendar-legend .legend-hadir{background:#5bd69a}.attendance-calendar-legend .legend-izin{background:#e7bd6c}.attendance-calendar-legend .legend-alpha{background:#ff7181}
+.attendance-calendar-loading,.attendance-calendar-empty{color:#9a9aa4;font-size:12px;padding:12px 2px}
+@media(max-width:760px){
+ .attendance-action-top{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:15px;margin-top:14px}
+ .attendance-action-top h2{font-size:18px!important}
+ .attendance-action-top .attendance-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .attendance-action-top .attendance-btn{padding:12px 7px;font-size:9px}
+ .attendance-action-top .attendance-btn span{margin-right:4px}
+ .attendance-calendar{padding:10px}
+ .attendance-calendar-toolbar h3{font-size:20px}
+ .attendance-calendar-weekdays,.attendance-calendar-grid{gap:3px}
+ .attendance-calendar-weekdays span{font-size:8px}
+ .attendance-calendar-day{min-height:49px;padding:6px 4px;gap:5px}
+ .attendance-calendar-day .attendance-day-number{font-size:10px}
+ .attendance-calendar-day .attendance-day-mark{font-size:7px;letter-spacing:0}
+ .attendance-calendar-legend{gap:10px}
+}
+
 </style></head><body>
 <header><div class="navbar"><a class="brand" href="../"><span class="brand-name">3<span>SPADA</span></span></a><nav class="menu" id="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="#" id="btn-logout" class="cta-link">Logout</a></nav><button class="burger" id="burger" aria-label="Buka menu"><span></span><span></span><span></span></button></div></header>
 <div id="dashboard-root" class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link active" href="../attendance/">▣ Absensi</a><a class="side-link " href="../performance/">◫ Performa Saya</a><a class="side-link staff-only" id="side-stats" href="../staff-stats/" style="display:none">＋ Input Statistik</a><a class="side-link staff-only" id="side-announcements" href="../announcements/" style="display:none">▤ Kelola Pengumuman</a><a class="side-link staff-only" id="side-reports" href="../reports/" style="display:none">▥ Laporan Tim</a><div class="sidebar-spacer"></div><a class="side-link" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="sidebar-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:42px"><div class="wrap dashboard-wrap"><div class="section-head"><div><div class="section-num">MEMBER PORTAL</div><h2 id="dash-name">Absensi Latihan</h2><p id="dash-role" style="margin-top:6px">Memuat akun...</p></div></div><section class="attendance-hero">
 <div class="attendance-hero-top"><div><span class="attendance-kicker">WARRIOR DISCIPLINE / 01</span><h1>THE ATTENDANCE PATH</h1><p>Disiplin ditempa dari kehadiran. Jaga ritmemu, tingkatkan reputasimu.</p></div><div class="attendance-date-chip"><small>SESI HARI INI</small><strong id="attendance-date">—</strong></div></div>
+<div class="attendance-action-card attendance-action-top"><div><span class="attendance-kicker">TODAY'S TRAINING</span><h2>HADIR DAN TEMPA DIRI</h2><p>Setiap sesi hadir menambah strike. Izin tetap tercatat, tetapi tidak menambah streak.</p></div><div class="attendance-actions"><button class="attendance-btn attendance-btn-present" id="btn-hadir"><span>01</span> SAYA HADIR</button><button class="attendance-btn attendance-btn-excuse" id="btn-izin"><span>02</span> IZIN LATIHAN</button></div><span id="pesan" class="samurai-error" role="alert"></span><div class="form-msg" id="attendance-msg"></div></div>
 <div class="strike-panel">
 <div class="strike-heading"><div><span class="attendance-kicker">YOUR STRIKE JOURNEY</span><h2 id="strike-title">JALUR PEMULA</h2><p id="strike-caption">Satu kehadiran adalah satu langkah menuju kehormatan.</p></div><div class="strike-count"><strong id="strike-count">0</strong><span>STRIKE</span></div></div>
 <div class="samurai-stage stage-0" id="samurai-stage" aria-label="Samurai Strike — cinematic attendance duel">
@@ -31,6 +84,6 @@
 <div class="strike-track samurai-blood-track"><canvas id="isi" aria-label="Progress strike"></canvas><div class="strike-fill" id="strike-fill" style="width:0%"></div><div class="strike-markers" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
 <div class="strike-milestones"><span>ROOKIE <b>0</b></span><span>RONIN <b>5</b></span><span>SAMURAI <b>10</b></span><span>COMMANDER <b>20</b></span><span>SHOGUN <b>30</b></span></div>
 </div>
-<div class="attendance-action-card"><div><span class="attendance-kicker">TODAY'S TRAINING</span><h2>HADIR DAN TEMPA DIRI</h2><p>Setiap sesi hadir menambah strike. Izin tetap tercatat, tetapi tidak menambah streak.</p></div><div class="attendance-actions"><button class="attendance-btn attendance-btn-present" id="btn-hadir"><span>01</span> SAYA HADIR</button><button class="attendance-btn attendance-btn-excuse" id="btn-izin"><span>02</span> IZIN LATIHAN</button></div><span id="pesan" class="samurai-error" role="alert"></span><div class="form-msg" id="attendance-msg"></div></div>
-<div class="dash-card attendance-history-card"><div class="attendance-history-head"><div><span class="attendance-kicker">TRAINING LOG</span><h2>RIWAYAT KEHADIRAN</h2></div><span class="attendance-log-tag">30 SESI TERAKHIR</span></div><div class="attendance-table-wrap"><table class="stat-table"><thead><tr><th>TANGGAL</th><th>STATUS</th></tr></thead><tbody id="attendance-body"><tr><td colspan="2">Memuat...</td></tr></tbody></table></div></div></div></section></main></div>
+
+<div class="dash-card attendance-history-card"><div class="attendance-history-head"><div><span class="attendance-kicker">TRAINING LOG</span><h2>RIWAYAT KEHADIRAN</h2></div><span class="attendance-log-tag">KALENDER KEHADIRAN</span></div><div id="attendance-calendar" class="attendance-calendar" aria-live="polite"><div class="attendance-calendar-loading">Memuat kalender...</div></div></div></div></section></main></div>
 <footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer><script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/samurai-strike-1.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1b.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1c.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1d.js?v=20261227-fix1"></script><script src="../js/samurai-strike-1e.js?v=20261227-fix1"></script><script src="../js/samurai-strike-2.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a1.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a2.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3a3.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3b.js?v=20261227-fix1"></script><script src="../js/samurai-strike-3c.js?v=20261227-fix1"></script><script src="../js/auth.js?v=20261227-fix1"></script></body></html>
