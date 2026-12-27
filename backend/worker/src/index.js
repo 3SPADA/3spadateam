@@ -150,6 +150,77 @@ async function buildPerformanceReport(db, userId) {
   };
 }
 
+const AUTO_ATTENDANCE_START_DATE = "2026-12-27";
+const ATTENDANCE_TIME_ZONE = "Asia/Pontianak";
+
+function dateInTimeZone(date, timeZone = ATTENDANCE_TIME_ZONE) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
+}
+
+function shiftIsoDate(value, offset) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+}
+
+async function closeAttendanceThroughDate(env, scheduledTime) {
+  const db = env.DB;
+  const localToday = dateInTimeZone(new Date(scheduledTime || Date.now()));
+  const lastSessionDate = shiftIsoDate(localToday, -1);
+  const lastClosed = await db.prepare(
+    "SELECT MAX(session_date) AS session_date FROM attendance_session_closures"
+  ).first();
+
+  let currentDate = lastClosed?.session_date
+    ? shiftIsoDate(lastClosed.session_date, 1)
+    : AUTO_ATTENDANCE_START_DATE;
+  let processed = 0, alphaInserted = 0, holidaysSkipped = 0;
+  const maxDaysPerRun = 31;
+
+  while (currentDate <= lastSessionDate && processed < maxDaysPerRun) {
+    const holiday = await db.prepare(
+      "SELECT holiday_name FROM attendance_national_holidays WHERE holiday_date = ?"
+    ).bind(currentDate).first();
+
+    if (holiday) {
+      await db.prepare(
+        "INSERT INTO attendance_session_closures (session_date, result) VALUES (?, 'holiday') ON CONFLICT(session_date) DO NOTHING"
+      ).bind(currentDate).run();
+      holidaysSkipped++;
+    } else {
+      const inserted = await db.prepare(`
+        INSERT INTO attendance (user_id, session_date, status, note)
+        SELECT u.id, ?, 'alpha', 'Otomatis: tidak ada HADIR atau IZIN sampai sesi ditutup.'
+        FROM users u
+        WHERE u.role IN ('player','community')
+          AND date(u.created_at) <= ?
+          AND NOT EXISTS (
+            SELECT 1 FROM attendance a
+            WHERE a.user_id = u.id AND a.session_date = ?
+          )
+        ON CONFLICT(user_id, session_date) DO NOTHING
+      `).bind(currentDate, currentDate, currentDate).run();
+      alphaInserted += Number(inserted.meta?.changes || 0);
+      await db.prepare(
+        "INSERT INTO attendance_session_closures (session_date, result) VALUES (?, 'closed') ON CONFLICT(session_date) DO NOTHING"
+      ).bind(currentDate).run();
+    }
+    processed++;
+    currentDate = shiftIsoDate(currentDate, 1);
+  }
+
+  return {
+    closed_through: processed ? shiftIsoDate(currentDate, -1) : (lastClosed?.session_date || null),
+    days_processed: processed,
+    alpha_inserted: alphaInserted,
+    national_holidays_skipped: holidaysSkipped,
+    pending_backlog: currentDate <= lastSessionDate
+  };
+}
+
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
@@ -331,6 +402,16 @@ export default {
         const date = String(body.session_date || "");
         const status = String(body.status || "");
         if (!validDate(date) || !["hadir","izin"].includes(status)) return json({ error: "Tanggal atau status absensi tidak valid" }, 400, origin);
+        const today = dateInTimeZone(new Date());
+        if (date !== today) return json({ error: "Absensi mandiri hanya bisa dicatat untuk hari ini." }, 400, origin);
+        const holiday = await db.prepare(
+          "SELECT holiday_name FROM attendance_national_holidays WHERE holiday_date = ?"
+        ).bind(date).first();
+        if (holiday) return json({
+          error: "Hari ini libur nasional: " + holiday.holiday_name + ". Tidak ada sesi latihan.",
+          code: "ATTENDANCE_NATIONAL_HOLIDAY",
+          existing_status: "libur"
+        }, 409, origin);
         const inserted = await db.prepare(
           "INSERT INTO attendance (user_id, session_date, status) VALUES (?, ?, ?) ON CONFLICT(user_id, session_date) DO NOTHING"
         ).bind(user.id, date, status).run();
@@ -352,7 +433,22 @@ export default {
       if (url.pathname === "/api/attendance/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Belum login" }, 401, origin);
-        return json(await all(db, "SELECT session_date, status, note FROM attendance WHERE user_id = ? ORDER BY session_date DESC LIMIT 30", user.id), 200, origin);
+        const attendanceRows = await all(db,
+          "SELECT session_date, status, note FROM attendance WHERE user_id = ?",
+          user.id
+        );
+        const holidayRows = await all(db,
+          `SELECT h.holiday_date AS session_date, 'libur' AS status, h.holiday_name AS note
+           FROM attendance_national_holidays h
+           WHERE NOT EXISTS (
+             SELECT 1 FROM attendance a
+             WHERE a.user_id = ? AND a.session_date = h.holiday_date
+           )`,
+          user.id
+        );
+        return json([...attendanceRows, ...holidayRows].sort((a, b) =>
+          String(b.session_date).localeCompare(String(a.session_date))
+        ), 200, origin);
       }
       if (url.pathname === "/api/stats/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
@@ -964,6 +1060,16 @@ export default {
     } catch (error) {
       console.error("3SPADA D1 API error:", error);
       return json({ error: "Terjadi kesalahan pada API" }, 500, origin);
+    }
+  },
+
+  async scheduled(controller, env, ctx) {
+    try {
+      const result = await closeAttendanceThroughDate(env, controller.scheduledTime);
+      console.log("Attendance auto-close:", JSON.stringify(result));
+    } catch (error) {
+      console.error("Attendance auto-close failed:", error);
+      throw error;
     }
   }
 };
