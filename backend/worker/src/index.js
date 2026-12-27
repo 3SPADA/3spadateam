@@ -330,9 +330,24 @@ export default {
         let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const date = String(body.session_date || "");
         const status = String(body.status || "");
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !["hadir","izin"].includes(status)) return json({ error: "Tanggal atau status absensi tidak valid" }, 400, origin);
-        await db.prepare("INSERT INTO attendance (user_id, session_date, status) VALUES (?, ?, ?) ON CONFLICT(user_id, session_date) DO UPDATE SET status = excluded.status").bind(user.id, date, status).run();
-        return json({ message: "Absensi tersimpan" }, 200, origin);
+        if (!validDate(date) || !["hadir","izin"].includes(status)) return json({ error: "Tanggal atau status absensi tidak valid" }, 400, origin);
+        const inserted = await db.prepare(
+          "INSERT INTO attendance (user_id, session_date, status) VALUES (?, ?, ?) ON CONFLICT(user_id, session_date) DO NOTHING"
+        ).bind(user.id, date, status).run();
+        if (!Number(inserted.meta?.changes || 0)) {
+          const existing = await db.prepare(
+            "SELECT status FROM attendance WHERE user_id = ? AND session_date = ?"
+          ).bind(user.id, date).first();
+          const previous = existing?.status || "tercatat";
+          return json({
+            error: existing?.status === status
+              ? "Absensi tanggal ini sudah tercatat sebagai " + previous.toUpperCase() + "."
+              : "Kamu sudah memilih " + previous.toUpperCase() + ". Status absensi tidak bisa diubah sendiri.",
+            code: "ATTENDANCE_ALREADY_RECORDED",
+            existing_status: existing?.status || null
+          }, 409, origin);
+        }
+        return json({ message: "Absensi tersimpan", status, session_date: date }, 201, origin);
       }
       if (url.pathname === "/api/attendance/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
