@@ -806,6 +806,28 @@ export default {
         }
       }
 
+      if (url.pathname === "/api/community-bracket" && request.method === "PUT") {
+        const auth = await requireStaff(); if (auth.error) return auth.error;
+        let body;
+        try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
+        const bracketUrl = String(body.url || "").trim();
+        if (bracketUrl.length > 2048) return json({ error: "URL bracket terlalu panjang" }, 400, origin);
+        if (bracketUrl) {
+          let parsed;
+          try { parsed = new URL(bracketUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
+          if (!["http:", "https:"].includes(parsed.protocol)) return json({ error: "URL bracket harus menggunakan HTTP atau HTTPS" }, 400, origin);
+        }
+        await db.prepare("INSERT INTO site_content (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+          .bind("community_bracket_url", bracketUrl).run();
+        await writeAudit({
+          actor: auth.actor,
+          action: "community_bracket_update",
+          entity: "site_content",
+          summary: bracketUrl ? "Sumber live bracket komunitas diperbarui" : "Sumber live bracket komunitas dikosongkan"
+        });
+        return json({ message: bracketUrl ? "Sumber bracket berhasil diperbarui" : "Sumber bracket berhasil dihapus", url: bracketUrl }, 200, origin);
+      }
+
       if (url.pathname === "/api/content" && request.method === "PUT") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const parsed = await readBody(); if (parsed.error) return parsed.error;
@@ -985,6 +1007,11 @@ export default {
         const hash = await bcrypt.hash(next, 10);
         await db.prepare("UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?").bind(hash, user.id).run();
         return json({ message: "Password berhasil diganti. Silakan login kembali." }, 200, origin);
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/community-bracket") {
+        const row = await db.prepare("SELECT value FROM site_content WHERE key = ?").bind("community_bracket_url").first();
+        return json({ url: row?.value || "" }, 200, origin);
       }
 
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {
