@@ -503,6 +503,8 @@ footer p{ font-size:13px; margin:0; }
 .dashboard-welcome p{margin:0;color:var(--muted);font-size:13px}
 .eyebrow{font:10px 'IBM Plex Mono',monospace;letter-spacing:2px;color:var(--blade)}
 .welcome-avatar{width:58px;height:58px;display:grid;place-items:center;background:#24242c;border:1px solid var(--blade);color:var(--blade);font:800 22px 'Big Shoulders Display',sans-serif;flex:0 0 58px}
+.welcome-avatar{overflow:hidden}
+.welcome-avatar img{width:100%;height:100%;display:block;object-fit:cover}
 .dashboard-menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 24px}
 .dashboard-menu-card{position:relative;min-height:132px;padding:17px 18px;background:#17171d;border:1px solid var(--line);border-bottom:2px solid #34343d;color:var(--paper);text-decoration:none;display:flex;flex-direction:column;align-items:flex-start;gap:7px;transition:border-color .18s,transform .18s}
 .dashboard-menu-card:hover{border-color:var(--blade);border-bottom-color:var(--blade);transform:translateY(-2px)}
