@@ -62,7 +62,7 @@ function jadwalkanFrame(){
 function frame(ms){
   rafBerjalan=false;
   if(document.hidden||!stageTerlihat)return;
-  if(ms-frameRenderTerakhir>=1000/30){
+  if(ms-frameRenderTerakhir>=32){
     const dt=Math.min(.05,lalu?(ms-lalu)/1000:0);
     lalu=ms;
     jam+=dt*(beku>0?0:1);
