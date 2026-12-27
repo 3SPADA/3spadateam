@@ -304,7 +304,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
    if(remaining===2)return 'QUARTER-FINAL';
    return 'ROUND OF '+Math.pow(2,remaining+1);
  };
- const renderMatch=m=>{
+ const renderMatch=(m,maxRound=0)=>{
    const winner=String(m.winner_id??'');
    const scoreParts=String(m.scores||'').split(/\s*[-:]\s*/);
    const p1Winner=Boolean(winner&&winner===String(m.player1_id??''));
@@ -348,16 +348,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
    const maxRound=ordered.length?Math.max(...ordered.map(([round])=>round)):0;
    const previousScores=new Map([...roundsNode.querySelectorAll('.bracket-match')].map(el=>[el.dataset.matchId,[...el.querySelectorAll('.score-value')].map(n=>n.textContent).join('|')]));
    roundsNode.innerHTML=ordered.map(([round,items],index)=>{
-    const matchesHtml=items.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)).map(m=>{
-     const p1=names.get(String(m.player1_id))||m.player1_name||m.player1||'TBD';
-     const p2=names.get(String(m.player2_id))||m.player2_name||m.player2||'TBD';
-     return renderMatch({...m,player1_name:p1,player2_name:p2});
-    }).join('');
     const slots=Math.max(1,Math.pow(2,maxRound)-1);
     const positioned=items.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)).map((m,i)=>{
      const orderIndex=i;
      const row=(2*orderIndex+1)*Math.pow(2,maxRound-round);
-     return renderMatch({...m,player1_name:names.get(String(m.player1_id))||m.player1_name||m.player1||'TBD',player2_name:names.get(String(m.player2_id))||m.player2_name||m.player2||'TBD'}).replace('data-round="'+esc(m.round||1)+'"','data-round="'+round+'" style="grid-row:'+(row+1)+'"');
+     return renderMatch({...m,player1_name:names.get(String(m.player1_id))||m.player1_name||m.player1||'TBD',player2_name:names.get(String(m.player2_id))||m.player2_name||m.player2||'TBD'},maxRound).replace('data-round="'+esc(m.round||1)+'"','data-round="'+round+'" style="grid-row:'+(row+1)+'"');
     }).join('');
     return '<section class="bracket-round" data-round="'+round+'" style="--bracket-slots:'+slots+'"><div class="bracket-round-title"><span>'+esc(roundLabel(round,maxRound,data.tournament?.tournament_type))+'</span><small>STAGE '+String(index+1).padStart(2,'0')+'</small></div>'+positioned+'</section>';
    }).join('');
