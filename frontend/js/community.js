@@ -325,6 +325,18 @@ async function commLoadBracket() {
     if (copy) copy.textContent = 'Sumber bracket belum tersedia atau tautannya tidak valid. Admin/staff dapat memperbarui tautan dari panel pengelolaan bracket.';
   }
 }
+let communityPreviewDraft = null;
+if (new URLSearchParams(location.search).get('adminCommunityPreview') === '1') {
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== '3spada-admin-community-preview' || !Array.isArray(event.data.stories)) return;
+    communityPreviewDraft = event.data.stories;
+    communityStories = communityPreviewDraft;
+    communityStoriesManaged = true;
+    communityPeople = communityStories;
+    commRenderSpotlight(communityStories.find(person => person.is_featured) || communityStories[0] || null);
+    commRenderStories();
+  });
+}
 async function commFetchJson(path) {
   const response = await fetch(API_BASE + path);
   if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
@@ -392,14 +404,11 @@ async function commFetchJson(path) {
   }
   commRenderStories();
 
-  if (new URLSearchParams(location.search).get('adminCommunityPreview') === '1') {
-    window.addEventListener('message', event => {
-      if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== '3spada-admin-community-preview' || !Array.isArray(event.data.stories)) return;
-      communityStories = event.data.stories;
-      communityStoriesManaged = true;
-      communityPeople = communityStories;
-      commRenderSpotlight(communityStories.find(person => person.is_featured) || communityStories[0] || null);
-      commRenderStories();
-    });
+  if (communityPreviewDraft) {
+    communityStories = communityPreviewDraft;
+    communityStoriesManaged = true;
+    communityPeople = communityStories;
+    commRenderSpotlight(communityStories.find(person => person.is_featured) || communityStories[0] || null);
   }
+  commRenderStories();
 })();
