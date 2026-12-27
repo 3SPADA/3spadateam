@@ -25,6 +25,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const group = tab.dataset.group;
       document.querySelectorAll('.team-tab').forEach(t => t.classList.toggle('active', t === tab));
       document.querySelectorAll('.roster-group').forEach(g => g.classList.toggle('active', g.id === 'roster-' + group));
+      window.dispatchEvent(new CustomEvent('team:tab-open', { detail: { group } }));
     });
   });
+
+  // Kalau sudah login, ubah tombol Login menjadi Profil menuju dashboard.
+  // Validasi token tetap dilakukan oleh auth.js saat dashboard dibuka.
+  if (localStorage.getItem('3spada_token')) {
+    document.querySelectorAll('#menu a.cta-link[href$="login/"]').forEach(link => {
+      link.textContent = 'Profil';
+      link.href = link.getAttribute('href').replace(/login\/$/, 'dashboard/');
+    });
+  }
 });

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Profil Saya — 3SPADA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css"><style>
+.profile-edit-modal{display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.82);backdrop-filter:blur(7px);padding:24px;overflow-y:auto;align-items:flex-start;justify-content:center}
+.profile-edit-modal.is-open{display:flex}
+.profile-edit-dialog{width:min(100%,680px);margin:auto;background:#111116;border:1px solid #3a3a45;box-shadow:0 24px 90px rgba(0,0,0,.65);padding:24px;position:relative}
+.profile-edit-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;border-bottom:1px solid #303039;padding-bottom:14px}
+.profile-edit-heading h2{font:700 30px 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:4px 0 0}
+.profile-edit-close{width:38px;height:38px;border:1px solid #454550;background:#202027;color:#fff;font-size:26px;cursor:pointer}
+.profile-edit-dialog .dash-grid{display:block;margin:0}
+.profile-edit-dialog .dash-card{width:100%;max-width:none;margin:0;padding:0;background:transparent;border:0}
+.profile-edit-dialog .dash-card h3{display:none}
+.profile-edit-dialog #profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.profile-edit-dialog #profile-form .field{margin:0;min-width:0}
+.profile-edit-dialog #profile-form .field:nth-last-of-type(2),.profile-edit-dialog #profile-form .field:has(#profile-banner),.profile-edit-dialog #profile-form .form-msg{grid-column:1/-1}
+.profile-edit-dialog #profile-form button[type=submit]{grid-column:1/-1;width:100%}
+.profile-edit-dialog #profile-form input[type=file]{max-width:100%}
+body.profile-modal-open{overflow:hidden}
+@media(max-width:620px){.profile-edit-modal{padding:10px}.profile-edit-dialog{padding:16px}.profile-edit-dialog #profile-form{grid-template-columns:1fr}.profile-edit-dialog #profile-form .field{grid-column:1/-1}}
+.profile-game-id-readonly{background:#202027!important;border-color:#ff3155!important;color:#ffb3c0!important;letter-spacing:.08em;font-family:'IBM Plex Mono',monospace;cursor:not-allowed}.profile-readonly-hint{display:block;color:#858590;font-size:11px;margin-top:6px}
+</style></head><body>
+<header><div class="navbar"><a class="brand" href="../">♠ <span class="brand-name">3<span>SPADA</span></span></a><nav class="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="../dashboard/">Dashboard</a><a href="../login/" id="account-logout" class="cta-link">Logout</a></nav></div></header>
+<div class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link" href="../dashboard/#attendance-section">▣ Absensi Latihan</a><a class="side-link" href="../dashboard/#performance-section">◫ Performa Saya</a><div class="sidebar-spacer"></div><a class="side-link active" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="account-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:56px"><div class="wrap dashboard-wrap"><div class="section-head"><div><span class="section-num">AKUN 3SPADA</span><h1>Profil Saya</h1><p>Perbarui informasi profil dan identitas permainan kamu.</p></div></div><section class="profile-identity" id="profile-identity" aria-label="Identitas pemain">
+<style>
+.profile-identity{display:flex;align-items:center;gap:20px;padding:24px;margin:26px 0 30px;background-color:#17171d;background-size:cover;background-position:center;border:1px solid #7b2638;border-radius:16px;position:relative;overflow:hidden;min-height:150px;box-shadow:0 14px 36px #0007}
+.profile-identity:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,9,12,.72) 0%,rgba(12,10,14,.50) 48%,rgba(12,10,14,.18) 100%);z-index:0}
+.profile-identity:after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#ff3155;z-index:2}
+.profile-identity>*{position:relative;z-index:1}
+.profile-avatar-wrap{position:relative;flex:0 0 112px;width:112px;height:112px;z-index:4!important}
+.profile-avatar{width:100%;height:100%;display:grid;place-items:center;background:#17171d;border:2px solid #ff3155;border-radius:12px;overflow:hidden;font:800 36px 'Big Shoulders Display',sans-serif;color:#ff3155;box-shadow:0 8px 24px #0009}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-media-edit{position:absolute;right:-7px;bottom:-7px;width:32px;height:32px;display:grid;place-items:center;border:1px solid #fff8;border-radius:7px;background:#ff3155;color:#fff;cursor:pointer;opacity:0;transform:translateY(4px);transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 14px #0009;z-index:6}
+.profile-avatar-wrap:hover .profile-media-edit,.profile-avatar-wrap:focus-within .profile-media-edit,.profile-identity:hover>.profile-banner-edit,.profile-identity:focus-within>.profile-banner-edit{opacity:1;transform:translateY(0)}
+.profile-media-edit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.profile-banner-edit{position:absolute;right:14px;bottom:14px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #fff8;border-radius:7px;background:#ff3155;color:#fff;cursor:pointer;opacity:0;transform:translateY(4px);transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 14px #0009;z-index:5}
+.profile-identity-main{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+.profile-identity-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#ff3155;text-transform:uppercase}
+.profile-identity-name{font:800 clamp(25px,4vw,36px) 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:3px 0 10px;overflow-wrap:anywhere;line-height:1}
+.profile-identity-meta{display:grid;gap:8px;max-width:100%;padding-top:3px}
+.profile-identity-meta-account{display:flex;flex-wrap:wrap;gap:7px}
+.profile-identity-meta-account span{display:inline-flex;align-items:center;min-height:25px;padding:5px 9px;background:rgba(12,12,16,.72);border:1px solid #49404a;color:#d6d3da;font:10px 'IBM Plex Mono',monospace;letter-spacing:.025em}
+.profile-identity-meta-competitive{display:grid;grid-template-columns:repeat(3,minmax(112px,1fr));gap:7px;max-width:540px}
+.profile-identity-meta-competitive span{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:43px;padding:7px 10px;background:rgba(22,22,29,.9);border:1px solid #39343d;border-left:2px solid #ff3155;color:#f1edf1;font:11px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.profile-identity-meta-competitive span:before{content:attr(data-label);color:#92909a;font:9px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase}
+.profile-identity-meta-competitive #identity-rank{border-left-color:#d5a84c}
+.profile-identity-meta-competitive #identity-division{border-left-color:#747d91}
+.profile-identity-actions{position:relative;align-self:flex-start;display:flex;align-items:center;gap:8px}.profile-edit-cta{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;background:#ff3155;color:#fff;text-decoration:none;font:600 11px "IBM Plex Mono",monospace;text-transform:uppercase;white-space:nowrap}.profile-edit-cta:hover{background:#d92345}.profile-menu-btn{width:40px;height:40px;border:1px solid #454550;background:#202027;color:#fff;font-size:22px;cursor:pointer}
+.profile-menu{display:none;position:absolute;right:0;top:46px;z-index:20;min-width:160px;padding:6px;background:#202027;border:1px solid #454550;box-shadow:0 12px 30px #0009}
+.profile-menu.open{display:grid}.profile-menu a,.profile-menu button{padding:10px;text-align:left;background:none;border:0;color:#eee;text-decoration:none;font:12px 'IBM Plex Sans',sans-serif;cursor:pointer}.profile-menu a:hover,.profile-menu button:hover{background:#34343e}
+@media(max-width:700px){
+.profile-identity{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px;padding:14px;min-height:0;padding-bottom:52px}
+.profile-avatar-wrap{width:72px;height:72px;flex-basis:72px}
+.profile-avatar{width:72px;height:72px;font-size:26px}
+.profile-identity-main{min-width:0}
+.profile-identity-name{font-size:27px;margin-bottom:8px}
+.profile-identity-meta{gap:7px}
+.profile-identity-meta-account{gap:5px}
+.profile-identity-meta-account span{font-size:8px;padding:5px 7px;min-height:23px}
+.profile-identity-meta-competitive{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-width:none}
+.profile-identity-meta-competitive span{font-size:9px;min-height:40px;padding:6px 7px}
+.profile-identity-meta-competitive span:last-child{grid-column:1/-1}
+.profile-identity-actions{position:absolute;right:12px;top:12px}
+.profile-edit-cta{padding:8px 10px;font-size:9px}
+.profile-menu-btn{width:34px;height:34px}
+.profile-banner-edit{right:12px;bottom:10px;width:30px;height:30px;opacity:1;transform:none}
+.profile-media-edit{opacity:1;transform:none;width:28px;height:28px}
+}
+@media(hover:none){.profile-media-edit{opacity:1;transform:none}}
+</style>
+<div class="profile-avatar-wrap"><div class="profile-avatar" id="identity-avatar">3S</div><button type="button" class="profile-media-edit" id="profile-photo-edit" aria-label="Ganti foto profil" title="Ganti foto profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
+<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta">
+<div class="profile-identity-meta-account"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span></div>
+<div class="profile-identity-meta-competitive"><span id="identity-position" data-label="POSISI">—</span><span id="identity-division" data-label="DIVISI">—</span><span id="identity-rank" data-label="RANK">—</span></div>
+</div></div>
+<button type="button" class="profile-banner-edit profile-media-edit" id="profile-banner-edit" aria-label="Ganti banner profil" title="Ganti banner profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
+<div class="profile-identity-actions"><a class="profile-edit-cta" href="#profile-edit-modal" id="profile-edit-open">Edit Profil</a><button type="button" class="profile-menu-btn" id="profile-menu-btn" aria-label="Buka menu profil" aria-expanded="false">⋮</button><div class="profile-menu" id="profile-menu"><a href="#profile-form">Edit Profil</a><a href="../account-security/">Keamanan Akun</a></div></div>
+</section>
+<section class="profile-arena" id="profile-arena">
+<style>
+.profile-arena{margin:26px 0 34px;color:var(--text,#f4f4f6)}.arena-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:16px}.arena-kicker{font:11px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#ff3155}.arena-head h2{font:800 clamp(26px,4vw,38px) 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:4px 0}.arena-head p,.arena-note{color:var(--muted);font-size:13px}.arena-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}.arena-card{background:linear-gradient(145deg,#19191f,#101014);border:1px solid #303039;padding:20px;min-width:0}.arena-card h3{font:700 21px 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:0 0 12px}.arena-score{font:800 42px 'Big Shoulders Display',sans-serif;color:#ff3155}.arena-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.arena-metric{background:#202027;padding:12px}.arena-metric small{display:block;color:#9b9ba6;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase}.arena-metric strong{font:700 23px 'Big Shoulders Display',sans-serif}.arena-chart{height:220px;position:relative}.arena-chart canvas{width:100%!important;height:100%!important}.arena-table{width:100%;border-collapse:collapse;font-size:13px}.arena-table td,.arena-table th{padding:9px 5px;border-bottom:1px solid #303039;text-align:left}.arena-table th{color:#92929e;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase}.arena-table td:last-child,.arena-table th:last-child{text-align:right}.arena-gap{display:grid;gap:10px}.arena-gap-item{padding:12px;background:#202027;border-left:3px solid #ff3155}.arena-gap-item strong{display:block;font-size:13px}.arena-gap-item span{color:#a5a5af;font-size:12px}.arena-empty{padding:18px;border:1px dashed #41414b;color:#aaa;font-size:13px}.arena-tag{display:inline-block;border:1px solid #ff3155;color:#ff8295;padding:4px 8px;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase}@media(max-width:760px){.arena-grid{grid-template-columns:1fr}.arena-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.arena-head{align-items:start;flex-direction:column}}
+</style>
+<div class="arena-head"><div><span class="arena-kicker">PLAYER DEVELOPMENT / 3SPADA</span><h2>Road to the Top</h2><p>Track perkembangan, temukan kekurangan, dan kejar posisi puncak.</p></div><span class="arena-tag">Personal performance</span></div>
+<div class="arena-grid">
+ <article class="arena-card"><h3>Performance Evolution</h3><div class="arena-chart"><canvas id="profile-rating-chart" aria-label="Grafik perkembangan rating"></canvas></div><p class="arena-note" id="profile-trend-note">Memuat riwayat performa...</p></article>
+ <article class="arena-card"><h3>Current Performance</h3><div class="arena-score" id="arena-overall">—</div><div class="arena-note">Overall score / 10</div><div class="arena-metrics">
+  <div class="arena-metric"><small>Avg Rating</small><strong id="arena-rating">—</strong></div><div class="arena-metric"><small>Matches</small><strong id="arena-matches">—</strong></div><div class="arena-metric"><small>Win</small><strong id="arena-wins">—</strong></div><div class="arena-metric"><small>Attendance</small><strong id="arena-attendance">—</strong></div>
+ </div></article>
+ <article class="arena-card"><h3>Top Arrancar Benchmark</h3><div id="arena-leaderboard"><div class="arena-empty">Memuat peringkat pemain...</div></div></article>
+ <article class="arena-card"><h3>Your Improvement Plan</h3><div class="arena-gap" id="arena-improvements"><div class="arena-empty">Menyiapkan rekomendasi...</div></div></article>
+ <article class="arena-card"><h3>Recent Match History</h3><div id="arena-match-history"><div class="arena-empty">Memuat riwayat pertandingan...</div></div></article>
+</div>
+</section>
+<section class="profile-extra-grid" aria-label="Informasi perkembangan pemain">
+<style>
+.profile-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 34px}
+.profile-extra-card{min-width:0;background:linear-gradient(145deg,#19191f,#101014);border:1px solid #303039;padding:20px}
+.profile-extra-card.wide{grid-column:1/-1}
+.profile-extra-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#ff3155;text-transform:uppercase}
+.profile-extra-card h3{font:700 23px 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:5px 0 12px}
+.profile-extra-card p{font-size:13px;color:#a5a5af;line-height:1.6}
+.profile-extra-empty{padding:14px;background:#202027;border:1px dashed #41414b;color:#aaa;font-size:12px;line-height:1.6}
+.profile-extra-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.profile-extra-stat{background:#202027;padding:12px;min-width:0}
+.profile-extra-stat small{display:block;color:#999;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase}
+.profile-extra-stat strong{display:block;font:700 25px 'Big Shoulders Display',sans-serif;margin-top:4px}
+.profile-extra-table{width:100%;border-collapse:collapse;font-size:12px}
+.profile-extra-table th,.profile-extra-table td{padding:9px 6px;border-bottom:1px solid #303039;text-align:left}
+.profile-extra-table th{color:#999;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase}
+@media(max-width:760px){.profile-extra-grid{grid-template-columns:1fr}.profile-extra-card.wide{grid-column:auto}.profile-extra-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<article class="profile-extra-card"><span class="profile-extra-kicker">PLAYER GOALS</span><h3>Target Pribadi</h3><div class="profile-extra-empty" id="profile-goals-empty">Target latihan dan target performa akan tampil di sini setelah fitur target pemain tersedia.</div></article>
+<article class="profile-extra-card"><span class="profile-extra-kicker">TRAINING & ATTENDANCE</span><h3>Jadwal & Absensi</h3><div id="profile-schedule-content" class="profile-extra-empty">Jadwal latihan personal belum tersedia. Riwayat absensi sedang dimuat...</div></article>
+<article class="profile-extra-card"><span class="profile-extra-kicker">COACH FEEDBACK</span><h3>Catatan Coach</h3><div class="profile-extra-empty" id="profile-coach-notes">Belum ada catatan coach yang terhubung ke profil pemain.</div></article>
+<article class="profile-extra-card"><span class="profile-extra-kicker">MONTHLY REVIEW</span><h3>Statistik Bulanan</h3><div id="profile-monthly-stats" class="profile-extra-empty">Menghitung statistik dari catatan pertandingan...</div></article>
+<article class="profile-extra-card wide"><span class="profile-extra-kicker">PLAYER HONORS</span><h3>Lemari Trofi</h3><div class="profile-extra-empty" id="profile-trophy-cabinet">Belum ada data trofi personal. Prestasi tim tidak akan otomatis dianggap sebagai trofi individu.</div></article>
+</section>
+<div id="profile-edit-modal" class="profile-edit-modal" aria-hidden="true">
+  <div class="profile-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-edit-title">
+    <div class="profile-edit-heading"><div><span class="profile-extra-kicker">PLAYER SETTINGS</span><h2 id="profile-edit-title">Edit Profil</h2></div><button type="button" class="profile-edit-close" id="profile-edit-close" aria-label="Tutup">×</button></div>
+    <div class="dash-grid"><div class="dash-card">
+          <form id="profile-form">
+            <div class="field">
+              <label for="profile-name">Nama Lengkap</label>
+              <input type="text" id="profile-name" required>
+            </div>
+            <div class="field">
+              <label for="profile-ign">In-Game Name (IGN)</label>
+              <input type="text" id="profile-ign">
+            </div>
+            <div class="field">
+              <label for="profile-game-id">Game ID</label>
+              <input type="text" id="profile-game-id" readonly aria-readonly="true" value="Memuat..." class="profile-game-id-readonly">
+              <small class="profile-readonly-hint">ID permanen akun, tidak dapat diubah.</small>
+            </div>
+            <div class="field">
+              <label for="profile-usia">Usia</label>
+              <input type="number" id="profile-usia" min="5" max="100">
+            </div>
+            <div class="field">
+              <label>Role</label>
+              <div class="radio-group">
+                <span class="radio-pill">
+                  <input type="radio" name="profile-role" id="profile-role-gk" value="GK">
+                  <label for="profile-role-gk">GK</label>
+                </span>
+                <span class="radio-pill">
+                  <input type="radio" name="profile-role" id="profile-role-cb" value="CB">
+                  <label for="profile-role-cb">CB</label>
+                </span>
+                <span class="radio-pill">
+                  <input type="radio" name="profile-role" id="profile-role-wf" value="WF">
+                  <label for="profile-role-wf">WF</label>
+                </span>
+                <span class="radio-pill">
+                  <input type="radio" name="profile-role" id="profile-role-st" value="ST">
+                  <label for="profile-role-st">ST</label>
+                </span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Rank</label>
+              <div class="radio-group">
+                <span class="radio-pill">
+                  <input type="radio" name="profile-rank" id="profile-rank-pro" value="PRO">
+                  <label for="profile-rank-pro">PRO</label>
+                </span>
+                <span class="radio-pill">
+                  <input type="radio" name="profile-rank" id="profile-rank-wc" value="WORLD CLASS">
+                  <label for="profile-rank-wc">WORLD CLASS</label>
+                </span>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Simpan Profil</button>
+            <div class="form-msg" id="profile-form-msg"></div>
+          </form>
+        </div></div><div id="account-page-msg" class="form-msg"></div>
+  </div>
+<input type="file" id="profile-photo" accept="image/jpeg,image/png,image/webp" hidden><input type="file" id="profile-banner" accept="image/jpeg,image/png,image/webp" hidden>
+</div></div></section></main></div>
+<footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer>
+<script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/auth.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="../js/profile-performance.js"></script></body></html>

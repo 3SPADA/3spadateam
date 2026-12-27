@@ -1,19 +1,75 @@
 -- 3SPADA D1 schema (SQLite)
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE IF NOT EXISTS divisions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT,
+  logo_url TEXT,
+  color TEXT NOT NULL DEFAULT '#ff2e4d',
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived')),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
+  token_version INTEGER NOT NULL DEFAULT 0,
   full_name TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'player' CHECK(role IN ('player','staff','admin','community')),
+  staff_level TEXT NOT NULL DEFAULT 'staff' CHECK(staff_level IN ('staff','manager')),
   game_role TEXT,
   age INTEGER,
   rank_tier TEXT,
   ign TEXT,
+  in_game_player_id TEXT,
   photo_url TEXT,
+  banner_url TEXT,
+  division_id INTEGER REFERENCES divisions(id) ON DELETE SET NULL,
   joined_at TEXT DEFAULT (date('now')),
   created_at TEXT DEFAULT (datetime('now'))
+);
+
+
+CREATE TABLE IF NOT EXISTS division_membership_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  member_id INTEGER NOT NULL,
+  from_division_id INTEGER REFERENCES divisions(id) ON DELETE SET NULL,
+  to_division_id INTEGER REFERENCES divisions(id) ON DELETE SET NULL,
+  changed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  note TEXT,
+  FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  actor_label TEXT,
+  action TEXT NOT NULL,
+  entity TEXT,
+  entity_id TEXT,
+  summary TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'success' CHECK (status IN ('success', 'failed')),
+  details TEXT,
+  user_agent TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS attendance_national_holidays (
+  holiday_date TEXT PRIMARY KEY,
+  holiday_name TEXT NOT NULL,
+  holiday_year INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS attendance_session_closures (
+  session_date TEXT PRIMARY KEY,
+  result TEXT NOT NULL CHECK(result IN ('closed','holiday')),
+  processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS attendance (
@@ -35,6 +91,7 @@ CREATE TABLE IF NOT EXISTS match_stats (
   goals INTEGER DEFAULT 0,
   assists INTEGER DEFAULT 0,
   passes INTEGER DEFAULT 0,
+  defense INTEGER NOT NULL DEFAULT 0,
   rating REAL DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
 );
@@ -93,3 +150,26 @@ CREATE INDEX IF NOT EXISTS idx_stats_date ON match_stats(match_date);
 CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);
 CREATE INDEX IF NOT EXISTS idx_team_matches_date ON team_matches(match_date);
 CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements(created_at);
+
+CREATE INDEX IF NOT EXISTS idx_users_division_id ON users(division_id);
+CREATE INDEX IF NOT EXISTS idx_division_history_member ON division_membership_history(member_id, changed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_division_history_divisions ON division_membership_history(from_division_id, to_division_id, changed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS community_stories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role_label TEXT,
+  story_text TEXT NOT NULL,
+  story_quote TEXT,
+  photo_url TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_featured INTEGER NOT NULL DEFAULT 0 CHECK (is_featured IN (0,1)),
+  is_published INTEGER NOT NULL DEFAULT 1 CHECK (is_published IN (0,1)),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_community_stories_public_order
+  ON community_stories(is_published, is_featured DESC, sort_order, id);

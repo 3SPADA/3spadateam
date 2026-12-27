@@ -3,18 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0b0e">
 <title>Komunitas — 3SPADA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/community.css?v=20261227-v4">
+<link rel="stylesheet" href="../css/community-responsive.css?v=20261227-v1">
 </head>
 <body>
 
 <header>
   <div class="navbar">
     <a class="brand" href="../">
-      <svg class="brand-mark" viewBox="0 0 40 40" fill="none">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
         <path d="M20 3 L34 18 C38 22 36 30 28 31 C25 31.4 22.5 30 21 28 L21 34 L25 34 L25 37 L15 37 L15 34 L19 34 L19 28 C17.5 30 15 31.4 12 31 C4 30 2 22 6 18 Z" fill="#ff2e4d"/>
       </svg>
       <span class="brand-name">3<span>SPADA</span></span>
@@ -30,18 +33,138 @@
   </div>
 </header>
 
-<section class="section" style="padding-top:56px;">
-  <div class="wrap">
-    <div class="section-head">
-      <div><div class="section-num">Komunitas</div><h2 id="c-community_title">Member Komunitas</h2></div>
-      <p id="c-community_subtitle">Bukan roster resmi, tapi tetap ikut dihitung di leaderboard Top Arrancar.</p>
-    </div>
+<main class="community-page">
+  <section class="community-hero">
+    <div class="wrap community-hero-grid">
+      <div class="community-hero-copy">
+        <div class="community-eyebrow"><span class="community-eyebrow-line"></span>03 / OPEN COMMUNITY NETWORK</div>
+        <h1 id="c-community_hero_title">LEBIH DARI SEKADAR MAIN.</h1>
+        <p id="c-community_hero_description">Temukan para pemain yang tumbuh bersama 3SPADA. Bukan roster resmi, tetapi tetap menjadi bagian dari perjalanan komunitas.</p>
+        <div class="community-hero-actions">
+          <a class="community-primary-link" href="../register/">GABUNG KOMUNITAS <span aria-hidden="true">↗</span></a>
+          <a class="community-secondary-link" href="#community-stories">KENALI CERITA <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
 
-    <div class="roster-group active" id="roster-community">
-      <div class="player-card"><div style="color:var(--muted); padding:20px;">Memuat member komunitas...</div></div>
+      <aside class="community-spotlight" aria-label="Sorotan anggota komunitas">
+        <div class="community-spotlight-frame"></div>
+        <div class="community-spotlight-art" id="community-spotlight-art">
+          <span class="community-spotlight-initials" id="community-spotlight-initials">3S</span>
+          <img id="community-spotlight-image" alt="" hidden>
+        </div>
+        <div class="community-spotlight-stamp">COMMUNITY<strong>03</strong>SPOTLIGHT</div>
+        <div class="community-spotlight-card">
+          <small id="community-spotlight-label">COMMUNITY SPOTLIGHT / FEATURED PERSON</small>
+          <h2 id="community-spotlight-name">THE PEOPLE OF 3SPADA</h2>
+          <p id="community-spotlight-role">Member · Player · Staff</p>
+        </div>
+        <span class="community-spotlight-index">REAL PEOPLE / REAL COMMUNITY</span>
+      </aside>
     </div>
-  </div>
-</section>
+    <div class="community-hero-index" aria-hidden="true">3S — GROW TOGETHER / EST. 2023</div>
+  </section>
+
+  <section class="community-stories section" id="community-stories">
+    <div class="wrap">
+      <div class="community-section-heading">
+        <div>
+          <div class="community-section-kicker">PEOPLE OF 3SPADA / 01</div>
+          <h2 id="c-community_stories_title">CERITA DI BALIK KOMUNITAS</h2>
+          <p class="community-directory-intro" id="c-community_stories_intro">Kenali orang-orang yang membangun 3SPADA. Foto profil, peran, dan cerita singkat yang merayakan proses serta kontribusi mereka.</p>
+        </div>
+        <div class="community-story-total"><strong id="community-story-count">—</strong><span>PEOPLE FEATURED</span></div>
+      </div>
+      <div class="community-story-filters" role="group" aria-label="Filter cerita komunitas">
+        <button type="button" class="community-story-filter is-active" data-story-filter="all" aria-pressed="true">SEMUA CERITA</button>
+        <button type="button" class="community-story-filter" data-story-filter="member" aria-pressed="false">MEMBER</button>
+        <button type="button" class="community-story-filter" data-story-filter="player" aria-pressed="false">PLAYER</button>
+        <button type="button" class="community-story-filter" data-story-filter="staff" aria-pressed="false">STAFF</button>
+      </div>
+      <div id="community-stories-grid" class="community-stories-grid" aria-live="polite" aria-busy="true">
+        <div class="community-story-loading">MENYIAPKAN CERITA KOMUNITAS...</div>
+      </div>
+      <p id="community-stories-empty" class="community-stories-empty" hidden>Belum ada profil untuk kategori ini.</p>
+    </div>
+  </section>
+
+  <section class="community-tournament section" id="community-tournament">
+    <div class="wrap">
+      <div class="community-section-heading">
+        <div>
+          <div class="community-section-kicker">TOURNAMENT CENTER / 02</div>
+          <h2 id="c-community_bracket_section_title">LIVE BRACKET</h2>
+          <p class="community-directory-intro" id="c-community_bracket_intro">Ikuti perkembangan turnamen komunitas melalui bracket yang diperbarui oleh admin atau staff 3SPADA.</p>
+        </div>
+        <div class="community-bracket-live"><i></i><span id="community-bracket-status">MENUNGGU SUMBER BRACKET</span></div>
+      </div>
+      <div class="community-bracket-shell">
+        <div class="community-bracket-top">
+          <div class="community-bracket-brand"><span>3S</span><div><small>3SPADA / TOURNAMENT HUB</small><strong id="community-bracket-title">COMMUNITY TOURNAMENT</strong></div></div>
+          <a id="community-bracket-open" class="community-bracket-open" href="#" target="_blank" rel="noopener noreferrer" hidden>BUKA BRACKET <span>↗</span></a>
+        </div>
+        <div class="community-bracket-frame" id="community-bracket-frame">
+          <div class="community-bracket-empty" id="community-bracket-empty">
+            <span class="community-bracket-empty-mark">BRACKET / LIVE</span>
+            <h3>BRACKET AKAN TAMPIL DI SINI</h3>
+            <p>Admin atau staff belum menambahkan tautan bracket turnamen. Silakan kembali untuk melihat pembaruan pertandingan.</p>
+          </div>
+          <iframe id="community-bracket-embed" title="Live tournament bracket 3SPADA" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="community-directory section" id="community-directory">
+    <div class="wrap">
+      <div class="community-section-heading">
+        <div>
+          <div class="community-section-kicker">THE NETWORK / 03</div>
+          <h2 id="c-community_title">MEMBER KOMUNITAS</h2>
+          <p class="community-directory-intro" id="c-community_directory_intro">Kenali para member, cari berdasarkan nama atau IGN, dan temukan role permainan mereka.</p>
+        </div>
+        <div class="community-member-total"><strong id="community-result-count">0</strong><span>MEMBERS DISPLAYED</span></div>
+      </div>
+
+      <div class="community-toolbar">
+        <label class="community-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="community-search" type="search" placeholder="Cari nama, IGN, atau Game ID..." autocomplete="off" aria-label="Cari anggota komunitas">
+          <kbd>SEARCH</kbd>
+        </label>
+        <div class="community-filters" role="group" aria-label="Filter role permainan">
+          <button type="button" class="community-filter is-active" data-role="all" aria-pressed="true">SEMUA</button>
+          <button type="button" class="community-filter" data-role="GK" aria-pressed="false">GK</button>
+          <button type="button" class="community-filter" data-role="CB" aria-pressed="false">CB</button>
+          <button type="button" class="community-filter" data-role="WF" aria-pressed="false">WF</button>
+          <button type="button" class="community-filter" data-role="ST" aria-pressed="false">ST</button>
+        </div>
+      </div>
+
+      <div id="roster-community" class="community-grid" aria-live="polite" aria-busy="true">
+        <div class="community-loading"><span class="community-loading-line"></span> MEMUAT MEMBER KOMUNITAS...</div>
+      </div>
+      <div id="community-empty" class="community-empty" hidden>
+        <span class="community-empty-mark">/ 00</span>
+        <h3>MEMBER TIDAK DITEMUKAN</h3>
+        <p>Coba kata kunci atau filter role yang berbeda.</p>
+        <button type="button" id="community-reset">RESET PENCARIAN</button>
+      </div>
+      <p id="community-error" class="community-error" hidden>Data komunitas belum dapat dimuat. Silakan muat ulang halaman.</p>
+    </div>
+  </section>
+
+  <section class="community-join">
+    <div class="wrap community-join-inner">
+      <div>
+        <div class="community-section-kicker">YOUR NEXT MOVE / 04</div>
+        <h2 id="c-community_join_title">RUANGMU ADA DI SINI.</h2>
+        <p id="c-community_join_description">Mulai dari komunitas. Bangun pengalaman, kenal sesama pemain, dan tumbuh bersama 3SPADA.</p>
+      </div>
+      <a class="community-join-link" href="../register/"><span id="c-community_join_button">BUAT AKUN KOMUNITAS</span> <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+</main>
 
 <footer>
   <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
@@ -54,6 +177,6 @@
 <script src="../js/config.js"></script>
 <script src="../js/main.js"></script>
 <script src="../js/content.js"></script>
-<script src="../js/community.js"></script>
+<script src="../js/community.js?v=20261227-v4"></script>
 </body>
 </html>

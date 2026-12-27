@@ -22,6 +22,22 @@
   .row-action.edit:hover{ color:var(--paper); }
   .row-action.delete{ color:var(--loss); }
   .row-action.delete:hover{ opacity:0.75; }
+
+  .stats-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.82);backdrop-filter:blur(8px)}
+  .stats-modal.is-open{display:flex}
+  .stats-modal-card{position:relative;width:min(100%,440px);margin:auto;padding:34px 30px;background:var(--ink-2);border:1px solid var(--blade-dim);text-align:center;box-shadow:0 24px 90px rgba(0,0,0,.7);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);animation:statsModalIn .2s ease-out}
+  .stats-modal-icon{width:54px;height:54px;display:grid;place-items:center;margin:0 auto 16px;border:1px solid currentColor;border-radius:50%;font-size:28px;font-weight:700}
+  .stats-modal-card.success .stats-modal-icon{color:var(--win)}
+  .stats-modal-card.error .stats-modal-icon{color:var(--loss)}
+  .stats-modal-card.confirm .stats-modal-icon{color:var(--blade)}
+  .stats-modal-card h3{font-size:25px;margin-bottom:10px}
+  .stats-modal-card p{margin:0 auto 22px;font-size:14px;overflow-wrap:anywhere}
+  .stats-modal-actions{display:flex;justify-content:center;gap:12px;margin-top:26px}
+  .stats-modal-actions button{flex:1;min-height:46px;padding:12px 18px;border:1px solid var(--line);cursor:pointer;font:600 14px 'IBM Plex Sans',sans-serif;transition:background .15s ease,border-color .15s ease,transform .15s ease}.stats-modal-actions button:hover{transform:translateY(-1px)}
+  .stats-modal-ok{background:var(--blade);border-color:var(--blade)!important;color:var(--ink)}
+  .stats-modal-cancel{background:var(--ink-3);color:var(--paper)}
+  @keyframes statsModalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.stats-modal-card{animation:none}}
 </style>
 </head>
 <body>
@@ -104,11 +120,15 @@
           </div>
           <div class="stats-form-grid">
             <div class="field">
-              <label for="stat-passes">Umpan</label>
-              <input type="number" id="stat-passes" min="0" value="0">
+              <label for="stat-passes">Umpan sukses</label>
+              <input type="number" id="stat-passes" min="0" max="9999" value="0">
+            </div>
+            <div class="field">
+              <label for="stat-defense">Aksi defense sukses (GK: save; CB/WF/ST: tackle/intersep)</label>
+              <input type="number" id="stat-defense" min="0" max="9999" value="0">
             </div>
           </div>
-          <p style="font-size:13px; color:var(--muted); margin:-6px 0 18px;">Rating dihitung otomatis oleh sistem dari goal, assist, umpan, dan hasil pertandingan — tidak perlu diisi manual.</p>
+          <p style="font-size:13px; color:var(--muted); margin:-6px 0 18px;">Rating dihitung otomatis oleh Worker berdasarkan posisi, goal, assist, umpan sukses, aksi defense, dan hasil pertandingan — tidak perlu diisi manual.</p>
 
           <button type="submit" class="btn-primary" id="stats-submit-btn">Simpan Statistik</button>
           <button type="button" class="btn-primary" id="stats-cancel-btn" style="display:none; background:var(--ink-3); color:var(--paper); border:1px solid var(--line); margin-top:10px;">Batal Edit</button>
@@ -120,10 +140,10 @@
         <h3>Statistik Terakhir Diinput</h3>
         <table class="stat-table">
           <thead>
-            <tr><th>Tanggal</th><th>Player</th><th>Lawan</th><th>Hasil</th><th>Goal</th><th>Assist</th><th>Umpan</th><th>Rating</th><th>Aksi</th></tr>
+            <tr><th>Tanggal</th><th>Player</th><th>Lawan</th><th>Hasil</th><th>Goal</th><th>Assist</th><th>Umpan</th><th>Defense</th><th>Rating</th><th>Aksi</th></tr>
           </thead>
           <tbody id="stats-all-body">
-            <tr><td colspan="9" style="color:var(--muted)">Memuat...</td></tr>
+            <tr><td colspan="10" style="color:var(--muted)">Memuat...</td></tr>
           </tbody>
         </table>
       </div>
@@ -138,10 +158,22 @@
   </div>
 </footer>
 
+
+<div class="stats-modal" id="stats-modal" aria-hidden="true">
+  <div class="stats-modal-card success" id="stats-modal-card" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title" aria-describedby="stats-modal-message">
+    <div class="stats-modal-icon" id="stats-modal-icon" aria-hidden="true">✓</div>
+    <h3 id="stats-modal-title">Berhasil</h3>
+    <p id="stats-modal-message"></p>
+    <div class="stats-modal-actions">
+      <button type="button" class="stats-modal-cancel" id="stats-modal-cancel" style="display:none">Batal</button>
+      <button type="button" class="stats-modal-ok" id="stats-modal-ok">OK</button>
+    </div>
+  </div>
+</div>
 <script src="../js/anti-inspect.js"></script>
 <script src="../js/config.js"></script>
 <script src="../js/main.js"></script>
 <script src="../js/auth.js"></script>
-<script src="../js/staff-stats.js"></script>
+<script src="../js/staff-stats.js?v=20261224-rbac-notice"></script>
 </body>
 </html>

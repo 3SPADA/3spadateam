@@ -15,6 +15,19 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+
+CREATE TABLE IF NOT EXISTS attendance_national_holidays (
+  holiday_date TEXT PRIMARY KEY,
+  holiday_name TEXT NOT NULL,
+  holiday_year INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS attendance_session_closures (
+  session_date TEXT PRIMARY KEY,
+  result TEXT NOT NULL CHECK(result IN ('closed','holiday')),
+  processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS attendance (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -1,33 +1,58 @@
 // Mengisi halaman Team dengan roster asli dari akun yang terdaftar (GET /api/roster).
 
-const AVATAR_COLORS = ['#ff2e4d', '#4a5568', '#33c17a', '#c9a227', '#6c7686', '#8a5cf6', '#2b9fd6'];
-
-function initialsFromName(name) {
-  const parts = name.trim().split(/\s+/);
-  const letters = parts.length >= 2 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
-  return letters.toUpperCase();
+function renderRoster(box, records, emptyMessage) {
+  box.replaceChildren();
+  if (!records.length) {
+    const empty = document.createElement('div');
+    empty.className = 'roster-empty';
+    empty.textContent = emptyMessage;
+    box.append(empty);
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  const groups = new Map();
+  records.forEach(record => {
+    const key = record.division_id ? String(record.division_id) : 'unassigned';
+    if (!groups.has(key)) groups.set(key, { name: record.division_name || 'Belum ditempatkan', color: record.division_color || '#777777', records: [] });
+    groups.get(key).records.push(record);
+  });
+  groups.forEach(group => {
+    const section = document.createElement('section');
+    section.className = 'roster-division';
+    const heading = document.createElement('div');
+    heading.className = 'roster-division-heading';
+    heading.style.setProperty('--division-color', group.color);
+    const title = document.createElement('h3');
+    title.textContent = group.name;
+    const count = document.createElement('span');
+    count.textContent = String(group.records.length) + ' anggota';
+    heading.append(title, count);
+    const cards = document.createElement('div');
+    cards.className = 'roster-division-cards';
+    group.records.forEach(record => cards.append(window.TeamCards.create(record)));
+    section.append(heading, cards);
+    fragment.append(section);
+  });
+  box.append(fragment);
+  if (box.classList.contains('active')) attachRosterChainFX(box);
 }
 
-function avatarColorFor(id) {
-  return AVATAR_COLORS[id % AVATAR_COLORS.length];
+function attachRosterChainFX(box) {
+  if (!box || !window.ChainFX) return;
+  box.querySelectorAll('.tc25-card-wrap').forEach(wadah => {
+    if (wadah.dataset.chainFxAttached === 'true') return;
+    const kartu = wadah.querySelector('.tc25-card');
+    if (!kartu || wadah.offsetWidth === 0 || wadah.offsetHeight === 0) return;
+    window.ChainFX.attach(wadah, kartu);
+    wadah.dataset.chainFxAttached = 'true';
+  });
 }
 
-function renderPlayerCard(p) {
-  const safeName = escapeHtml(p.full_name);
-  const photo = p.photo_url
-    ? `<img src="${escapeHtml(p.photo_url)}" alt="${safeName}" class="player-photo" style="width:100%; object-fit:cover;">`
-    : `<div class="player-photo" style="background:${avatarColorFor(p.id)};">${escapeHtml(initialsFromName(p.full_name))}</div>`;
-
-  return `
-    <div class="player-card">
-      ${photo}
-      <div class="player-info">
-        <div class="player-role">${escapeHtml((p.game_role || (p.role === 'staff' ? 'STAFF' : 'PLAYER')).toUpperCase())}${p.rank ? ' · ' + escapeHtml(p.rank) : ''}</div>
-        <div class="player-name">${safeName}</div>
-        <div class="player-tag">${p.ign ? '@' + escapeHtml(p.ign) : ''}</div>
-      </div>
-    </div>`;
-}
+window.addEventListener('team:tab-open', event => {
+  const group = event.detail && event.detail.group;
+  if (group === 'staff') attachRosterChainFX(document.getElementById('roster-staff'));
+  if (group === 'players') attachRosterChainFX(document.getElementById('roster-players'));
+});
 
 (async () => {
   const playersBox = document.getElementById('roster-players');
@@ -40,16 +65,19 @@ function renderPlayerCard(p) {
     const players = roster.filter(r => r.role === 'player');
     const staff = roster.filter(r => r.role === 'staff' || r.role === 'admin');
 
-    playersBox.innerHTML = players.length
-      ? players.map(renderPlayerCard).join('')
-      : '<div style="color:var(--muted); padding:20px;">Belum ada player terdaftar.</div>';
-
-    staffBox.innerHTML = staff.length
-      ? staff.map(renderPlayerCard).join('')
-      : '<div style="color:var(--muted); padding:20px;">Belum ada staff terdaftar.</div>';
+    renderRoster(playersBox, players, 'Belum ada player terdaftar.');
+    renderRoster(staffBox, staff, 'Belum ada staff terdaftar.');
   } catch (err) {
-    playersBox.innerHTML = '<div style="color:var(--loss); padding:20px;">Gagal memuat roster.</div>';
-    staffBox.innerHTML = '<div style="color:var(--loss); padding:20px;">Gagal memuat roster.</div>';
+    playersBox.replaceChildren();
+    staffBox.replaceChildren();
+    const playerError = document.createElement('div');
+    const staffError = document.createElement('div');
+    playerError.className = 'roster-empty';
+    staffError.className = 'roster-empty';
+    playerError.textContent = 'Gagal memuat roster.';
+    staffError.textContent = 'Gagal memuat roster.';
+    playersBox.append(playerError);
+    staffBox.append(staffError);
   }
 
   // ---------- ACHIEVEMENT ----------

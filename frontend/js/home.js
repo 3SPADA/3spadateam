@@ -1,3 +1,23 @@
+
+// Load current Weekly Player artwork and metadata from the admin-managed API.
+async function loadWeeklySpotlight() {
+  const image = document.getElementById('weekly-player-art-image');
+  if (!image) return;
+  try {
+    const res = await fetch(API_BASE + '/weekly-player');
+    const data = await res.json();
+    if (!res.ok || !data.active) return;
+    image.src = API_BASE + '/weekly-player/image?v=' + encodeURIComponent(data.updated_at || Date.now());
+    image.hidden = false;
+    const name = document.getElementById('weekly-player-name');
+    const ign = document.getElementById('weekly-player-ign');
+    if (name) name.textContent = data.name || 'ON THIS WEEK';
+    if (ign) ign.textContent = data.ign ? '@' + data.ign : '';
+  } catch (err) {
+    console.error('Gagal memuat Weekly Player:', err);
+  }
+}
+
 // Halaman Home sekarang mengambil event dan hasil match dari backend (teks umum
 // ditangani oleh js/content.js yang dimuat bersama di halaman ini).
 
@@ -58,6 +78,7 @@ function buildMatchFixtureCard(m) {
 }
 
 (async () => {
+  loadWeeklySpotlight();
   let eventsCache = [];
   let matchesCache = [];
 
@@ -103,16 +124,29 @@ function buildMatchFixtureCard(m) {
     console.error('Gagal memuat hasil match:', err);
   }
 
-  // ---------- MARQUEE DI HERO (gabungan event + match, auto-scroll) ----------
-  // Terinspirasi dari fixtured.com: strip kartu jadwal yang jalan otomatis di hero.
+  // ---------- ADMIN-MANAGED ANNOUNCEMENT / PARTNERSHIP MARQUEE ----------
+  const marqueeWrap = document.querySelector('.hero-marquee-wrap');
   const marquee = document.getElementById('hero-marquee');
-  if (marquee) {
-    const combined = [...matchesCache.map(buildMatchFixtureCard), ...eventsCache.map(buildEventFixtureCard)];
-    if (combined.length === 0) {
-      marquee.style.display = 'none';
-    } else {
-      // Digandakan dua kali biar animasi scroll-nya keliatan nyambung terus (looping mulus)
-      marquee.innerHTML = combined.join('') + combined.join('');
+  if (marqueeWrap && marquee) {
+    try {
+      const contentRes = await fetch(API_BASE + '/content');
+      const content = await contentRes.json();
+      const config = content.marquee_config ? JSON.parse(content.marquee_config) : null;
+      const today = new Date().toISOString().slice(0, 10);
+      const inSchedule = !config || ((!config.start_date || config.start_date <= today) && (!config.end_date || config.end_date >= today));
+      if (config && config.enabled === false || !inSchedule || (config && !config.message)) {
+        marqueeWrap.hidden = true;
+      } else {
+        const message = config?.message || 'THREE MINDS. ONE TEAM. • KALIMANTAN BARAT ESPORTS COMMUNITY • PLAY WITH PURPOSE.';
+        const type = config?.type || 'community';
+        const label = { community:'COMMUNITY', event:'EVENT', announcement:'ANNOUNCEMENT', sponsor:'SPONSOR', partnership:'PARTNERSHIP' }[type] || '3SPADA';
+        marquee.innerHTML = Array.from({length:4}, () => `<span class="marquee-item"><b>${label}</b><span>${escapeHtml(message)}</span><i aria-hidden="true">✦</i></span>`).join('');
+        marquee.dataset.speed = ['slow','normal','fast'].includes(config?.speed) ? config.speed : 'normal';
+        marqueeWrap.hidden = false;
+      }
+    } catch (err) {
+      console.error('Gagal memuat text running:', err);
+      marqueeWrap.hidden = true;
     }
   }
 
@@ -121,6 +155,22 @@ function buildMatchFixtureCard(m) {
     const res = await fetch(API_BASE + '/reports/top10');
     const top10 = await res.json();
     const list = document.getElementById('arrancar-list');
+
+    // Weekly Player identity is controlled by the admin spotlight metadata.
+    // The leaderboard may supply metrics/profile only when it matches that selection.
+    const spotlightName = document.getElementById('weekly-player-name')?.textContent?.trim().toLocaleLowerCase('id') || '';
+    const spotlightIgn = (document.getElementById('weekly-player-ign')?.textContent || '').replace(/^@/, '').trim().toLocaleLowerCase('id');
+    const matchedSpotlight = top10.find(p => {
+      const fullName = String(p?.full_name || '').trim().toLocaleLowerCase('id');
+      const ign = String(p?.ign || '').trim().toLocaleLowerCase('id');
+      return (spotlightName && fullName === spotlightName) || (spotlightIgn && ign === spotlightIgn);
+    }) || null;
+    const scoreEl = document.getElementById('weekly-player-score');
+    const profileLink = document.getElementById('weekly-player-profile-link');
+    if (scoreEl) scoreEl.textContent = matchedSpotlight?.overall_score ?? '—';
+    if (profileLink) profileLink.href = matchedSpotlight?.id
+      ? `team/?player=${encodeURIComponent(matchedSpotlight.id)}`
+      : 'team/';
 
     if (!res.ok || top10.length === 0) {
       list.innerHTML = '<li style="color:var(--muted); font-size:13px;">Belum ada data performa player.</li>';

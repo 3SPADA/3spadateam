@@ -1,3 +1,49 @@
+// Dialog konfirmasi terpusat agar tidak memakai popup native browser.
+function showAdminConfirm(message, options = {}) {
+  return new Promise(resolve => {
+    let overlay = document.getElementById('admin-confirm-overlay');
+    if (!overlay) {
+      const style = document.createElement('style');
+      style.id = 'admin-confirm-style';
+      style.textContent = ".admin-confirm-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:rgba(4,4,8,.78);backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}.admin-confirm-overlay.is-open{opacity:1;visibility:visible}.admin-confirm-card{width:min(100%,440px);padding:26px;background:var(--ink-2,#151519);border:1px solid var(--line,#303039);box-shadow:0 28px 90px #000c;color:var(--paper,#f4f4f6);transform:translateY(12px) scale(.98);transition:transform .18s ease}.admin-confirm-overlay.is-open .admin-confirm-card{transform:translateY(0) scale(1)}.admin-confirm-kicker{margin:0 0 7px;color:var(--red,#ff3154);font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.16em;text-transform:uppercase}.admin-confirm-title{margin:0 0 10px;font:700 30px 'Big Shoulders Display',sans-serif;text-transform:uppercase}.admin-confirm-message{margin:0;color:var(--muted,#a1a1aa);font-size:14px;line-height:1.65;white-space:pre-wrap}.admin-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}.admin-confirm-actions button{min-width:112px;padding:11px 16px;border:1px solid var(--line,#303039);font:600 12px 'IBM Plex Sans',sans-serif;cursor:pointer}.admin-confirm-cancel{background:transparent;color:var(--paper,#f4f4f6)}.admin-confirm-accept{background:var(--red,#ff3154);border-color:var(--red,#ff3154)!important;color:white}.admin-confirm-actions button:focus-visible{outline:2px solid white;outline-offset:3px}@media(max-width:480px){.admin-confirm-card{padding:22px 18px}.admin-confirm-actions{flex-direction:column-reverse}.admin-confirm-actions button{width:100%}}";
+      document.head.appendChild(style);
+      overlay = document.createElement('div');
+      overlay.id = 'admin-confirm-overlay';
+      overlay.className = 'admin-confirm-overlay';
+      overlay.innerHTML = '<section class="admin-confirm-card" role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message"><p class="admin-confirm-kicker">3SPADA ADMIN</p><h2 class="admin-confirm-title" id="admin-confirm-title">Konfirmasi tindakan</h2><p class="admin-confirm-message" id="admin-confirm-message"></p><div class="admin-confirm-actions"><button type="button" class="admin-confirm-cancel">Batal</button><button type="button" class="admin-confirm-accept">Ya, lanjutkan</button></div></section>';
+      document.body.appendChild(overlay);
+    }
+    const title = overlay.querySelector('#admin-confirm-title');
+    const body = overlay.querySelector('#admin-confirm-message');
+    const cancel = overlay.querySelector('.admin-confirm-cancel');
+    const accept = overlay.querySelector('.admin-confirm-accept');
+    title.textContent = options.title || 'Konfirmasi tindakan';
+    body.textContent = String(message || 'Apakah kamu yakin ingin melanjutkan?');
+    accept.textContent = options.confirmText || 'Ya, lanjutkan';
+    cancel.textContent = options.cancelText || 'Batal';
+    overlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    const finish = value => {
+      overlay.classList.remove('is-open');
+      document.body.style.overflow = '';
+      cancel.removeEventListener('click', onCancel);
+      accept.removeEventListener('click', onAccept);
+      overlay.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(value);
+    };
+    const onCancel = () => finish(false);
+    const onAccept = () => finish(true);
+    const onBackdrop = event => { if (event.target === overlay) finish(false); };
+    const onKey = event => { if (event.key === 'Escape') finish(false); };
+    cancel.addEventListener('click', onCancel);
+    accept.addEventListener('click', onAccept);
+    overlay.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+    requestAnimationFrame(() => cancel.focus());
+  });
+}
+
 // Halaman ini butuh js/auth.js dimuat lebih dulu (pakai getToken, clearToken, API_BASE, showMsg)
 
 const adminRoot = document.getElementById('admin-root');
@@ -27,6 +73,9 @@ if (adminRoot) {
       adminRoot.style.display = 'block';
 
       setupTabs();
+      document.getElementById('weekly-player-form').addEventListener('submit', handleWeeklyPlayerSubmit);
+      document.getElementById('weekly-player-image').addEventListener('change', previewWeeklyPlayerFile);
+      document.getElementById('weekly-player-delete').addEventListener('click', handleWeeklyPlayerDelete);
       document.getElementById('event-form').addEventListener('submit', handleEventSubmit);
       document.getElementById('event-cancel-btn').addEventListener('click', exitEventEditMode);
       document.getElementById('match-form').addEventListener('submit', handleMatchSubmit);
@@ -36,18 +85,33 @@ if (adminRoot) {
       document.getElementById('ach-form').addEventListener('submit', handleAchSubmit);
       document.getElementById('ach-cancel-btn').addEventListener('click', exitAchEditMode);
       document.getElementById('content-form').addEventListener('submit', handleContentSubmit);
+      document.getElementById('marquee-form').addEventListener('submit', handleMarqueeSubmit);
+      document.getElementById('marquee-message').addEventListener('input', updateMarqueePreview);
       document.getElementById('att-form').addEventListener('submit', handleAttSubmit);
       document.getElementById('att-cancel-btn').addEventListener('click', exitAttEditMode);
 
       document.getElementById('event-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('match-date').value = new Date().toISOString().slice(0, 10);
 
+      await loadWeeklyPlayer();
       await loadEvents();
       await loadMatches();
       await loadSponsors();
       await loadAchievements();
       await loadContent();
+      await loadMarqueeConfig();
       await loadAccounts(_adminAuthHeaders);
+      document.getElementById('division-form').addEventListener('submit', handleDivisionSubmit);
+      document.getElementById('division-edit-form').addEventListener('submit', handleDivisionEditSubmit);
+      document.getElementById('division-edit-cancel').addEventListener('click', closeDivisionEditModal);
+      document.getElementById('division-edit-cancel-bottom').addEventListener('click', closeDivisionEditModal);
+      document.getElementById('division-edit-modal').addEventListener('click', event => {
+        if (event.target.id === 'division-edit-modal') closeDivisionEditModal();
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeDivisionEditModal();
+      });
+      await loadDivisionAdmin();
       await loadAttendanceAdmin();
     } catch (err) {
       console.error(err);
@@ -61,12 +125,16 @@ if (adminRoot) {
 }
 
 function setupTabs() {
-  document.querySelectorAll('.admin-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('active', t === tab));
-      document.querySelectorAll('.admin-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab.dataset.panel));
-    });
-  });
+  const tabs = [...document.querySelectorAll('.admin-tab')];
+  const activate = panel => {
+    const tab = tabs.find(item => item.dataset.panel === panel);
+    if (!tab) return;
+    tabs.forEach(item => item.classList.toggle('active', item === tab));
+    document.querySelectorAll('.admin-panel').forEach(item => item.classList.toggle('active', item.id === 'panel-' + panel));
+  };
+  tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.panel)));
+  const requested = new URLSearchParams(window.location.search).get('panel');
+  if (requested) activate(requested);
 }
 
 // ================= EVENT =================
@@ -161,7 +229,7 @@ function exitEventEditMode() {
 }
 
 async function handleEventDelete(id) {
-  if (!confirm('Hapus event ini?')) return;
+  if (!(await showAdminConfirm('Hapus event ini?', { title: 'Hapus event', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('event-form-msg');
   try {
     const res = await fetch(`${API_BASE}/events/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -267,7 +335,7 @@ function exitMatchEditMode() {
 }
 
 async function handleMatchDelete(id) {
-  if (!confirm('Hapus hasil pertandingan ini?')) return;
+  if (!(await showAdminConfirm('Hapus hasil pertandingan ini?', { title: 'Hapus hasil', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('match-form-msg');
   try {
     const res = await fetch(`${API_BASE}/matches/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -368,7 +436,7 @@ function exitSponsorEditMode() {
 }
 
 async function handleSponsorDelete(id) {
-  if (!confirm('Hapus sponsor ini?')) return;
+  if (!(await showAdminConfirm('Hapus sponsor ini?', { title: 'Hapus sponsor', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('sponsor-form-msg');
   try {
     const res = await fetch(`${API_BASE}/sponsors/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -434,6 +502,69 @@ async function handleContentSubmit(e) {
   }
 }
 
+// ================= TEXT RUNNING / PARTNERSHIP BAR =================
+function readMarqueeForm() {
+  return {
+    enabled: document.getElementById('marquee-enabled').value === 'true',
+    type: document.getElementById('marquee-type').value,
+    message: document.getElementById('marquee-message').value.trim(),
+    speed: document.getElementById('marquee-speed').value,
+    priority: document.getElementById('marquee-priority').value,
+    start_date: document.getElementById('marquee-start').value,
+    end_date: document.getElementById('marquee-end').value
+  };
+}
+
+function updateMarqueePreview() {
+  const preview = document.getElementById('marquee-admin-preview');
+  if (preview) preview.textContent = document.getElementById('marquee-message').value.trim() || 'Preview pesan berjalan';
+}
+
+async function loadMarqueeConfig() {
+  try {
+    const res = await fetch(API_BASE + '/content');
+    const content = await res.json();
+    const config = content.marquee_config ? JSON.parse(content.marquee_config) : {};
+    document.getElementById('marquee-enabled').value = String(config.enabled !== false);
+    document.getElementById('marquee-type').value = config.type || 'community';
+    document.getElementById('marquee-message').value = config.message || 'THREE MINDS. ONE TEAM. • KALIMANTAN BARAT ESPORTS COMMUNITY • PLAY WITH PURPOSE.';
+    document.getElementById('marquee-speed').value = config.speed || 'normal';
+    document.getElementById('marquee-priority').value = config.priority || 'normal';
+    document.getElementById('marquee-start').value = config.start_date || '';
+    document.getElementById('marquee-end').value = config.end_date || '';
+    updateMarqueePreview();
+  } catch (err) {
+    console.error('Gagal memuat konfigurasi text running:', err);
+    showMsg(document.getElementById('marquee-form-msg'), 'Gagal memuat konfigurasi.', 'error');
+  }
+}
+
+async function handleMarqueeSubmit(e) {
+  e.preventDefault();
+  const msg = document.getElementById('marquee-form-msg');
+  const config = readMarqueeForm();
+  if (config.message.length > 240) {
+    showMsg(msg, 'Pesan maksimal 240 karakter.', 'error');
+    return;
+  }
+  if (config.start_date && config.end_date && config.end_date < config.start_date) {
+    showMsg(msg, 'Tanggal akhir tidak boleh sebelum tanggal mulai.', 'error');
+    return;
+  }
+  try {
+    const res = await fetch(API_BASE + '/content', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify({ marquee_config: JSON.stringify(config) })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal menyimpan text running');
+    showMsg(msg, 'Text running berhasil disimpan.', 'success');
+  } catch (err) {
+    showMsg(msg, err.message, 'error');
+  }
+}
+
 // ================= KELOLA AKUN =================
 async function loadAccounts(authHeaders) {
   const tbody = document.getElementById('accounts-body');
@@ -483,7 +614,7 @@ async function handleRoleChange(select, authHeaders) {
   const roleLabel = { community: 'Komunitas', player: 'Player', staff: 'Staff' };
   const msg = document.getElementById('accounts-msg');
 
-  if (!confirm(`Ubah status "${name}" jadi ${roleLabel[newRole]}?`)) {
+  if (!(await showAdminConfirm(`Ubah status "${name}" jadi ${roleLabel[newRole]}?`, { title: 'Ubah role anggota', confirmText: 'Ubah role' }))) {
     select.value = select.dataset.previousValue;
     return;
   }
@@ -505,7 +636,7 @@ async function handleRoleChange(select, authHeaders) {
 }
 
 async function handleAccountDelete(id, name, authHeaders) {
-  if (!confirm(`Hapus akun "${name}"? Data absen dan statistik pertandingannya ikut terhapus. Tidak bisa dibatalkan.`)) return;
+  if (!(await showAdminConfirm(`Hapus akun "${name}"? Data absen dan statistik pertandingannya ikut terhapus. Tidak bisa dibatalkan.`, { title: 'Hapus akun', confirmText: 'Hapus permanen' }))) return;
   const msg = document.getElementById('accounts-msg');
   try {
     const res = await fetch(`${API_BASE}/admin/users/${id}`, { method: 'DELETE', headers: authHeaders });
@@ -652,7 +783,7 @@ function exitAttEditMode() {
 }
 
 async function handleAttDelete(id) {
-  if (!confirm('Hapus data absen ini?')) return;
+  if (!(await showAdminConfirm('Hapus data absen ini?', { title: 'Hapus absensi', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('att-form-msg');
   try {
     const res = await fetch(`${API_BASE}/admin/attendance/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -756,7 +887,7 @@ function exitAchEditMode() {
 }
 
 async function handleAchDelete(id) {
-  if (!confirm('Hapus achievement ini?')) return;
+  if (!(await showAdminConfirm('Hapus achievement ini?', { title: 'Hapus achievement', confirmText: 'Hapus' }))) return;
   const msg = document.getElementById('ach-form-msg');
   try {
     const res = await fetch(`${API_BASE}/achievements/${id}`, { method: 'DELETE', headers: _adminAuthHeaders });
@@ -768,4 +899,253 @@ async function handleAchDelete(id) {
   } catch (err) {
     showMsg(msg, err.message, 'error');
   }
+}
+
+
+// ================= WEEKLY PLAYER SPOTLIGHT =================
+function previewWeeklyPlayerFile() {
+  const file = document.getElementById('weekly-player-image').files[0];
+  if (!file) return;
+  const preview = document.getElementById('weekly-player-preview');
+  const empty = document.getElementById('weekly-player-empty');
+  if (file.type !== 'image/png' || file.size > 4 * 1024 * 1024) {
+    showMsg(document.getElementById('weekly-player-msg'), 'Pilih file PNG maksimal 4 MB.', 'error');
+    document.getElementById('weekly-player-image').value = '';
+    return;
+  }
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+  empty.style.display = 'none';
+}
+
+async function loadWeeklyPlayer() {
+  const preview = document.getElementById('weekly-player-preview');
+  const empty = document.getElementById('weekly-player-empty');
+  const current = document.getElementById('weekly-player-current');
+  try {
+    const res = await fetch(API_BASE + '/weekly-player');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal memuat spotlight');
+    if (!data.active) {
+      preview.style.display = 'none';
+      empty.style.display = 'block';
+      current.textContent = 'Belum ada spotlight aktif.';
+      document.getElementById('weekly-player-delete').style.display = 'none';
+      return;
+    }
+    preview.src = API_BASE + '/weekly-player/image?v=' + encodeURIComponent(data.updated_at || Date.now());
+    preview.style.display = 'block';
+    empty.style.display = 'none';
+    document.getElementById('weekly-player-name-input').value = data.name || '';
+    document.getElementById('weekly-player-ign-input').value = data.ign || '';
+    document.getElementById('weekly-player-start').value = data.start_date || '';
+    document.getElementById('weekly-player-end').value = data.end_date || '';
+    document.getElementById('weekly-player-delete').style.display = 'block';
+    current.textContent = 'Terpasang: ' + (data.name || data.ign || 'Weekly Player') +
+      (data.start_date ? ' · ' + data.start_date : '') + (data.end_date ? ' — ' + data.end_date : '');
+    document.getElementById('weekly-player-image').required = false;
+  } catch (err) {
+    current.textContent = err.message;
+  }
+}
+
+async function handleWeeklyPlayerSubmit(e) {
+  e.preventDefault();
+  const msg = document.getElementById('weekly-player-msg');
+  const fileInput = document.getElementById('weekly-player-image');
+  const file = fileInput.files[0];
+  if (!file) {
+    showMsg(msg, 'Pilih PNG pemain yang akan dipublikasikan.', 'error');
+    return;
+  }
+  if (file.type !== 'image/png' || file.size > 4 * 1024 * 1024) {
+    showMsg(msg, 'File harus PNG dan maksimal 4 MB.', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const submit = document.getElementById('weekly-player-submit');
+    submit.disabled = true;
+    submit.textContent = 'Mengunggah...';
+    try {
+      const res = await fetch(API_BASE + '/weekly-player', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+        body: JSON.stringify({
+          image_data: reader.result,
+          name: document.getElementById('weekly-player-name-input').value.trim(),
+          ign: document.getElementById('weekly-player-ign-input').value.trim(),
+          start_date: document.getElementById('weekly-player-start').value,
+          end_date: document.getElementById('weekly-player-end').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal mengunggah PNG');
+      showMsg(msg, 'Weekly Player berhasil dipublikasikan.', 'success');
+      fileInput.value = '';
+      fileInput.required = false;
+      await loadWeeklyPlayer();
+    } catch (err) {
+      showMsg(msg, err.message, 'error');
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Publikasikan Spotlight';
+    }
+  };
+  reader.onerror = () => showMsg(msg, 'File tidak dapat dibaca.', 'error');
+  reader.readAsDataURL(file);
+}
+
+async function handleWeeklyPlayerDelete() {
+  if (!(await showAdminConfirm('Hapus Weekly Player Spotlight dari halaman utama?', { title: 'Hapus spotlight', confirmText: 'Hapus' }))) return;
+  const msg = document.getElementById('weekly-player-msg');
+  try {
+    const res = await fetch(API_BASE + '/weekly-player', { method: 'DELETE', headers: _adminAuthHeaders });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal menghapus spotlight');
+    showMsg(msg, 'Spotlight berhasil dihapus.', 'success');
+    document.getElementById('weekly-player-form').reset();
+    document.getElementById('weekly-player-image').required = true;
+    await loadWeeklyPlayer();
+  } catch (err) {
+    showMsg(msg, err.message, 'error');
+  }
+}
+
+// ================= DIVISION MANAGEMENT =================
+async function loadDivisionAdmin() {
+  const body = document.getElementById('division-roster-body');
+  const list = document.getElementById('division-list-body');
+  const msg = document.getElementById('division-roster-msg');
+  try {
+    const [divisionRes, rosterRes] = await Promise.all([
+      fetch(API_BASE + '/admin/divisions', { headers: _adminAuthHeaders }),
+      fetch(API_BASE + '/roster')
+    ]);
+    const divisions = await divisionRes.json();
+    const roster = await rosterRes.json();
+    if (!divisionRes.ok) throw new Error(divisions.error || 'Gagal memuat divisi');
+    const active = divisions.filter(d => d.status === 'active');
+    list.innerHTML = divisions.length ? divisions.map(d => '<tr><td><strong>' + escapeHtml(d.name) + '</strong><br><small>' + escapeHtml(d.slug) + '</small></td><td>' + d.member_count + '</td><td>' + (d.status === 'active' ? 'Aktif' : 'Diarsipkan') + '</td><td><button type="button" class="row-action edit division-edit" data-id="' + d.id + '">Edit</button><button type="button" class="row-action edit division-history" data-id="' + d.id + '">Riwayat</button><button type="button" class="row-action delete division-status" data-id="' + d.id + '" data-status="' + (d.status === 'active' ? 'archived' : 'active') + '">' + (d.status === 'active' ? 'Arsipkan' : 'Aktifkan') + '</button></td></tr>').join('') : '<tr><td colspan="4">Belum ada divisi.</td></tr>';
+    list.querySelectorAll('.division-edit').forEach(button => button.addEventListener('click', () => editDivision(button.dataset.id, divisions)));
+    list.querySelectorAll('.division-history').forEach(button => button.addEventListener('click', () => loadDivisionHistory(button.dataset.id)));
+    list.querySelectorAll('.division-status').forEach(button => button.addEventListener('click', () => updateDivisionStatus(button.dataset.id, button.dataset.status)));
+    if (!roster.length) { body.innerHTML = '<tr><td colspan="4">Belum ada anggota roster.</td></tr>'; return; }
+    body.innerHTML = roster.map(member => {
+      const options = ['<option value="">Belum ditempatkan</option>'].concat(active.map(d => '<option value="' + d.id + '" ' + (String(member.division_id || '') === String(d.id) ? 'selected' : '') + '>' + escapeHtml(d.name) + '</option>')).join('');
+      return '<tr><td>' + escapeHtml(member.full_name) + '</td><td>' + escapeHtml(member.role) + '</td><td><select class="division-member-select" data-id="' + member.id + '">' + options + '</select></td><td><button type="button" class="row-action edit division-save" data-id="' + member.id + '">Simpan</button></td></tr>';
+    }).join('');
+    body.querySelectorAll('.division-save').forEach(button => button.addEventListener('click', () => saveMemberDivision(button.dataset.id)));
+    showMsg(msg, 'Divisi dan roster berhasil dimuat.', 'success');
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="4">Gagal memuat data divisi.</td></tr>';
+    list.innerHTML = '<tr><td colspan="4">Gagal memuat divisi.</td></tr>';
+    showMsg(msg, error.message, 'error');
+  }
+}
+
+function editDivision(id, divisions) {
+  const division = divisions.find(item => String(item.id) === String(id));
+  if (!division) return;
+  document.getElementById('division-edit-id').value = division.id;
+  document.getElementById('division-edit-name').value = division.name || '';
+  document.getElementById('division-edit-slug').value = division.slug || '';
+  document.getElementById('division-edit-description').value = division.description || '';
+  document.getElementById('division-edit-color').value = division.color || '#ff2e4d';
+  document.getElementById('division-edit-order').value = Number(division.sort_order || 0);
+  document.getElementById('division-edit-msg').textContent = '';
+  const modal = document.getElementById('division-edit-modal');
+  modal.classList.add('is-open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+  document.getElementById('division-edit-name').focus();
+}
+function closeDivisionEditModal() {
+  const modal = document.getElementById('division-edit-modal');
+  if (!modal) return;
+  modal.classList.remove('is-open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('modal-open');
+}
+async function handleDivisionEditSubmit(event) {
+  event.preventDefault();
+  const id = document.getElementById('division-edit-id').value;
+  const msg = document.getElementById('division-edit-msg');
+  const body = {
+    name: document.getElementById('division-edit-name').value.trim(),
+    slug: document.getElementById('division-edit-slug').value.trim(),
+    description: document.getElementById('division-edit-description').value.trim(),
+    color: document.getElementById('division-edit-color').value,
+    sort_order: Number(document.getElementById('division-edit-order').value) || 0
+  };
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Gagal memperbarui divisi');
+    closeDivisionEditModal();
+    showMsg(document.getElementById('division-roster-msg'), 'Divisi berhasil diperbarui.', 'success');
+    await loadDivisionAdmin();
+  } catch (error) {
+    showMsg(msg, error.message, 'error');
+  }
+}
+
+async function updateDivisionStatus(id, status) {
+  const label = status === 'archived' ? 'mengarsipkan' : 'mengaktifkan kembali';
+  if (!(await showAdminConfirm('Yakin ' + label + ' divisi ini?', { title: 'Konfirmasi status divisi', confirmText: 'Ya, lanjutkan' }))) return;
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions/' + id + '/status', { method: 'PATCH', headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders }, body: JSON.stringify({ status }) });
+    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Gagal mengubah status divisi');
+    showMsg(document.getElementById('division-roster-msg'), 'Status divisi diperbarui.', 'success'); await loadDivisionAdmin();
+  } catch (error) { showMsg(document.getElementById('division-roster-msg'), error.message, 'error'); }
+}
+
+async function loadDivisionHistory(id) {
+  const body = document.getElementById('division-history-body');
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions/' + id + '/history', { headers: _adminAuthHeaders });
+    const rows = await response.json(); if (!response.ok) throw new Error(rows.error || 'Gagal memuat riwayat');
+    body.innerHTML = rows.length ? rows.map(row => '<tr><td>' + escapeHtml(new Date(row.changed_at).toLocaleString('id-ID')) + '</td><td>' + escapeHtml(row.full_name || ('ID ' + row.member_id)) + '</td><td>' + escapeHtml(row.from_division_name || 'Belum ditempatkan') + '</td><td>' + escapeHtml(row.to_division_name || 'Belum ditempatkan') + '</td><td>' + escapeHtml(row.note || '-') + '</td></tr>').join('') : '<tr><td colspan="5">Belum ada riwayat perpindahan.</td></tr>';
+  } catch (error) { body.innerHTML = '<tr><td colspan="5">' + escapeHtml(error.message) + '</td></tr>'; }
+}
+async function handleDivisionSubmit(event) {
+  event.preventDefault();
+  const msg = document.getElementById('division-form-msg');
+  const name = document.getElementById('division-name').value.trim();
+  const slugInput = document.getElementById('division-slug').value.trim();
+  const slug = slugInput || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  try {
+    const response = await fetch(API_BASE + '/admin/divisions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify({ name, slug, description: document.getElementById('division-description').value, color: document.getElementById('division-color').value, sort_order: Number(document.getElementById('division-order').value) || 0 })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Gagal membuat divisi');
+    document.getElementById('division-form').reset();
+    document.getElementById('division-color').value = '#ff2e4d';
+    showMsg(msg, 'Divisi berhasil ditambahkan.', 'success');
+    await loadDivisionAdmin();
+  } catch (error) { showMsg(msg, error.message, 'error'); }
+}
+
+async function saveMemberDivision(memberId) {
+  const select = document.querySelector('.division-member-select[data-id="' + memberId + '"]');
+  if (!select) return;
+  const msg = document.getElementById('division-roster-msg');
+  try {
+    const response = await fetch(API_BASE + '/admin/users/' + memberId + '/division', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ..._adminAuthHeaders },
+      body: JSON.stringify({ division_id: select.value || null })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Gagal memindahkan anggota');
+    showMsg(msg, 'Penempatan divisi anggota diperbarui.', 'success');
+    await loadDivisionAdmin();
+  } catch (error) { showMsg(msg, error.message, 'error'); }
 }
