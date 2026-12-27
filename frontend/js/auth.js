@@ -354,27 +354,54 @@ function renderAttendanceCalendar(rows) {
   (Array.isArray(rows) ? rows : []).forEach(row => {
     const date = String(row.session_date || '').slice(0,10);
     const status = ['hadir','izin','alpha','libur'].includes(row.status) ? row.status : '';
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && status) byDate.set(date,status);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && status) {
+      byDate.set(date, { status, note: String(row.note || '') });
+    }
   });
+
+  const holidayShortName = (name) => {
+    const value = String(name || '').toLowerCase();
+    if (value.includes('tahun baru masehi')) return 'TAHUN BARU';
+    if (value.includes('isra mikraj')) return 'ISRA MIKRAJ';
+    if (value.includes('imlek')) return 'IMLEK';
+    if (value.includes('nyepi')) return 'NYEPI';
+    if (value.includes('idulfitri')) return 'IDUL FITRI';
+    if (value.includes('wafat yesus')) return 'WAFAT YESUS';
+    if (value.includes('paskah') || value.includes('kebangkitan yesus')) return 'PASKAH';
+    if (value.includes('hari buruh')) return 'HARI BURUH';
+    if (value.includes('kenaikan yesus')) return 'KENAIKAN YESUS';
+    if (value.includes('iduladha')) return 'IDUL ADHA';
+    if (value.includes('waisak')) return 'WAISAK';
+    if (value.includes('pancasila')) return 'PANCASILA';
+    if (value.includes('muharam')) return '1 MUHARAM';
+    if (value.includes('kemerdekaan')) return 'KEMERDEKAAN RI';
+    if (value.includes('maulid nabi')) return 'MAULID NABI';
+    if (value.includes('natal')) return 'NATAL';
+    return String(name || 'LIBUR NASIONAL').toLocaleUpperCase('id-ID');
+  };
 
   const counts = {hadir:0, izin:0, alpha:0, libur:0};
   const monthKey = year + '-' + String(month+1).padStart(2,'0') + '-';
-  for (const [date,status] of byDate.entries()) {
-    if (date.startsWith(monthKey)) counts[status]++;
+  for (const [date,entry] of byDate.entries()) {
+    if (date.startsWith(monthKey)) counts[entry.status]++;
   }
   const monthTitle = new Date(year,month,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
   const leading = Array.from({length:firstOffset},()=>'<div class="attendance-calendar-day is-empty" aria-hidden="true"></div>');
   const dayCells = [];
-  const labels = {hadir:'HADIR',izin:'IZIN',alpha:'ALPHA',libur:'LIBUR'};
+  const labels = {hadir:'HADIR',izin:'IZIN',alpha:'ALPHA'};
   for (let day=1; day<=daysInMonth; day++) {
     const dateKey = monthKey + String(day).padStart(2,'0');
-    const status = byDate.get(dateKey) || '';
+    const entry = byDate.get(dateKey);
+    const status = entry?.status || '';
     const todayClass = dateKey === todayKey ? ' is-today' : '';
     const statusClass = status ? ' status-' + status : '';
-    const mark = status ? labels[status] : '&nbsp;';
-    const holidayName = status === 'libur' ? (rows.find(row => String(row.session_date).slice(0,10) === dateKey && row.status === 'libur')?.note || 'Hari libur nasional') : '';
-    const aria = status ? day + ' ' + (status === 'libur' ? escapeHtml(holidayName) : labels[status].toLowerCase()) : String(day);
-    dayCells.push(`<div class="attendance-calendar-day${statusClass}${todayClass}" aria-label="${aria}"><span class="attendance-day-number">${day}</span><span class="attendance-day-mark">${mark}</span></div>`);
+    const holidayName = status === 'libur' ? (entry.note || 'Hari libur nasional') : '';
+    const mark = status === 'libur' ? holidayShortName(holidayName) : (status ? labels[status] : '&nbsp;');
+    const aria = status === 'libur'
+      ? day + ' ' + holidayName
+      : (status ? day + ' ' + labels[status].toLowerCase() : String(day));
+    const title = status === 'libur' ? ` title="${escapeHtml(holidayName)}"` : '';
+    dayCells.push(`<div class="attendance-calendar-day${statusClass}${todayClass}" aria-label="${escapeHtml(aria)}"${title}><span class="attendance-day-number">${day}</span><span class="attendance-day-mark">${escapeHtml(mark)}</span></div>`);
   }
   const futureMonth = year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth());
   const emptyNote = (Array.isArray(rows) && rows.length === 0)
