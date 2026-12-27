@@ -1021,14 +1021,21 @@ export default {
         if (!slug) return json({ error: "ID turnamen Challonge tidak ditemukan" }, 400, origin);
         const headers = { "Accept": "application/json", "Content-Type": "application/vnd.api+json", "Authorization-Type": "v1", "Authorization": env.CHALLONGE_API_KEY };
         const apiRoot = "https://api.challonge.com/v2.1/tournaments/" + encodeURIComponent(slug);
-        const [tournamentResponse, matchesResponse, participantsResponse] = await Promise.all([
-          fetch(apiRoot + ".json", { headers }), fetch(apiRoot + "/matches.json?per_page=100", { headers }), fetch(apiRoot + "/participants.json?per_page=100", { headers })
-        ]);
-        if (!tournamentResponse.ok || !matchesResponse.ok || !participantsResponse.ok) {
-          const failed = [tournamentResponse, matchesResponse, participantsResponse].find(response => !response.ok);
-          return json({ error: "Challonge API gagal mengambil data turnamen (HTTP " + failed.status + "). Periksa API key dan akses turnamen." }, 502, origin);
+        const tournamentResponse = await fetch(apiRoot + ".json", { headers });
+        if (!tournamentResponse.ok) {
+          return json({ error: "Challonge gagal menemukan turnamen berdasarkan URL (HTTP " + tournamentResponse.status + "). Pastikan URL benar dan turnamen dapat diakses oleh akun pemilik API Key.", failed_resource: "tournament" }, 502, origin);
         }
-        const [tp, mp, pp] = await Promise.all([tournamentResponse.json(), matchesResponse.json(), participantsResponse.json()]);
+        const tp = await tournamentResponse.json();
+        const tournamentId = tp.data?.id || slug;
+        const [matchesResponse, participantsResponse] = await Promise.all([
+          fetch("https://api.challonge.com/v2.1/tournaments/" + encodeURIComponent(tournamentId) + "/matches.json?per_page=100", { headers }),
+          fetch("https://api.challonge.com/v2.1/tournaments/" + encodeURIComponent(tournamentId) + "/participants.json?per_page=100", { headers })
+        ]);
+        if (!matchesResponse.ok || !participantsResponse.ok) {
+          const failed = !matchesResponse.ok ? matchesResponse : participantsResponse;
+          return json({ error: "Challonge gagal mengambil " + (!matchesResponse.ok ? "matches" : "participants") + " (HTTP " + failed.status + ").", failed_resource: !matchesResponse.ok ? "matches" : "participants" }, 502, origin);
+        }
+        const [mp, pp] = await Promise.all([matchesResponse.json(), participantsResponse.json()]);
         const t = tp.data?.attributes || {};
         const participants = (pp.data || []).map(item => { const a = item.attributes || {}; return { id: item.id, name: a.name || a.username || "TBD", seed: a.seed ?? null }; });
         const matches = (mp.data || []).map(item => { const a = item.attributes || {}; return { id: item.id, round: a.round, identifier: a.identifier, player1_id: a.player1_id, player2_id: a.player2_id, winner_id: a.winner_id, scores: a.scores || "", state: a.state || "pending", order: a.suggested_play_order || 0 }; });
