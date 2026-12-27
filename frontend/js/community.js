@@ -65,7 +65,7 @@ function applyCommunityFilters() {
   const total = document.getElementById('community-result-count');
   const empty = document.getElementById('community-empty');
   if (total) total.textContent = String(visible).padStart(2, '0');
-  if (empty) empty.hidden = visible !== 0;
+  if (empty) empty.hidden = communityMembers.length === 0 || visible !== 0;
 }
 function setCommunityFilter(role) {
   activeCommunityRole = role;
