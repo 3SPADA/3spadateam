@@ -155,6 +155,10 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
 @media(max-width:480px){.story-grid{grid-template-columns:1fr}.story-card.featured{grid-column:auto}.story-image,.story-card.featured .story-image{height:180px;min-height:180px}.story-image img,.story-card.featured .story-image img{width:144px}.story-image.is-cutout img{width:154px;height:154px}.story-copy h3,.story-card.featured .story-copy h3{font-size:25px}.story-quote,.story-card.featured .story-quote{font-size:19px}}
 </style>
 
+
+<style>
+.bracket-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.bracket-refresh{border:1px solid #4c4651;background:#15141b;color:#eee;padding:10px 12px;font:600 9px var(--mono);letter-spacing:.07em;cursor:pointer}.bracket-refresh:hover:not(:disabled){border-color:#a33b52;color:#ff9aaa}.bracket-refresh:disabled{opacity:.55;cursor:wait}.bracket-match-status{color:#9c96a2}.bracket-match.is-live{border-color:#9b3549;box-shadow:0 0 18px #ff304f18}.bracket-match.is-live .bracket-match-status{color:#ff8799}.bracket-round-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.bracket-round-title small{color:#8c7780;font:500 7px var(--mono);letter-spacing:.1em}.bracket-match-state b{color:#ff9aaa}.bracket-champion{margin-top:14px;padding:16px 18px;border:1px solid #725b35;background:linear-gradient(120deg,#2b2115,#141218);display:flex;align-items:center;justify-content:space-between;gap:14px}.bracket-champion small{color:#e7bc6b;font:600 8px var(--mono);letter-spacing:.14em}.bracket-champion strong{font:800 26px/.9 var(--display);color:#fff}.bracket-refresh:focus-visible,.bracket-open-source:focus-visible{outline:2px solid #ff8799;outline-offset:3px}@media(max-width:680px){.bracket-actions{width:100%;flex-wrap:wrap}.bracket-refresh,.bracket-open-source{flex:1;justify-content:center;text-align:center}.bracket-champion{align-items:flex-start;flex-direction:column}}
+</style>
 </head>
 <body>
 <header>
@@ -258,7 +262,7 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
  <div class="tourney-shell native-bracket-shell">
   <div class="tourney-top"><div class="tourney-title"><div class="tourney-mark">3S</div><div><small>3SPADA COMMUNITY TOURNAMENT</small><h3 id="communityBracketTitle">LIVE BRACKET</h3></div></div><div class="live-status" id="communityBracketStatus" aria-live="polite"><i></i> CONNECTING</div></div>
   <div class="tourney-content">
-   <div class="native-bracket-heading"><div><span class="eyebrow">OFFICIAL TOURNAMENT DATA</span><h3 id="bracketTournamentName">COMMUNITY BRACKET</h3><p id="bracketTournamentMeta">Menyiapkan data pertandingan…</p></div><a class="bracket-open-source" id="communityBracketAdminLink" href="#" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></div>
+   <div class="native-bracket-heading"><div><span class="eyebrow">OFFICIAL TOURNAMENT DATA</span><h3 id="bracketTournamentName">COMMUNITY BRACKET</h3><p id="bracketTournamentMeta">Menyiapkan data pertandingan…</p></div><div class="bracket-actions"><button class="bracket-refresh" id="communityBracketRefresh" type="button">↻ REFRESH</button><a class="bracket-open-source" id="communityBracketAdminLink" href="#" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></div></div>
    <div class="bracket-summary" id="bracketSummary" hidden><div><small>PARTICIPANTS</small><strong id="bracketParticipants">—</strong></div><div><small>MATCHES</small><strong id="bracketMatches">—</strong></div><div><small>STATUS</small><strong id="bracketState">—</strong></div></div>
    <div class="native-bracket-scroll" id="nativeBracketScroll" hidden><div class="native-bracket-rounds" id="nativeBracketRounds"></div></div>
    <div class="bracket-source-empty" id="communityBracketEmpty"><small>TOURNAMENT CENTER / LIVE BRACKET</small><h3>BRACKET DATA NOT READY</h3><p>Bracket native 3SPADA akan muncul setelah sumber Challonge dan API key terhubung.</p></div>
@@ -287,16 +291,93 @@ document.querySelectorAll('.story-filter').forEach(button=>button.addEventListen
 const toggle=document.getElementById('mobileToggle'),menu=document.getElementById('menu');toggle?.addEventListener('click',()=>{const open=menu.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open))});
 const rail=document.getElementById('creatorRail');document.getElementById('prevCreator')?.addEventListener('click',()=>rail?.scrollBy({left:-260,behavior:'smooth'}));document.getElementById('nextCreator')?.addEventListener('click',()=>rail?.scrollBy({left:260,behavior:'smooth'}));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-(async()=>{const $=id=>document.getElementById(id),status=$('communityBracketStatus'),empty=$('communityBracketEmpty'),setStatus=(v,ok=false)=>{status.lastChild.textContent=' '+v;status.classList.toggle('is-connected',ok)};
-try{const response=await fetch(API_BASE+'/community-bracket/data',{headers:{Accept:'application/json'}}),data=await response.json();if(!response.ok)throw Error(data.error||'Bracket data unavailable');if(!data.url){$('bracketTournamentName').textContent='NO ACTIVE TOURNAMENT';$('bracketTournamentMeta').textContent='Admin belum mengatur sumber bracket.';return}
-$('communityBracketAdminLink').href=data.url;$('bracketTournamentName').textContent=data.tournament?.name||'COMMUNITY TOURNAMENT';$('bracketTournamentMeta').textContent=[data.tournament?.state,data.tournament?.tournament_type].filter(Boolean).join(' · ');
-const participants=data.participants||[],matches=data.matches||[]; $('bracketParticipants').textContent=participants.length;$('bracketMatches').textContent=matches.length;$('bracketState').textContent=String(data.tournament?.state||'—').toUpperCase();$('bracketSummary').hidden=false;
-const names=new Map(participants.map(p=>[String(p.id),p.name||'TBD'])),rounds=new Map();matches.forEach(m=>{const r=Number(m.round)||1;if(!rounds.has(r))rounds.set(r,[]);rounds.get(r).push(m)});
-const ordered=[...rounds.entries()].sort((a,b)=>a[0]-b[0]);
-$('nativeBracketRounds').innerHTML=ordered.map(([round,items])=>'<section class="bracket-round"><div class="bracket-round-title">ROUND '+esc(round)+'</div>'+items.sort((a,b)=>(a.order||0)-(b.order||0)).map(m=>{const p1=names.get(String(m.player1_id))||m.player1||'TBD',p2=names.get(String(m.player2_id))||m.player2||'TBD',winner=String(m.winner_id||''),scores=String(m.scores||'').split(/\s*[-:]\s*/);return '<article class="bracket-match"><div class="bracket-match-top"><span>MATCH '+esc(m.identifier||m.id||'—')+'</span><span>'+esc(m.state||'pending').toUpperCase()+'</span></div><div class="bracket-team '+(winner&&winner===String(m.player1_id)?'winner':'')+'"><span>'+esc(p1)+'</span><span>'+ (winner&&winner===String(m.player1_id)?'W':esc(scores[0]||''))+'</span></div><div class="bracket-team '+(winner&&winner===String(m.player2_id)?'winner':'')+'"><span>'+esc(p2)+'</span><span>'+(winner&&winner===String(m.player2_id)?'W':esc(scores[1]||''))+'</span></div><div class="bracket-match-state">'+esc(m.state||'Awaiting result')+'</div></article>'}).join('')+'</section>').join('');
-$('nativeBracketScroll').hidden=!ordered.length;empty.hidden=ordered.length>0;if(!ordered.length){empty.querySelector('h3').textContent='MATCHES NOT AVAILABLE';empty.querySelector('p').textContent='Turnamen ditemukan, tetapi belum ada data pertandingan untuk ditampilkan.'}
-setStatus('LIVE DATA CONNECTED',true);$('communityBracketFoot').textContent='DATA REFRESHED · 3SPADA NATIVE BRACKET';
-}catch(error){console.warn('Community bracket data unavailable:',error);setStatus('DATA SOURCE UNAVAILABLE');empty.hidden=false;empty.querySelector('h3').textContent='BRACKET DATA NOT CONNECTED';empty.querySelector('p').textContent=error.message==='Challonge API key belum dikonfigurasi'?'Sumber Challonge tersimpan. Admin perlu menghubungkan API key resmi agar data pertandingan dapat dirender di UI 3SPADA.':'Data turnamen belum dapat dimuat. Silakan coba kembali nanti.';$('communityBracketFoot').textContent='WAITING FOR VERIFIED TOURNAMENT DATA'}
+(async()=>{
+ const $=id=>document.getElementById(id);
+ const status=$('communityBracketStatus'),empty=$('communityBracketEmpty'),roundsNode=$('nativeBracketRounds');
+ const refreshButton=$('communityBracketRefresh');
+ const setStatus=(label,ok=false)=>{status.lastChild.textContent=' '+label;status.classList.toggle('is-connected',ok)};
+ const roundLabel=(round,maxRound,type)=>{
+   if(!/single elimination/i.test(type||'')) return 'ROUND '+round;
+   const remaining=maxRound-round;
+   if(remaining===0)return 'GRAND FINAL';
+   if(remaining===1)return 'SEMIFINAL';
+   if(remaining===2)return 'QUARTER-FINAL';
+   return 'ROUND OF '+Math.pow(2,remaining+1);
+ };
+ const renderMatch=m=>{
+   const winner=String(m.winner_id??'');
+   const scoreParts=String(m.scores||'').split(/\s*[-:]\s*/);
+   const p1Winner=Boolean(winner&&winner===String(m.player1_id??''));
+   const p2Winner=Boolean(winner&&winner===String(m.player2_id??''));
+   const state=String(m.state||'pending').toLowerCase();
+   const stateLabel=state==='complete'?'COMPLETED':state==='underway'?'LIVE':state.toUpperCase();
+   const score1=scoreParts[0]||'—',score2=scoreParts[1]||'—';
+   return '<article class="bracket-match '+(state==='underway'?'is-live':'')+'">'+
+    '<div class="bracket-match-top"><span>MATCH '+esc(m.identifier||m.id||'—')+'</span><span class="bracket-match-status">'+esc(stateLabel)+'</span></div>'+
+    '<div class="bracket-team '+(p1Winner?'winner':'')+'"><span>'+esc(m.player1_name||m.player1||'TBD')+'</span><span>'+esc(score1)+'</span></div>'+
+    '<div class="bracket-team '+(p2Winner?'winner':'')+'"><span>'+esc(m.player2_name||m.player2||'TBD')+'</span><span>'+esc(score2)+'</span></div>'+
+    '<div class="bracket-match-state">'+(p1Winner||p2Winner?'<b>WINNER</b> · ':'')+esc(stateLabel)+'</div></article>';
+ };
+ async function loadBracket(){
+  refreshButton.disabled=true;refreshButton.textContent='↻ SYNCING';
+  try{
+   const response=await fetch(API_BASE+'/community-bracket/data',{headers:{Accept:'application/json'},cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Bracket data unavailable');
+   if(!data.url){
+    $('bracketTournamentName').textContent='NO ACTIVE TOURNAMENT';
+    $('bracketTournamentMeta').textContent='Admin belum mengatur sumber bracket.';
+    $('bracketSummary').hidden=true;roundsNode.innerHTML='';$('nativeBracketScroll').hidden=true;
+    empty.hidden=false;empty.querySelector('h3').textContent='BRACKET SOURCE NOT SET';
+    empty.querySelector('p').textContent='Admin 3SPADA belum memasukkan URL sumber turnamen.';
+    $('communityBracketAdminLink').hidden=true;setStatus('WAITING FOR SOURCE');return;
+   }
+   const participants=Array.isArray(data.participants)?data.participants:[];
+   const matches=Array.isArray(data.matches)?data.matches:[];
+   $('communityBracketAdminLink').href=data.url;$('communityBracketAdminLink').hidden=false;
+   $('bracketTournamentName').textContent=data.tournament?.name||'COMMUNITY TOURNAMENT';
+   $('bracketTournamentMeta').textContent=[data.tournament?.state,data.tournament?.tournament_type].filter(Boolean).join(' · ');
+   $('bracketParticipants').textContent=participants.length;
+   $('bracketMatches').textContent=matches.length;
+   $('bracketState').textContent=String(data.tournament?.state||'—').replace(/_/g,' ').toUpperCase();
+   $('bracketSummary').hidden=false;
+   const names=new Map(participants.map(p=>[String(p.id),p.name||'TBD']));
+   const grouped=new Map();
+   matches.forEach(m=>{const round=Number(m.round)||1;if(!grouped.has(round))grouped.set(round,[]);grouped.get(round).push(m)});
+   const ordered=[...grouped.entries()].sort((a,b)=>a[0]-b[0]);
+   const maxRound=ordered.length?Math.max(...ordered.map(([round])=>round)):0;
+   roundsNode.innerHTML=ordered.map(([round,items],index)=>{
+    const matchesHtml=items.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)).map(m=>{
+     const p1=names.get(String(m.player1_id))||m.player1_name||m.player1||'TBD';
+     const p2=names.get(String(m.player2_id))||m.player2_name||m.player2||'TBD';
+     return renderMatch({...m,player1_name:p1,player2_name:p2});
+    }).join('');
+    return '<section class="bracket-round" data-round="'+round+'"><div class="bracket-round-title"><span>'+esc(roundLabel(round,maxRound,data.tournament?.tournament_type))+'</span><small>STAGE '+String(index+1).padStart(2,'0')+'</small></div>'+matchesHtml+'</section>';
+   }).join('');
+   $('nativeBracketScroll').hidden=!ordered.length;
+   empty.hidden=ordered.length>0;
+   if(!ordered.length){empty.querySelector('h3').textContent='MATCHES NOT AVAILABLE';empty.querySelector('p').textContent='Turnamen ditemukan, tetapi belum ada data pertandingan untuk ditampilkan.'}
+   const finalMatch=matches.filter(m=>Number(m.round)===maxRound).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)).at(-1);
+   const champion=finalMatch?.winner_id?names.get(String(finalMatch.winner_id)):'';
+   if(champion){
+    let card=$('bracketChampion');
+    if(!card){card=document.createElement('div');card.id='bracketChampion';card.className='bracket-champion';$('nativeBracketScroll').after(card)}
+    card.innerHTML='<small>TOURNAMENT CHAMPION</small><strong>'+esc(champion)+'</strong>';
+    card.hidden=false;
+   }else if($('bracketChampion'))$('bracketChampion').hidden=true;
+   setStatus(data.tournament?.state==='underway'?'TOURNAMENT LIVE · DATA SYNCED':'DATA SYNCED',true);
+   $('communityBracketFoot').textContent='LAST SYNC · '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' · AUTO REFRESH 60S';
+  }catch(error){
+   console.warn('Community bracket data unavailable:',error);
+   setStatus('DATA SOURCE UNAVAILABLE');
+   empty.hidden=false;empty.querySelector('h3').textContent='BRACKET DATA NOT CONNECTED';
+   empty.querySelector('p').textContent=error.message||'Data turnamen belum dapat dimuat. Silakan coba kembali.';
+   $('communityBracketFoot').textContent='WAITING FOR VERIFIED TOURNAMENT DATA';
+  }finally{refreshButton.disabled=false;refreshButton.textContent='↻ REFRESH'}
+ }
+ refreshButton?.addEventListener('click',loadBracket);
+ await loadBracket();
+ window.setInterval(loadBracket,60000);
 })();
 </script>
 </body>
