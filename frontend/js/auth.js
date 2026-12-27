@@ -373,7 +373,7 @@ function renderAttendanceCalendar(rows) {
     const statusClass = status ? ' status-' + status : '';
     const mark = status ? labels[status] : '&nbsp;';
     const holidayName = status === 'libur' ? (rows.find(row => String(row.session_date).slice(0,10) === dateKey && row.status === 'libur')?.note || 'Hari libur nasional') : '';
-    const aria = status ? day + ' ' + (status === 'libur' ? holidayName : labels[status].toLowerCase()) : String(day);
+    const aria = status ? day + ' ' + (status === 'libur' ? escapeHtml(holidayName) : labels[status].toLowerCase()) : String(day);
     dayCells.push(`<div class="attendance-calendar-day${statusClass}${todayClass}" aria-label="${aria}"><span class="attendance-day-number">${day}</span><span class="attendance-day-mark">${mark}</span></div>`);
   }
   const futureMonth = year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth());
