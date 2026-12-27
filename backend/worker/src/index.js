@@ -1009,6 +1009,32 @@ export default {
         return json({ message: "Password berhasil diganti. Silakan login kembali." }, 200, origin);
       }
 
+      if (request.method === "GET" && url.pathname === "/api/community-bracket/data") {
+        const row = await db.prepare("SELECT value FROM site_content WHERE key = ?").bind("community_bracket_url").first();
+        const sourceUrl = String(row?.value || "").trim();
+        if (!sourceUrl) return json({ url: "" }, 200, origin);
+        let source;
+        try { source = new URL(sourceUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
+        if (!/(^|\\.)challonge\\.com$/i.test(source.hostname)) return json({ error: "Saat ini native bracket 3SPADA mendukung sumber Challonge." }, 422, origin);
+        if (!env.CHALLONGE_API_KEY) return json({ error: "Challonge API key belum dikonfigurasi" }, 503, origin);
+        const slug = source.pathname.split("/").filter(Boolean).pop();
+        if (!slug) return json({ error: "ID turnamen Challonge tidak ditemukan" }, 400, origin);
+        const headers = { "Accept": "application/json", "Content-Type": "application/vnd.api+json", "Authorization-Type": "v1", "Authorization": env.CHALLONGE_API_KEY };
+        const apiRoot = "https://api.challonge.com/v2.1/tournaments/" + encodeURIComponent(slug);
+        const [tournamentResponse, matchesResponse, participantsResponse] = await Promise.all([
+          fetch(apiRoot + ".json", { headers }), fetch(apiRoot + "/matches.json?per_page=100", { headers }), fetch(apiRoot + "/participants.json?per_page=100", { headers })
+        ]);
+        if (!tournamentResponse.ok || !matchesResponse.ok || !participantsResponse.ok) {
+          const failed = [tournamentResponse, matchesResponse, participantsResponse].find(response => !response.ok);
+          return json({ error: "Challonge API gagal mengambil data turnamen (HTTP " + failed.status + "). Periksa API key dan akses turnamen." }, 502, origin);
+        }
+        const [tp, mp, pp] = await Promise.all([tournamentResponse.json(), matchesResponse.json(), participantsResponse.json()]);
+        const t = tp.data?.attributes || {};
+        const participants = (pp.data || []).map(item => { const a = item.attributes || {}; return { id: item.id, name: a.name || a.username || "TBD", seed: a.seed ?? null }; });
+        const matches = (mp.data || []).map(item => { const a = item.attributes || {}; return { id: item.id, round: a.round, identifier: a.identifier, player1_id: a.player1_id, player2_id: a.player2_id, winner_id: a.winner_id, scores: a.scores || "", state: a.state || "pending", order: a.suggested_play_order || 0 }; });
+        return json({ url: sourceUrl, tournament: { name: t.name || "Community Tournament", state: t.state || "", tournament_type: t.tournament_type || "" }, participants, matches, updated_at: new Date().toISOString() }, 200, origin);
+      }
+
       if (request.method === "GET" && url.pathname === "/api/community-bracket") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = ?").bind("community_bracket_url").first();
         return json({ url: row?.value || "" }, 200, origin);
