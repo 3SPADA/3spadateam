@@ -87,9 +87,15 @@ if(arena&&'IntersectionObserver'in window){
 let kirimAbsen=null;
 const pesan=teks=>document.getElementById('pesan').textContent=teks||'';
 const angkaSah=n=>Math.max(0,Math.floor(Number(n)||0));
-function atur(data){ // tampilkan keadaan dari server: {strike, sudahAbsen}
-  strike=angkaSah(data.strike);sudahAbsen=!!data.sudahAbsen;duel=null;jalan=null;beku=0;jamIdle=0;ritual=9;
-  tombol.disabled=sudahAbsen||!kirimAbsen;tombol.textContent=sudahAbsen?'Sudah absen hari ini':'Saya Hadir';pesan('');
+function atur(data){ // tampilkan keadaan dari server: {strike, sudahAbsen, statusHariIni}
+  strike=angkaSah(data.strike);
+  const statusHariIni=data.statusHariIni||(data.sudahAbsen?'hadir':'');
+  sudahAbsen=!!data.sudahAbsen||statusHariIni==='hadir'||statusHariIni==='izin';
+  duel=null;jalan=null;beku=0;jamIdle=0;ritual=9;
+  tombol.disabled=sudahAbsen||!kirimAbsen;
+  tombol.textContent=statusHariIni==='izin'?'Hari ini tercatat izin':sudahAbsen?'Sudah absen hari ini':'Saya Hadir';
+  if(typeof window.setAttendanceActionState==='function')window.setAttendanceActionState(statusHariIni);
+  pesan('');
 }
 tombol.onclick=async()=>{
   if(duel||jalan||sudahAbsen||!kirimAbsen)return;
@@ -97,8 +103,15 @@ tombol.onclick=async()=>{
   try{
     const hasil=await kirimAbsen(),baru=angkaSah(hasil&&hasil.strike);
     if(!baru)throw new Error('strike kosong');
-    strike=baru;sudahAbsen=true;jalan={t:0,dari:baru-1,lama:1.8};tombol.textContent='Strike tercatat';
-  }catch(e){console.error(e);tombol.disabled=false;tombol.textContent='Saya Hadir';pesan('Absen belum tersimpan. Coba tekan lagi.');}
+    strike=baru;sudahAbsen=true;
+    if(typeof window.setAttendanceActionState==='function')window.setAttendanceActionState('hadir');
+    jalan={t:0,dari:baru-1,lama:1.8};tombol.textContent='Strike tercatat';
+  }catch(e){
+    console.error(e);
+    if(e.status===409){tombol.disabled=true;tombol.textContent='Status sudah tercatat';}
+    else{tombol.disabled=false;tombol.textContent='Saya Hadir';}
+    pesan(e.message||'Absen belum tersimpan. Coba tekan lagi.');
+  }
 };
 window.SamuraiStrike={atur,sibuk:()=>!!(duel||jalan),async hubungkan({muat,absen}){
   kirimAbsen=absen;
