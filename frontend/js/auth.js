@@ -127,23 +127,42 @@ if (dashRoot) {
       if (me.role === 'admin') { if ($('link-admin-panel')) $('link-admin-panel').style.display='inline-flex'; if ($('side-admin')) $('side-admin').style.display='flex'; }
 
       if ($('announcements-list')) await loadAnnouncements(authHeaders);
-      if ($('attendance-date')) $('attendance-date').textContent = new Date().toISOString().slice(0,10);
+      if ($('attendance-date')) $('attendance-date').textContent = attendanceTodayDate();
       if ($('btn-hadir') && window.SamuraiStrike) {
         await window.SamuraiStrike.hubungkan({
           muat: async () => {
             attendanceRowsCache = await fetchAttendanceRows(authHeaders);
-            return { strike: attendanceStreak(attendanceRowsCache), sudahAbsen: attendanceRecordedToday(attendanceRowsCache) };
+            const todayRow = attendanceStatusToday(attendanceRowsCache);
+            return { strike: attendanceStreak(attendanceRowsCache), sudahAbsen: !!todayRow, statusHariIni: todayRow?.status || '' };
           },
           absen: async () => {
-            const date = new Date().toISOString().slice(0,10);
+            const date = attendanceTodayDate();
             const res = await fetch(API_BASE + '/attendance', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', ...authHeaders },
               body: JSON.stringify({ session_date: date, status: 'hadir' })
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Gagal absen');
+            if (!res.ok) {
+              if (res.status === 409 && data.existing_status) {
+                const currentRows = await fetchAttendanceRows(authHeaders).catch(() => null);
+                if (currentRows) {
+                  attendanceRowsCache = currentRows;
+                  const currentStatus = attendanceStatusToday(currentRows)?.status || data.existing_status;
+                  updateAttendanceStrike(currentRows, false);
+                  renderAttendanceCalendar(currentRows);
+                  setAttendanceActionState(currentStatus);
+                  if (window.SamuraiStrike) window.SamuraiStrike.atur({
+                    strike: attendanceStreak(currentRows), sudahAbsen: true, statusHariIni: currentStatus
+                  });
+                } else setAttendanceActionState(data.existing_status);
+              }
+              const error = new Error(data.error || 'Gagal absen');
+              error.status = res.status;
+              throw error;
+            }
             showMsg($('attendance-msg'), 'Absen tercatat: HADIR', 'success');
+            setAttendanceActionState('hadir');
             // Optimistic update: mulai animasi setelah POST sukses tanpa menunggu GET riwayat kedua.
             attendanceRowsCache = [
               { session_date: date, status: 'hadir' },
@@ -157,9 +176,9 @@ if (dashRoot) {
           }
         });
       } else if ($('btn-hadir')) {
-        $('btn-hadir').addEventListener('click',()=>submitAttendance('hadir',new Date().toISOString().slice(0,10),authHeaders));
+        $('btn-hadir').addEventListener('click',()=>submitAttendance('hadir',attendanceTodayDate(),authHeaders));
       }
-      if ($('btn-izin')) $('btn-izin').addEventListener('click',()=>submitAttendance('izin',new Date().toISOString().slice(0,10),authHeaders));
+      if ($('btn-izin')) $('btn-izin').addEventListener('click',()=>submitAttendance('izin',attendanceTodayDate(),authHeaders));
       if ($('attendance-calendar')) {
         if (window.SamuraiStrike) {
           updateAttendanceStrike(attendanceRowsCache, false);
@@ -190,6 +209,7 @@ if (dashRoot) {
 
 async function submitAttendance(status, date, authHeaders) {
   const msg = document.getElementById('attendance-msg');
+  setAttendanceActionState('', status);
   try {
     const res = await fetch(API_BASE + '/attendance', {
       method: 'POST',
@@ -197,10 +217,32 @@ async function submitAttendance(status, date, authHeaders) {
       body: JSON.stringify({ session_date: date, status })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Gagal absen');
+    if (!res.ok) {
+      const error = new Error(data.error || 'Gagal absen');
+      error.status = res.status;
+      throw error;
+    }
+    const rows = await fetchAttendanceRows(authHeaders);
+    updateAttendanceStrike(rows, false);
+    renderAttendanceCalendar(rows);
     showMsg(msg, 'Absen tercatat: ' + status.toUpperCase(), 'success');
-    await loadAttendanceHistory(authHeaders);
+    setAttendanceActionState(status);
+    if (window.SamuraiStrike) window.SamuraiStrike.atur({
+      strike: attendanceStreak(rows), sudahAbsen: true, statusHariIni: status
+    });
   } catch (err) {
+    const rows = await fetchAttendanceRows(authHeaders).catch(() => null);
+    if (rows) {
+      updateAttendanceStrike(rows, false);
+      renderAttendanceCalendar(rows);
+      const currentStatus = attendanceStatusToday(rows)?.status || '';
+      setAttendanceActionState(currentStatus);
+      if (currentStatus && window.SamuraiStrike) window.SamuraiStrike.atur({
+        strike: attendanceStreak(rows), sudahAbsen: true, statusHariIni: currentStatus
+      });
+    } else {
+      setAttendanceActionState('');
+    }
     showMsg(msg, err.message, 'error');
   }
 }
@@ -215,9 +257,40 @@ function attendanceStreak(rows) {
   }
   return streak;
 }
+function attendanceTodayDate() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Pontianak', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+  return values.year + '-' + values.month + '-' + values.day;
+}
+function attendanceStatusToday(rows) {
+  const today = attendanceTodayDate();
+  return (Array.isArray(rows) ? rows : []).find(row => String(row.session_date).slice(0,10) === today) || null;
+}
 function attendanceRecordedToday(rows) {
-  const today=new Date().toISOString().slice(0,10);
-  return (Array.isArray(rows)?rows:[]).some(row=>String(row.session_date).slice(0,10)===today);
+  return !!attendanceStatusToday(rows);
+}
+function setAttendanceActionState(status = '', pending = '') {
+  const hadir = document.getElementById('btn-hadir');
+  const izin = document.getElementById('btn-izin');
+  if (!hadir || !izin) return;
+  const defaultHadir = '<span>01</span> SAYA HADIR';
+  const defaultIzin = '<span>02</span> IZIN LATIHAN';
+  if (pending) {
+    hadir.disabled = true;
+    izin.disabled = true;
+    hadir.innerHTML = pending === 'hadir' ? '<span>01</span> MENYIMPAN...' : defaultHadir;
+    izin.innerHTML = pending === 'izin' ? '<span>02</span> MENYIMPAN...' : defaultIzin;
+    return;
+  }
+  const locked = status === 'hadir' || status === 'izin';
+  hadir.disabled = locked;
+  izin.disabled = locked;
+  hadir.innerHTML = status === 'hadir' ? '<span>01</span> HADIR TERCATAT'
+    : status === 'izin' ? '<span>01</span> SUDAH IZIN' : defaultHadir;
+  izin.innerHTML = status === 'izin' ? '<span>02</span> IZIN TERCATAT'
+    : status === 'hadir' ? '<span>02</span> SUDAH TERCATAT' : defaultIzin;
 }
 async function fetchAttendanceRows(authHeaders) {
   const res=await fetch(API_BASE+'/attendance/me',{headers:authHeaders});
@@ -255,7 +328,8 @@ function updateAttendanceStrike(rows, syncEngine=true) {
   if(nextLabel)nextLabel.textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next} · ${Math.round(tierProgress)}%`;
   if(fill)fill.style.width=overallProgress+'%';
   if(syncEngine&&window.SamuraiStrike&&!window.SamuraiStrike.sibuk()){
-    window.SamuraiStrike.atur({strike:streak,sudahAbsen:attendanceRecordedToday(rows)});
+    const todayRow = attendanceStatusToday(rows);
+    window.SamuraiStrike.atur({strike:streak,sudahAbsen:!!todayRow,statusHariIni:todayRow?.status || ''});
   }
 }
 let _threeSpadaCalendarCursor = null;
