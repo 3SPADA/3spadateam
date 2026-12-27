@@ -20,6 +20,7 @@ const COMMUNITY_STORY_COPY = {
 let communityMembers = [];
 let communityPeople = [];
 let communityStories = [];
+let communityStoriesManaged = false;
 let activeCommunityRole = 'all';
 let activeStoryFilter = 'all';
 let communityQuery = '';
@@ -72,7 +73,7 @@ function commRenderSpotlight(person) {
   const fullName = String(person.full_name || 'Member 3SPADA');
   const photoUrl = commSafePhotoUrl(person.photo_url);
   name.textContent = fullName;
-  role.textContent = commRoleLabel(person.storyRole);
+  role.textContent = String(person.role_label || commRoleLabel(person.storyRole));
   label.textContent = 'COMMUNITY SPOTLIGHT / ' + String(person.role_label || commRoleLabel(person.storyRole)).toUpperCase();
   initials.textContent = commInitialsFromName(fullName);
   initials.style.background = commAvatarColorFor(person.id);
@@ -116,7 +117,7 @@ function commRenderStories() {
   const grid = document.getElementById('community-stories-grid');
   const count = document.getElementById('community-story-count');
   if (!grid) return;
-  if (communityStories.length) {
+  if (communityStoriesManaged) {
     const curated = communityStories.slice().sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
     if (count) count.textContent = String(curated.length).padStart(2, '0');
     if (!curated.length) {
@@ -362,9 +363,11 @@ async function commFetchJson(path) {
     if (message) message.hidden = false;
   }
 
-  const storiesResult = await Promise.allSettled([commFetchJson('/community-stories')]);
-  const curatedStories = storiesResult[0].status === 'fulfilled' ? storiesResult[0].value : [];
-  if (curatedStories.length) {
+  let curatedPayload = { managed: false, stories: [] };
+  try { const response = await fetch(API_BASE + '/community-stories'); if (response.ok) curatedPayload = await response.json(); } catch (error) { console.warn('Gagal memuat cerita kurasi:', error); }
+  const curatedStories = Array.isArray(curatedPayload.stories) ? curatedPayload.stories : [];
+  communityStoriesManaged = Boolean(curatedPayload.managed);
+  if (communityStoriesManaged) {
     communityStories = curatedStories;
     communityPeople = curatedStories;
     window.communityPeople = communityPeople;
@@ -393,6 +396,7 @@ async function commFetchJson(path) {
     window.addEventListener('message', event => {
       if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== '3spada-admin-community-preview' || !Array.isArray(event.data.stories)) return;
       communityStories = event.data.stories;
+      communityStoriesManaged = true;
       communityPeople = communityStories;
       commRenderSpotlight(communityStories.find(person => person.is_featured) || communityStories[0] || null);
       commRenderStories();
