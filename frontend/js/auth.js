@@ -284,13 +284,15 @@ function setAttendanceActionState(status = '', pending = '') {
     izin.innerHTML = pending === 'izin' ? '<span>02</span> MENYIMPAN...' : defaultIzin;
     return;
   }
-  const locked = status === 'hadir' || status === 'izin';
+  const locked = status === 'hadir' || status === 'izin' || status === 'libur';
   hadir.disabled = locked;
   izin.disabled = locked;
   hadir.innerHTML = status === 'hadir' ? '<span>01</span> HADIR TERCATAT'
-    : status === 'izin' ? '<span>01</span> SUDAH IZIN' : defaultHadir;
+    : status === 'izin' ? '<span>01</span> SUDAH IZIN'
+    : status === 'libur' ? '<span>01</span> LIBUR NASIONAL' : defaultHadir;
   izin.innerHTML = status === 'izin' ? '<span>02</span> IZIN TERCATAT'
-    : status === 'hadir' ? '<span>02</span> SUDAH TERCATAT' : defaultIzin;
+    : status === 'hadir' ? '<span>02</span> SUDAH TERCATAT'
+    : status === 'libur' ? '<span>02</span> TIDAK ADA LATIHAN' : defaultIzin;
 }
 async function fetchAttendanceRows(authHeaders) {
   const res=await fetch(API_BASE+'/attendance/me',{headers:authHeaders});
@@ -346,16 +348,16 @@ function renderAttendanceCalendar(rows) {
   const month = _threeSpadaCalendarCursor.getMonth();
   const firstOffset = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const todayKey = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  const todayKey = attendanceTodayDate();
   const byDate = new Map();
 
   (Array.isArray(rows) ? rows : []).forEach(row => {
     const date = String(row.session_date || '').slice(0,10);
-    const status = ['hadir','izin','alpha'].includes(row.status) ? row.status : '';
+    const status = ['hadir','izin','alpha','libur'].includes(row.status) ? row.status : '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && status) byDate.set(date,status);
   });
 
-  const counts = {hadir:0, izin:0, alpha:0};
+  const counts = {hadir:0, izin:0, alpha:0, libur:0};
   const monthKey = year + '-' + String(month+1).padStart(2,'0') + '-';
   for (const [date,status] of byDate.entries()) {
     if (date.startsWith(monthKey)) counts[status]++;
@@ -363,14 +365,15 @@ function renderAttendanceCalendar(rows) {
   const monthTitle = new Date(year,month,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
   const leading = Array.from({length:firstOffset},()=>'<div class="attendance-calendar-day is-empty" aria-hidden="true"></div>');
   const dayCells = [];
-  const labels = {hadir:'HADIR',izin:'IZIN',alpha:'ALPHA'};
+  const labels = {hadir:'HADIR',izin:'IZIN',alpha:'ALPHA',libur:'LIBUR'};
   for (let day=1; day<=daysInMonth; day++) {
     const dateKey = monthKey + String(day).padStart(2,'0');
     const status = byDate.get(dateKey) || '';
     const todayClass = dateKey === todayKey ? ' is-today' : '';
     const statusClass = status ? ' status-' + status : '';
     const mark = status ? labels[status] : '&nbsp;';
-    const aria = status ? day + ' ' + labels[status].toLowerCase() : String(day);
+    const holidayName = status === 'libur' ? (rows.find(row => String(row.session_date).slice(0,10) === dateKey && row.status === 'libur')?.note || 'Hari libur nasional') : '';
+    const aria = status ? day + ' ' + (status === 'libur' ? holidayName : labels[status].toLowerCase()) : String(day);
     dayCells.push(`<div class="attendance-calendar-day${statusClass}${todayClass}" aria-label="${aria}"><span class="attendance-day-number">${day}</span><span class="attendance-day-mark">${mark}</span></div>`);
   }
   const futureMonth = year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth());
@@ -382,7 +385,7 @@ function renderAttendanceCalendar(rows) {
       <div>
         <span class="attendance-kicker">MONTHLY TRAINING LOG</span>
         <h3>${monthTitle}</h3>
-        <p class="attendance-calendar-summary">${counts.hadir} hadir · ${counts.izin} izin · ${counts.alpha} alpha</p>
+        <p class="attendance-calendar-summary">${counts.hadir} hadir · ${counts.izin} izin · ${counts.alpha} alpha · ${counts.libur} libur</p>
       </div>
       <div class="attendance-calendar-nav" aria-label="Navigasi bulan">
         <button type="button" data-calendar-step="-1" aria-label="Bulan sebelumnya">‹</button>
@@ -391,7 +394,7 @@ function renderAttendanceCalendar(rows) {
     </div>
     <div class="attendance-calendar-weekdays" aria-hidden="true"><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span><span>MIN</span></div>
     <div class="attendance-calendar-grid">${leading.join('')}${dayCells.join('')}</div>
-    <div class="attendance-calendar-legend"><span><i class="legend-hadir"></i>Hadir</span><span><i class="legend-izin"></i>Izin</span><span><i class="legend-alpha"></i>Alpha</span></div>
+    <div class="attendance-calendar-legend"><span><i class="legend-hadir"></i>Hadir</span><span><i class="legend-izin"></i>Izin</span><span><i class="legend-alpha"></i>Alpha</span><span><i class="legend-libur"></i>Libur nasional</span></div>
     ${emptyNote}`;
 
   calendar.querySelectorAll('[data-calendar-step]').forEach(button => {
@@ -409,6 +412,7 @@ async function loadAttendanceHistory(authHeaders, syncEngine=true) {
   try {
     const rows = await fetchAttendanceRows(authHeaders);
     updateAttendanceStrike(rows, syncEngine);
+    setAttendanceActionState(attendanceStatusToday(rows)?.status || '');
     renderAttendanceCalendar(rows);
     return rows;
   } catch (err) {
