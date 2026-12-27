@@ -306,7 +306,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
  const refreshButton=$('communityBracketRefresh');
  const viewTools=$('bracketViewTools'),zoomOut=$('bracketZoomOut'),zoomIn=$('bracketZoomIn'),fitButton=$('bracketFit'),zoomLabel=$('bracketZoomLevel');
  let bracketZoom=0;
- const applyBracketZoom=()=>{const viewport=$('nativeBracketScroll'),base=roundsNode;if(!viewport||!base)return;const available=Math.max(1,viewport.clientWidth-16),natural=Math.max(1,base.scrollWidth),fit=Math.min(1,available/natural),scale=bracketZoom===0?fit:bracketZoom;base.style.width=(100/scale)+'%';base.style.transform='scale('+scale+')';viewport.style.height=(base.scrollHeight*scale+16)+'px';zoomLabel.textContent=Math.round(scale*100)+'%';};
+ const applyBracketZoom=()=>{const viewport=$('nativeBracketScroll'),base=roundsNode;if(!viewport||!base)return;const available=Math.max(1,viewport.clientWidth-16),natural=Math.max(1,base.scrollWidth),fit=Math.min(1,available/natural),scale=bracketZoom===0?fit:bracketZoom;base.dataset.zoomScale=String(scale);base.style.width=(100/scale)+'%';base.style.transform='scale('+scale+')';viewport.style.height=(base.scrollHeight*scale+16)+'px';zoomLabel.textContent=Math.round(scale*100)+'%';};
  zoomOut?.addEventListener('click',()=>{const current=bracketZoom===0?Math.min(1,($('nativeBracketScroll').clientWidth-16)/roundsNode.scrollWidth):bracketZoom;bracketZoom=Math.max(.35,current-.1);applyBracketZoom()});
  zoomIn?.addEventListener('click',()=>{const current=bracketZoom===0?Math.min(1,($('nativeBracketScroll').clientWidth-16)/roundsNode.scrollWidth):bracketZoom;bracketZoom=Math.min(1.8,current+.1);applyBracketZoom()});
  fitButton?.addEventListener('click',()=>{bracketZoom=0;applyBracketZoom()});
@@ -395,8 +395,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
       });
       if(pair.length!==2)pair=sources.slice(i*2,i*2+2);
       if(!pair.length)return;
-      const tr=target.getBoundingClientRect(),tx=tr.left-rect.left,ty=tr.top-rect.top+tr.height/2;
-      const points=pair.map(el=>{const q=el.getBoundingClientRect();return{x:q.right-rect.left,y:q.top-rect.top+q.height/2}});
+      const tr=target.getBoundingClientRect(),tx=(tr.left-rect.left)/zoom,ty=(tr.top-rect.top+tr.height/2)/zoom;
+      const points=pair.map(el=>{const q=el.getBoundingClientRect();return{x:(q.right-rect.left)/zoom,y:(q.top-rect.top+q.height/2)/zoom}});
       const midX=Math.min(tx-12,Math.max(...points.map(p=>p.x))+14);
       const gold=r+1===maxRound&&Boolean(champion);
       if(points.length===1){
