@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/profile-menu
+      - feature/staging-environment
     paths:
       - "backend/worker/**"
       - ".github/workflows/worker-check.yml"
