@@ -90,10 +90,10 @@ const angkaSah=n=>Math.max(0,Math.floor(Number(n)||0));
 function atur(data){ // tampilkan keadaan dari server: {strike, sudahAbsen, statusHariIni}
   strike=angkaSah(data.strike);
   const statusHariIni=data.statusHariIni||(data.sudahAbsen?'hadir':'');
-  sudahAbsen=!!data.sudahAbsen||statusHariIni==='hadir'||statusHariIni==='izin';
+  sudahAbsen=!!data.sudahAbsen||statusHariIni==='hadir'||statusHariIni==='izin'||statusHariIni==='libur';
   duel=null;jalan=null;beku=0;jamIdle=0;ritual=9;
   tombol.disabled=sudahAbsen||!kirimAbsen;
-  tombol.textContent=statusHariIni==='izin'?'Hari ini tercatat izin':sudahAbsen?'Sudah absen hari ini':'Saya Hadir';
+  tombol.textContent=statusHariIni==='libur'?'Hari libur nasional':statusHariIni==='izin'?'Hari ini tercatat izin':sudahAbsen?'Sudah absen hari ini':'Saya Hadir';
   if(typeof window.setAttendanceActionState==='function')window.setAttendanceActionState(statusHariIni);
   pesan('');
 }
