@@ -285,7 +285,7 @@ async function commLoadBracket() {
     empty.hidden = true;
     frame.hidden = false;
     status.textContent = 'SUMBER BRACKET TERHUBUNG';
-    frame.src = parsed.href;
+    frame.src = new URL('./concept.html', window.location.href).href;
   } catch (error) {
     console.warn('Gagal memuat community bracket:', error);
     status.textContent = 'BRACKET BELUM TERSEDIA';
