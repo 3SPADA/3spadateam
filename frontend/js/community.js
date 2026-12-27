@@ -282,16 +282,15 @@ async function commFetchJson(path) {
   }
 
   const officialPeople = rosterResult.status === 'fulfilled' ? rosterResult.value : [];
-  const communityPeople = communityResult.status === 'fulfilled' ? communityResult.value : [];
+  const communityProfiles = communityResult.status === 'fulfilled' ? communityResult.value : [];
   const uniquePeople = new Map();
-  [...officialPeople, ...communityPeople].forEach(person => {
+  [...officialPeople, ...communityProfiles].forEach((person, index) => {
     const storyRole = commRoleFor(person);
     if (!storyRole) return;
-    const key = String(person.id ?? person.username ?? person.full_name ?? Math.random());
+    const key = String(person.id ?? person.username ?? person.full_name ?? 'profile-' + index);
     if (!uniquePeople.has(key)) uniquePeople.set(key, { ...person, storyRole });
   });
-  communityPeople.length = 0;
-  communityPeople.push(...uniquePeople.values());
+  communityPeople = [...uniquePeople.values()];
   window.communityPeople = communityPeople;
   commRenderSpotlight(
     communityPeople.find(person => person.storyRole === 'community' && commSafePhotoUrl(person.photo_url)) ||
