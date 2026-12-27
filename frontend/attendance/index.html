@@ -91,6 +91,69 @@
  .attendance-corner-actions .attendance-btn{padding:10px 5px;font-size:8px}
  .attendance-corner-actions .attendance-btn span{margin-right:2px}
 }
+
+/* Mobile attendance controls + Samurai canvas: preserve the original 900:360 frame ratio. */
+@media(max-width:760px){
+  .strike-heading-control{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"copy" "score" "actions";
+    gap:12px;
+    align-items:stretch;
+  }
+  .strike-heading-copy{grid-area:copy;min-width:0}
+  .strike-count-score{
+    grid-area:score;
+    min-width:0;
+    justify-content:flex-start;
+    align-self:auto;
+    padding:0;
+  }
+  .attendance-corner-actions{
+    grid-area:actions;
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    width:100%;
+    min-width:0;
+    max-width:none;
+    gap:8px;
+  }
+  .attendance-corner-actions .attendance-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;
+    min-width:0;
+    gap:8px;
+  }
+  .attendance-corner-actions .attendance-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    box-sizing:border-box;
+    padding:11px 7px;
+    font-size:9px;
+    line-height:1.2;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+}
+/* The old 190px minimum forced a 900:360 canvas into a taller box on narrow screens. */
+.samurai-stage{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:900 / 360;
+}
+.samurai-stage #cv{
+  width:100%;
+  height:100%;
+  aspect-ratio:900 / 360;
+  object-fit:contain;
+}
+
 </style></head><body>
 <header><div class="navbar"><a class="brand" href="../"><span class="brand-name">3<span>SPADA</span></span></a><nav class="menu" id="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="#" id="btn-logout" class="cta-link">Logout</a></nav><button class="burger" id="burger" aria-label="Buka menu"><span></span><span></span><span></span></button></div></header>
 <div id="dashboard-root" class="dashboard-shell"><aside class="dashboard-sidebar"><a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a><div class="sidebar-label">MENU UTAMA</div><a class="side-link" href="../dashboard/">▦ Dashboard</a><a class="side-link active" href="../attendance/">▣ Absensi</a><a class="side-link " href="../performance/">◫ Performa Saya</a><a class="side-link staff-only" id="side-stats" href="../staff-stats/" style="display:none">＋ Input Statistik</a><a class="side-link staff-only" id="side-announcements" href="../announcements/" style="display:none">▤ Kelola Pengumuman</a><a class="side-link staff-only" id="side-reports" href="../reports/" style="display:none">▥ Laporan Tim</a><div class="sidebar-spacer"></div><a class="side-link" href="../profile/">◎ Profil Saya</a><a class="side-link" href="../account-security/">◇ Keamanan Akun</a><button class="side-link" id="sidebar-logout">↪ Keluar</button></aside><main class="dashboard-main"><section class="section" style="padding-top:42px"><div class="wrap dashboard-wrap"><div class="section-head"><div><div class="section-num">MEMBER PORTAL</div><h2 id="dash-name">Absensi Latihan</h2><p id="dash-role" style="margin-top:6px">Memuat akun...</p></div></div><section class="attendance-hero">
