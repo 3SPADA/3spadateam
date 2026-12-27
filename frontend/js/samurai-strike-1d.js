@@ -40,36 +40,6 @@ function ksatria(q,o,t){
 function petarung(P,o,t){
   if(o.musuh)return stik(P,o);
   return ksatria(P,o,t);
-  const [hx,hy,ln,ax,ay,bx,by,cx,cy,dx,dy,sw,fa=0,fb=0]=P;
-  const sx=hx+Math.sin(ln)*44,sy=hy-Math.cos(ln)*44,kx=sx+Math.sin(ln)*19+3,ky=sy-Math.cos(ln)*19;
-  const tangan=(X,Y,col)=>{const [ex,ey,px,py]=sendi(sx,sy+4,X,Y,27,27,1);
-    otot(sx,sy+4,ex,ey,7.5,5,col);otot(ex,ey,px,py,5.5,3.5,col);c.fillStyle=o.aksen;
-    if(!o.musuh)otot(lerp(ex,px,.45),lerp(ey,py,.45),lerp(ex,px,.9),lerp(ey,py,.9),4.8,4,o.aksen);return [px,py];};
-  const kaki=(X,Y,col,f)=>{const [mx,my,px,py]=sendi(hx,hy,X,Y-4,39,39,-1);
-    otot(hx,hy,mx,my,11,8,col);otot(mx,my,px,py,8.5,3.8,col);otot(px,py+1,px+14*Math.cos(f),py+1+14*Math.sin(f),4,2.4,col);};
-  kaki(ax,ay,o.gelap,fa);tangan(cx,cy,o.gelap);
-  if(!o.musuh&&!o.bayang)syalKain('duel',sx-3,sy-2,95+o.len*.4,21,o.aksen,'#2a0a16',t,o.angin);
-  kaki(bx,by,o.badan,fb);
-  otot(hx,hy,sx,sy,10,15,o.badan);
-  otot(hx-5,hy-2,hx+8,hy-4,5,5,o.aksen);if(!o.musuh)kain(hx-4,hy-2,34,5,o.aksen,t+1,o.angin);
-  c.fillStyle=o.badan;c.beginPath();c.arc(kx,ky,13,0,7);c.fill();
-  if(o.musuh){ // siluet polos: satu warna pengenal + satu ciri
-    if(o.ciri==='caping'){c.fillStyle=o.aksen;c.beginPath();c.moveTo(kx-24,ky-5);c.lineTo(kx+1,ky-23);c.lineTo(kx+26,ky-5);c.fill();}
-    if(o.ciri==='rambut')otot(kx-6,ky-9,kx-24,ky+2,6,1,o.aksen);
-    if(o.ciri==='tanduk')for(const d of[-1,1])otot(kx+d*7,ky-10,kx+d*15,ky-25,4,.8,o.aksen);
-    if(!o.ciri)otot(kx-11,ky-5,kx+12,ky-5,2.5,2.5,o.aksen);
-    otot(kx+3,ky,kx+11,ky-1,1.6,o.luka>.3?.3:1.6,'#fff');
-    if(o.luka>0){const u=ease01(0,.07,o.luka),x1=lerp(hx,sx,.95)-9,y1=lerp(hy,sy,.95),x2=lerp(hx,sx,.2)+10,y2=lerp(hy,sy,.2);
-      otot(x1,y1,lerp(x1,x2,u),lerp(y1,y2,u),.6,3.2,'#ff1f45');
-      otot(lerp(x1,x2,.2),lerp(y1,y2,.2),lerp(x1,x2,.8*u),lerp(y1,y2,.8*u),.4,1.1,o.luka<.2?'#fff':'#ff9aa8');}
-  }else{ // ikat rambut dan ikat kepala
-    otot(kx-6,ky-10,kx-22,ky-16,6,1.5,o.badan);
-    otot(kx-11,ky-4,kx+12,ky-4,2.4,2.4,o.aksen);kain(kx-11,ky-4,30,4,o.aksen,t+2,o.angin);
-  }
-  const [px,py]=tangan(dx,dy,o.badan);
-  if(o.senjata==='kembar'){const lx=sx+(cx-hx)*.2,h=sendi(sx,sy+4,cx,cy,27,27,1);
-    c.save();c.translate(h[2],h[3]);c.rotate(sw-.9);gambarSenjata('kembar',o.len,o.aksen,o.nyala,(o.t||0)+.4);c.restore();}
-  if(o.senjata){c.save();c.translate(px,py);c.rotate(sw);if(o.musuh)bentukSenjata(o.senjata,o.len,o.aksen);else gambarSenjata(o.senjata,o.len,o.aksen,o.nyala,o.t||0);c.restore();}
 }
 function drawShuriken(x,y,rotation,alpha=1){
   c.save();
