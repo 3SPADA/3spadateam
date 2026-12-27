@@ -127,9 +127,31 @@ if (dashRoot) {
 
       if ($('announcements-list')) await loadAnnouncements(authHeaders);
       if ($('attendance-date')) $('attendance-date').textContent = new Date().toISOString().slice(0,10);
-      if ($('btn-hadir')) $('btn-hadir').addEventListener('click',()=>submitAttendance('hadir',new Date().toISOString().slice(0,10),authHeaders));
+      if ($('btn-hadir') && window.SamuraiStrike) {
+        await window.SamuraiStrike.hubungkan({
+          muat: async () => {
+            const rows = await fetchAttendanceRows(authHeaders);
+            return { strike: attendanceStreak(rows), sudahAbsen: attendanceRecordedToday(rows) };
+          },
+          absen: async () => {
+            const date = new Date().toISOString().slice(0,10);
+            const res = await fetch(API_BASE + '/attendance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...authHeaders },
+              body: JSON.stringify({ session_date: date, status: 'hadir' })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Gagal absen');
+            showMsg($('attendance-msg'), 'Absen tercatat: HADIR', 'success');
+            const rows = await loadAttendanceHistory(authHeaders, false);
+            return { strike: attendanceStreak(rows || []) };
+          }
+        });
+      } else if ($('btn-hadir')) {
+        $('btn-hadir').addEventListener('click',()=>submitAttendance('hadir',new Date().toISOString().slice(0,10),authHeaders));
+      }
       if ($('btn-izin')) $('btn-izin').addEventListener('click',()=>submitAttendance('izin',new Date().toISOString().slice(0,10),authHeaders));
-      if ($('attendance-body')) await loadAttendanceHistory(authHeaders);
+      if ($('attendance-body')) await loadAttendanceHistory(authHeaders, !!window.SamuraiStrike ? false : true);
       if ($('rep-overall')) await loadPerformanceReport(authHeaders);
       if ($('role-dashboard')) await loadRoleDashboard(me,authHeaders);
       if ($('stats-body') || $('rating-chart')) {
@@ -167,16 +189,30 @@ async function submitAttendance(status, date, authHeaders) {
   }
 }
 
-function updateAttendanceStrike(rows) {
-  const countEl=document.getElementById('strike-count');
-  if(!countEl)return;
-  const sorted=[...rows].sort((a,b)=>String(b.session_date).localeCompare(String(a.session_date)));
+function attendanceStreak(rows) {
+  const sorted=[...(Array.isArray(rows)?rows:[])].sort((a,b)=>String(b.session_date).localeCompare(String(a.session_date)));
   let streak=0;
   for(const row of sorted){
     if(row.status==='izin') continue;
     if(row.status==='hadir'){streak++;continue;}
     if(row.status==='alpha') break;
   }
+  return streak;
+}
+function attendanceRecordedToday(rows) {
+  const today=new Date().toISOString().slice(0,10);
+  return (Array.isArray(rows)?rows:[]).some(row=>String(row.session_date).slice(0,10)===today);
+}
+async function fetchAttendanceRows(authHeaders) {
+  const res=await fetch(API_BASE+'/attendance/me',{headers:authHeaders});
+  const rows=await res.json();
+  if(!res.ok) throw new Error(rows.error||'Gagal memuat riwayat absen');
+  return Array.isArray(rows)?rows:[];
+}
+function updateAttendanceStrike(rows, syncEngine=true) {
+  const countEl=document.getElementById('strike-count');
+  if(!countEl)return;
+  const streak=attendanceStreak(rows);
   const tiers=[
     {min:0,max:5,name:'JALUR PEMULA',rank:'ROOKIE',next:'RONIN'},
     {min:5,max:10,name:'RONIN DISCIPLINE',rank:'RONIN',next:'SAMURAI'},
@@ -185,40 +221,45 @@ function updateAttendanceStrike(rows) {
     {min:30,max:Infinity,name:'SHOGUN ASCENDANT',rank:'SHOGUN',next:'PUNCAK TERCAPAI'}
   ];
   const tierIndex=tiers.findIndex(t=>streak>=t.min&&streak<t.max);
-  const tier=tiers[tierIndex];
+  const tier=tiers[tierIndex]||tiers[0];
   const stage=document.getElementById('samurai-stage');
   const walker=document.getElementById('samurai-walker');
   const overallProgress=Math.min(100,(streak/30)*100);
   const tierProgress=tier.max===Infinity?100:Math.max(0,Math.min(100,((streak-tier.min)/(tier.max-tier.min))*100));
   countEl.textContent=streak;
-  document.getElementById('strike-title').textContent=tier.name;
-  document.getElementById('strike-caption').textContent=streak===0?'Mulai dengan satu kehadiran. Setiap langkah membentuk seorang warrior.':streak>=30?'Kamu telah mencapai puncak disiplin. Pertahankan legendamu.':`Pertahankan streak untuk membuka tingkat ${tier.next}.`;
-  document.getElementById('samurai-rank').textContent=tier.rank;
-  stage.className='samurai-stage stage-'+tierIndex;
-  if(walker) walker.style.setProperty('--journey-left',(8+(overallProgress*.84))+'%');
-  document.getElementById('strike-progress-label').textContent=`${streak} / 30 STRIKE`;
-  document.getElementById('strike-next-label').textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next} · ${Math.round(tierProgress)}%`;
-  document.getElementById('strike-fill').style.width=overallProgress+'%';
+  const title=document.getElementById('strike-title'),caption=document.getElementById('strike-caption');
+  const rank=document.getElementById('samurai-rank'),progressLabel=document.getElementById('strike-progress-label');
+  const nextLabel=document.getElementById('strike-next-label'),fill=document.getElementById('strike-fill');
+  if(title)title.textContent=tier.name;
+  if(caption)caption.textContent=streak===0?'Mulai dengan satu kehadiran. Setiap langkah membentuk seorang warrior.':streak>=30?'Kamu telah mencapai puncak disiplin. Pertahankan legendamu.':`Pertahankan streak untuk membuka tingkat ${tier.next}.`;
+  if(rank)rank.textContent=tier.rank;
+  if(stage)stage.className='samurai-stage stage-'+tierIndex;
+  if(walker)walker.style.setProperty('--journey-left',(8+(overallProgress*.84))+'%');
+  if(progressLabel)progressLabel.textContent=`${streak} / 30 STRIKE`;
+  if(nextLabel)nextLabel.textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next} · ${Math.round(tierProgress)}%`;
+  if(fill)fill.style.width=overallProgress+'%';
+  if(syncEngine&&window.SamuraiStrike&&!window.SamuraiStrike.sibuk()){
+    window.SamuraiStrike.atur({strike:streak,sudahAbsen:attendanceRecordedToday(rows)});
+  }
 }
-async function loadAttendanceHistory(authHeaders) {
+async function loadAttendanceHistory(authHeaders, syncEngine=true) {
   const tbody = document.getElementById('attendance-body');
-  if (!tbody) return;
+  if (!tbody) return null;
   try {
-    const res = await fetch(API_BASE + '/attendance/me', { headers: authHeaders });
-    const rows = await res.json();
-    if (!res.ok) throw new Error(rows.error || 'Gagal memuat riwayat absen');
-
-    updateAttendanceStrike(rows);
+    const rows = await fetchAttendanceRows(authHeaders);
+    updateAttendanceStrike(rows, syncEngine);
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="2" style="color:var(--muted)">Belum ada riwayat absen. Mulai perjalananmu hari ini.</td></tr>';
-      return;
+      return rows;
     }
     const labelMap = { hadir: 'Hadir', izin: 'Izin', alpha: 'Alpha' };
     tbody.innerHTML = rows.map(r =>
       `<tr><td>${escapeHtml(r.session_date)}</td><td><span class="attendance-status status-${escapeHtml(r.status)}">${escapeHtml(labelMap[r.status] || r.status)}</span></td></tr>`
     ).join('');
+    return rows;
   } catch (err) {
     tbody.innerHTML = '<tr><td colspan="2" style="color:var(--loss)">Gagal memuat data.</td></tr>';
+    return null;
   }
 }
 
