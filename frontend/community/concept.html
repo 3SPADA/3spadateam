@@ -374,7 +374,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
    const drawConnectors=()=>{
     const existing=roundsNode.querySelector('.bracket-connectors');existing?.remove();
     if(ordered.length<2)return;
-    const rect=roundsNode.getBoundingClientRect();
+    const rect=roundsNode.getBoundingClientRect(),zoom=Number(roundsNode.dataset.zoomScale)||1;
     const width=roundsNode.scrollWidth,height=roundsNode.scrollHeight;
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('class','bracket-connectors');svg.setAttribute('width',width);svg.setAttribute('height',height);svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
