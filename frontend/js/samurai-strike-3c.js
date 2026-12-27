@@ -73,5 +73,11 @@ window.SamuraiStrike={atur,sibuk:()=>!!(duel||jalan),async hubungkan({muat,absen
   kirimAbsen=absen;
   try{atur(await muat());}catch(e){console.error(e);pesan('Data strike gagal dimuat. Muat ulang halaman.');}
 }};
-/* Sambungan API diatur oleh auth.js pada halaman 3SPADA. */
+/* Ganti dua alamat di bawah dengan API kamu, lalu hapus tanda komentar:
+const minta=async(url,opsi)=>{const r=await fetch(url,opsi);if(!r.ok)throw new Error(r.status);return r.json();};
+SamuraiStrike.hubungkan({
+  muat:()=>minta('/api/absen/strike'),             // -> {strike: 7, sudahAbsen: false}
+  absen:()=>minta('/api/absen',{method:'POST'})    // -> {strike: 8}
+});
+*/
 requestAnimationFrame(frame);
