@@ -1015,7 +1015,7 @@ export default {
         if (!sourceUrl) return json({ url: "" }, 200, origin);
         let source;
         try { source = new URL(sourceUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
-        if (!/(^|\\.)challonge\\.com$/i.test(source.hostname)) return json({ error: "Saat ini native bracket 3SPADA mendukung sumber Challonge." }, 422, origin);
+        if (!/(^|\.)challonge\.com$/i.test(source.hostname)) return json({ error: "Saat ini native bracket 3SPADA mendukung sumber Challonge." }, 422, origin);
         if (!env.CHALLONGE_API_KEY) return json({ error: "Challonge API v1 key belum dikonfigurasi" }, 503, origin);
         const slug = source.pathname.split("/").filter(Boolean).pop();
         if (!slug || slug.toLowerCase() === "id") return json({ error: "ID turnamen Challonge tidak ditemukan" }, 400, origin);
