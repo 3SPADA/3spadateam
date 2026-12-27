@@ -151,7 +151,7 @@ if (dashRoot) {
         $('btn-hadir').addEventListener('click',()=>submitAttendance('hadir',new Date().toISOString().slice(0,10),authHeaders));
       }
       if ($('btn-izin')) $('btn-izin').addEventListener('click',()=>submitAttendance('izin',new Date().toISOString().slice(0,10),authHeaders));
-      if ($('attendance-body')) await loadAttendanceHistory(authHeaders, !!window.SamuraiStrike ? false : true);
+      if ($('attendance-calendar')) await loadAttendanceHistory(authHeaders, !!window.SamuraiStrike ? false : true);
       if ($('rep-overall')) await loadPerformanceReport(authHeaders);
       if ($('role-dashboard')) await loadRoleDashboard(me,authHeaders);
       if ($('stats-body') || $('rating-chart')) {
