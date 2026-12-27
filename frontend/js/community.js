@@ -257,6 +257,50 @@ function updateCommunityStats(members) {
   if (roles) roles.textContent = String(activeRoles.size).padStart(2, '0');
   if (resultCount) resultCount.textContent = String(members.length).padStart(2, '0');
 }
+async function commLoadBracket() {
+  const frame = document.getElementById('community-bracket-embed');
+  const empty = document.getElementById('community-bracket-empty');
+  const open = document.getElementById('community-bracket-open');
+  const status = document.getElementById('community-bracket-status');
+  const title = document.getElementById('community-bracket-title');
+  if (!frame || !empty || !open || !status || !title) return;
+  try {
+    const response = await fetch(API_BASE + '/community-bracket');
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const config = await response.json();
+    const rawUrl = String(config.url || '').trim();
+    if (!rawUrl) {
+      status.textContent = 'MENUNGGU SUMBER BRACKET';
+      empty.hidden = false;
+      frame.hidden = true;
+      open.hidden = true;
+      return;
+    }
+    let parsed;
+    try { parsed = new URL(rawUrl); } catch { throw new Error('URL bracket tidak valid'); }
+    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('URL bracket harus menggunakan HTTPS atau HTTP');
+    title.textContent = String(config.title || 'COMMUNITY TOURNAMENT').slice(0, 80);
+    open.href = parsed.href;
+    open.hidden = false;
+    empty.hidden = true;
+    frame.hidden = false;
+    status.textContent = 'SUMBER BRACKET TERHUBUNG';
+    frame.src = parsed.href;
+    frame.addEventListener('load', () => {
+      status.textContent = 'BRACKET EMBED DIMUAT';
+    }, { once: true });
+  } catch (error) {
+    console.warn('Gagal memuat community bracket:', error);
+    status.textContent = 'BRACKET BELUM TERSEDIA';
+    empty.hidden = false;
+    frame.hidden = true;
+    open.hidden = true;
+    const heading = empty.querySelector('h3');
+    const copy = empty.querySelector('p');
+    if (heading) heading.textContent = 'BRACKET BELUM DAPAT DIMUAT';
+    if (copy) copy.textContent = 'Sumber bracket belum tersedia atau tautannya tidak valid. Admin/staff dapat memperbarui tautan dari panel pengelolaan bracket.';
+  }
+}
 async function commFetchJson(path) {
   const response = await fetch(API_BASE + path);
   if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
@@ -268,6 +312,7 @@ async function commFetchJson(path) {
   const directory = document.getElementById('roster-community');
   setupCommunityControls();
   setupStoryControls();
+  commLoadBracket();
 
   const [communityResult, rosterResult] = await Promise.allSettled([
     commFetchJson('/community-roster'),
