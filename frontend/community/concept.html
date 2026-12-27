@@ -7,7 +7,7 @@
 <title>Community Hub Concept — 3SPADA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#09090c;--panel:#111116;--panel2:#17171e;--line:#2a2a33;--muted:#9696a2;--paper:#f3f1f2;--red:#ff304f;--red2:#bd1835;--gold:#e7bc6b;--green:#8bddac;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--display:'Big Shoulders Display',sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--paper);font-family:var(--sans);-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(1180px,calc(100% - 48px));margin:auto}.eyebrow{display:flex;align-items:center;gap:9px;color:#ff7185;font:600 10px var(--mono);letter-spacing:.16em;text-transform:uppercase}.eyebrow:before{content:"";width:24px;height:2px;background:var(--red)}.section{padding:78px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:28px}.section-head h2{font:800 clamp(38px,5vw,62px)/.9 var(--display);letter-spacing:.015em;margin:10px 0 0;text-transform:uppercase}.section-head p{color:var(--muted);font-size:13px;line-height:1.65;max-width:360px;margin:0}.section-link{font:600 10px var(--mono);letter-spacing:.1em;color:#f5a2ae;border-bottom:1px solid #75303d;padding:0 0 7px;white-space:nowrap}
@@ -24,6 +24,69 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
 @media(max-width:900px){.menu{gap:17px}.hero-grid{grid-template-columns:1fr .85fr;gap:10px}.hero h1{font-size:clamp(60px,9vw,88px)}.spotlight-visual{min-height:370px}.event-grid{gap:12px}.poster{height:190px}.creator-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-card:nth-child(n+3){display:none}}
 @media(max-width:680px){.wrap{width:min(100% - 32px,520px)}header{height:66px}.mobile-toggle{display:block}.menu{display:none;position:absolute;left:0;right:0;top:65px;padding:18px 22px 22px;background:#101015;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start;gap:18px}.menu.open{display:flex}.menu a.active:after{margin-top:4px}.nav-actions{display:none}.hero{min-height:unset}.hero-grid{grid-template-columns:1fr;padding:56px 0 74px}.hero h1{font-size:clamp(68px,17vw,98px)}.hero-copy>p{font-size:13px}.spotlight-visual{min-height:350px;margin-top:0}.creator-photo{right:13%;width:60%;height:93%}.spotlight-info{left:0;bottom:5px}.spotlight-stamp{right:3%;top:4%;width:85px;height:85px}.hero-bottom-inner{font-size:7px;gap:10px;flex-wrap:wrap}.hero-bottom-inner span:last-child{display:none}.section{padding:57px 0}.section-head{align-items:flex-start;flex-direction:column;gap:12px}.section-head h2{font-size:48px}.section-head p{font-size:12px}.event-grid{grid-template-columns:1fr;gap:13px}.event-card{display:grid;grid-template-columns:43% 57%}.poster{height:100%;min-height:205px;padding:12px}.poster-title{font-size:43px}.poster:after{width:160px;height:160px}.event-info{padding:13px}.event-info h3{font-size:22px}.event-info p{font-size:10px}.tourney-top{padding:13px;align-items:flex-start}.tourney-title h3{font-size:23px}.live-status{font-size:7px;padding:7px}.tourney-content{padding:13px}.tourney-toolbar{align-items:flex-start;flex-direction:column}.tourney-meta{text-align:left}.tourney-foot{padding:12px 13px;font-size:7px}.creator-rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.creator-image{height:170px}.creator-card:nth-child(n+3){display:none}.creator-info{padding:11px}.join{padding:48px 0}.join-inner{align-items:flex-start;flex-direction:column}.join .btn-primary{margin-top:4px}.join:after{font-size:115px;bottom:-24px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Community Hub refinement — compact cards, portrait-first stories, editorial quotes */
+.story-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.story-card{min-height:0}
+.story-card.featured{grid-column:auto;display:flex;flex-direction:column}
+.story-image,.story-card.featured .story-image{height:190px;min-height:190px;display:flex;align-items:center;justify-content:center;padding:18px}
+.story-image img,.story-card.featured .story-image img{position:relative;inset:auto;width:min(100%,164px);height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:center 25%;border:3px solid #ffffff20;box-shadow:0 10px 28px #0008;filter:grayscale(1) contrast(1.06)}
+.story-image.is-cutout img{width:min(100%,174px);height:174px;aspect-ratio:1;border-radius:0;border:0;box-shadow:none;object-fit:contain;filter:none}
+.story-image:after,.story-card.featured .story-image:after{inset:0;background:radial-gradient(circle at 50% 50%,transparent 35%,#11101570 100%);pointer-events:none}
+.story-card.featured .story-copy{padding:17px 17px 18px}
+.story-copy{padding:16px 16px 17px}
+.story-copy h3,.story-card.featured .story-copy h3{font-size:clamp(25px,2.2vw,31px);margin:8px 0}
+.story-copy p,.story-card.featured .story-copy p{font-size:11px;line-height:1.65}
+.story-quote,.story-card.featured .story-quote{position:relative;margin-top:14px;padding:14px 0 0 17px;border-top:1px solid #39313a;color:#f1e7e8;font:italic 20px/1.25 'DM Serif Display',Georgia,serif;letter-spacing:.005em}
+.story-quote:before{content:"“";position:absolute;left:0;top:10px;color:var(--red);font:italic 32px/.7 'DM Serif Display',Georgia,serif;margin:0}
+.story-card.featured .story-quote{font-size:22px}
+.event-grid{gap:13px}
+.event-card{max-width:100%}
+.poster{height:190px}
+.event-info{padding:14px 15px 15px}
+.event-info h3{font-size:24px}
+.tourney-shell{max-width:1080px;margin:0 auto}
+.tourney-top{padding:14px 17px}
+.tourney-content{padding:16px}
+.tourney-meta{line-height:1.7}
+.live-status{white-space:nowrap}
+.bracket-source-frame{width:100%;min-height:560px;background:#0b0b10;border:1px solid #332d38}
+.bracket-source-frame iframe{display:block;width:100%;height:620px;border:0;background:#0b0b10}
+.bracket-source-empty{min-height:300px;padding:35px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bracket-source-empty[hidden],.bracket-source-frame[hidden]{display:none!important}
+.bracket-source-empty small{color:#ff8799;font:600 9px var(--mono);letter-spacing:.14em}
+.bracket-source-empty h3{font:800 clamp(30px,4vw,44px)/.9 var(--display);margin:12px 0 8px}
+.bracket-source-empty p{max-width:470px;color:#99939e;font-size:12px;line-height:1.7;margin:0}
+.bracket-source-empty a{display:inline-flex;margin-top:17px;padding:11px 14px;border:1px solid #713040;color:#ff9aaa;font:600 9px var(--mono);letter-spacing:.08em}
+.tourney-foot{flex-wrap:wrap}
+@media(max-width:900px){
+ .story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .story-image,.story-card.featured .story-image{height:180px;min-height:180px}
+ .story-card.featured .story-quote{font-size:20px}
+}
+@media(max-width:680px){
+ .story-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .story-image,.story-card.featured .story-image{height:150px;min-height:150px;padding:12px}
+ .story-image img,.story-card.featured .story-image img{width:118px}
+ .story-image.is-cutout img{width:128px;height:128px}
+ .story-copy,.story-card.featured .story-copy{padding:12px}
+ .story-copy h3,.story-card.featured .story-copy h3{font-size:23px}
+ .story-copy p,.story-card.featured .story-copy p{font-size:10px}
+ .story-quote,.story-card.featured .story-quote{font-size:17px;line-height:1.25;padding-top:11px}
+ .story-card.featured .story-quote{font-size:18px}
+ .poster{height:170px}
+ .bracket-source-frame iframe{height:520px}
+}
+@media(max-width:480px){
+ .story-grid{grid-template-columns:1fr}
+ .story-card.featured{grid-column:auto}
+ .story-image,.story-card.featured .story-image{height:180px;min-height:180px}
+ .story-image img,.story-card.featured .story-image img{width:144px}
+ .story-image.is-cutout img{width:154px;height:154px}
+ .story-copy h3,.story-card.featured .story-copy h3{font-size:25px}
+ .story-quote,.story-card.featured .story-quote{font-size:19px}
+}
+
 </style>
 <style>
 /* Community Stories — people-first profile cards */
@@ -161,19 +224,27 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
 
 <section class="section tournament" id="tournament">
   <div class="wrap">
-    <div class="section-head"><div><div class="eyebrow">TOURNAMENT CENTER / 03</div><h2>FOLLOW THE BRACKET</h2></div><p>Pusat informasi turnamen komunitas. Bracket ditampilkan dengan tampilan khas 3SPADA, sementara sumber data turnamen dikelola melalui tautan yang diperbarui admin atau staff.</p></div>
+    <div class="section-head"><div><div class="eyebrow">TOURNAMENT CENTER / 03</div><h2>FOLLOW THE BRACKET</h2></div><p>Pantau perjalanan turnamen komunitas melalui Live Bracket 3SPADA. Sumber pertandingan dikelola Admin/Staff dan ditampilkan di dalam frame khas 3SPADA.</p></div>
     <div class="tourney-shell">
-      <div class="tourney-top"><div class="tourney-title"><div class="tourney-mark">3S</div><div><small>FEATURED TOURNAMENT / SAMPLE DATA</small><h3>QUICK OFF 02</h3></div></div><div class="live-status"><i></i> DEMO BRACKET</div></div>
-      <div class="tourney-content">
-        <div class="tourney-toolbar"><div class="tourney-tabs" role="group" aria-label="Filter bracket"><button class="tourney-tab active" data-filter="all">ALL MATCHES</button><button class="tourney-tab" data-filter="live">LIVE</button><button class="tourney-tab" data-filter="upcoming">UPCOMING</button></div><div class="tourney-meta">FORMAT <strong>SINGLE ELIMINATION</strong> &nbsp;·&nbsp; PARTICIPANTS <strong>8 TEAMS</strong></div></div>
-        <div class="bracket-scroll"><div class="bracket" id="bracket">
-          <div class="round"><h4>QUARTER FINAL</h4><div class="match" data-state="done"><div class="team winner"><span>RED PHOENIX</span><b>2</b></div><div class="team loser"><span>ALPHA CORE</span><b>0</b></div><small>COMPLETED</small></div><div class="match" data-state="done"><div class="team winner"><span>VOID ESPORTS</span><b>2</b></div><div class="team loser"><span>NORTHSIDE</span><b>1</b></div><small>COMPLETED</small></div><div class="match" data-state="done"><div class="team winner"><span>BLACK NOVA</span><b>2</b></div><div class="team loser"><span>WOLF PACK</span><b>0</b></div><small>COMPLETED</small></div><div class="match" data-state="done"><div class="team winner"><span>RAVEN UNIT</span><b>2</b></div><div class="team loser"><span>STORM IX</span><b>1</b></div><small>COMPLETED</small></div></div>
-          <div class="round"><h4>SEMI FINAL</h4><div class="match" data-state="upcoming"><div class="team"><span>RED PHOENIX</span><b>—</b></div><div class="team"><span>VOID ESPORTS</span><b>—</b></div><small>UPCOMING / MATCH 05</small></div><div class="match" data-state="upcoming"><div class="team"><span>BLACK NOVA</span><b>—</b></div><div class="team"><span>RAVEN UNIT</span><b>—</b></div><small>UPCOMING / MATCH 06</small></div></div>
-          <div class="round"><h4>GRAND FINAL</h4><div class="match" data-state="upcoming"><div class="team"><span>FINALIST 01</span><b>—</b></div><div class="team"><span>FINALIST 02</span><b>—</b></div><small>UPCOMING / MATCH 07</small></div></div>
-          <div class="round final-round"><div class="match" data-state="upcoming"><div class="team"><span>CHAMPION</span><b>—</b></div><div class="team"><span>RUNNER UP</span><b>—</b></div><small>WINNER / FINAL</small></div><div class="champion-card"><small>TOURNAMENT WINNER</small><strong>TO BE DECIDED</strong></div></div>
-        </div></div>
+      <div class="tourney-top">
+        <div class="tourney-title"><div class="tourney-mark">3S</div><div><small>3SPADA COMMUNITY TOURNAMENT</small><h3 id="communityBracketTitle">LIVE BRACKET</h3></div></div>
+        <div class="live-status" id="communityBracketStatus" aria-live="polite"><i></i> CHECKING SOURCE</div>
       </div>
-      <div class="tourney-foot"><span class="demo-label">SIMULATED DATA — VISUAL CONCEPT ONLY</span><a href="#events">VIEW ALL COMMUNITY EVENTS ↗</a><span>SOURCE: ADMIN-MANAGED BRACKET URL</span></div>
+      <div class="tourney-content">
+        <div class="tourney-toolbar">
+          <div class="tourney-tabs"><span class="tourney-tab active">LIVE BRACKET</span></div>
+          <div class="tourney-meta">CUSTOM 3SPADA FRAME &nbsp;·&nbsp; <strong>ADMIN-MANAGED SOURCE</strong></div>
+        </div>
+        <div class="bracket-source-frame" id="communityBracketFrame" hidden>
+          <iframe id="communityBracketEmbed" title="Live tournament bracket 3SPADA" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+        <div class="bracket-source-empty" id="communityBracketEmpty">
+          <small>TOURNAMENT CENTER / LIVE BRACKET</small>
+          <h3>BRACKET SOURCE NOT CONNECTED</h3>
+          <p>Live Bracket akan muncul di sini setelah Admin atau Staff menyimpan URL embed turnamen melalui panel pengelolaan bracket 3SPADA.</p>
+        </div>
+      </div>
+      <div class="tourney-foot"><span id="communityBracketFoot">WAITING FOR ADMIN-MANAGED BRACKET SOURCE</span><a href="../admin/community-bracket.html" id="communityBracketAdminLink">MANAGE BRACKET ↗</a><span>3SPADA / TOURNAMENT CENTER</span></div>
     </div>
   </div>
 </section>
@@ -194,11 +265,55 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
 <section class="join"><div class="wrap join-inner"><div><div class="eyebrow">YOUR PLACE IN THE COMMUNITY</div><h2>YOUR STORY<br><span>STARTS HERE.</span></h2><p>Jadi bagian dari ruang yang mempertemukan pemain, kreator, dan komunitas. Mulai perjalananmu bersama 3SPADA.</p></div><a class="btn-primary" href="../register/">JOIN 3SPADA COMMUNITY <b>↗</b></a></div></section>
 </main>
 <footer><div class="wrap footer-inner"><div class="footer-brand">3<span>SPADA</span></div><p>© 2026 3SPADA Esport Community · Sambas, Kalimantan Barat.</p><p>BUILT BY THE COMMUNITY.</p></div></footer>
+<script src="../js/config.js"></script>
 <script>
-document.querySelectorAll('.story-filter').forEach(button=>button.addEventListener('click',()=>{const kind=button.dataset.storyFilter;document.querySelectorAll('.story-filter').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});document.querySelectorAll('.story-card').forEach(card=>{card.hidden=kind!=='all'&&card.dataset.storyKind!==kind;});}));
-const toggle=document.getElementById('mobileToggle');const menu=document.getElementById('menu');toggle?.addEventListener('click',()=>menu.classList.toggle('open'));
-document.querySelectorAll('.tourney-tab').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.tourney-tab').forEach(tab=>tab.classList.remove('active'));button.classList.add('active');const mode=button.dataset.filter;document.querySelectorAll('.match').forEach(match=>{const state=match.dataset.state;match.style.opacity=mode==='all'||(mode==='live'&&state==='live')||(mode==='upcoming'&&state==='upcoming')?'1':'.25';});}));
-const rail=document.getElementById('creatorRail');document.getElementById('prevCreator')?.addEventListener('click',()=>rail.scrollBy({left:-260,behavior:'smooth'}));document.getElementById('nextCreator')?.addEventListener('click',()=>rail.scrollBy({left:260,behavior:'smooth'}));
+document.querySelectorAll('.story-filter').forEach(button=>button.addEventListener('click',()=>{
+  const kind=button.dataset.storyFilter;
+  document.querySelectorAll('.story-filter').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});
+  document.querySelectorAll('.story-card').forEach(card=>{card.hidden=kind!=='all'&&card.dataset.storyKind!==kind;});
+}));
+const toggle=document.getElementById('mobileToggle');const menu=document.getElementById('menu');
+toggle?.addEventListener('click',()=>{const open=menu.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});
+const rail=document.getElementById('creatorRail');
+document.getElementById('prevCreator')?.addEventListener('click',()=>rail?.scrollBy({left:-260,behavior:'smooth'}));
+document.getElementById('nextCreator')?.addEventListener('click',()=>rail?.scrollBy({left:260,behavior:'smooth'}));
+(async()=>{
+ const status=document.getElementById('communityBracketStatus');
+ const title=document.getElementById('communityBracketTitle');
+ const frame=document.getElementById('communityBracketFrame');
+ const embed=document.getElementById('communityBracketEmbed');
+ const empty=document.getElementById('communityBracketEmpty');
+ const foot=document.getElementById('communityBracketFoot');
+ const adminLink=document.getElementById('communityBracketAdminLink');
+ const setStatus=(label,connected=false)=>{status.lastChild.textContent=' '+label;status.classList.toggle('is-connected',connected);};
+ try{
+   const response=await fetch(API_BASE+'/community-bracket',{headers:{'Accept':'application/json'}});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const config=await response.json();
+   const raw=String(config.url||'').trim();
+   if(!raw){setStatus('SOURCE NOT CONFIGURED');foot.textContent='WAITING FOR ADMIN/STAFF TO CONNECT A BRACKET';return;}
+   let url;
+   try{url=new URL(raw);}catch{throw new Error('Invalid bracket URL');}
+   if(!['https:','http:'].includes(url.protocol))throw new Error('Unsupported bracket URL protocol');
+   title.textContent=String(config.title||'COMMUNITY TOURNAMENT').slice(0,80);
+   embed.src=url.href;
+   frame.hidden=false;
+   empty.hidden=true;
+   adminLink.href=url.href;
+   adminLink.target='_blank';
+   adminLink.rel='noopener noreferrer';
+   adminLink.textContent='OPEN BRACKET SOURCE ↗';
+   setStatus('LIVE BRACKET SOURCE CONNECTED',true);
+   foot.textContent='SOURCE CONNECTED · IF THE PROVIDER BLOCKS EMBEDDING, OPEN THE BRACKET SOURCE';
+ }catch(error){
+   console.warn('Community bracket source unavailable:',error);
+   setStatus('BRACKET SOURCE UNAVAILABLE');
+   const heading=empty.querySelector('h3');const copy=empty.querySelector('p');
+   if(heading)heading.textContent='LIVE BRACKET TEMPORARILY UNAVAILABLE';
+   if(copy)copy.textContent='Sumber bracket belum dapat dimuat. Silakan coba kembali atau hubungi Admin/Staff 3SPADA.';
+   foot.textContent='SOURCE STATUS COULD NOT BE VERIFIED';
+ }
+})();
 </script>
 </body>
 </html>
