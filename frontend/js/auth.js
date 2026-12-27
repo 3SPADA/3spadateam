@@ -242,23 +242,87 @@ function updateAttendanceStrike(rows, syncEngine=true) {
     window.SamuraiStrike.atur({strike:streak,sudahAbsen:attendanceRecordedToday(rows)});
   }
 }
+let _threeSpadaCalendarCursor = null;
+
+function renderAttendanceCalendar(rows) {
+  const calendar = document.getElementById('attendance-calendar');
+  if (!calendar) return;
+
+  const now = new Date();
+  if (!_threeSpadaCalendarCursor) {
+    _threeSpadaCalendarCursor = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+  const year = _threeSpadaCalendarCursor.getFullYear();
+  const month = _threeSpadaCalendarCursor.getMonth();
+  const firstOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayKey = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  const byDate = new Map();
+
+  (Array.isArray(rows) ? rows : []).forEach(row => {
+    const date = String(row.session_date || '').slice(0,10);
+    const status = ['hadir','izin','alpha'].includes(row.status) ? row.status : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && status) byDate.set(date,status);
+  });
+
+  const counts = {hadir:0, izin:0, alpha:0};
+  const monthKey = year + '-' + String(month+1).padStart(2,'0') + '-';
+  for (const [date,status] of byDate.entries()) {
+    if (date.startsWith(monthKey)) counts[status]++;
+  }
+  const monthTitle = new Date(year,month,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const leading = Array.from({length:firstOffset},()=>'<div class="attendance-calendar-day is-empty" aria-hidden="true"></div>');
+  const dayCells = [];
+  const labels = {hadir:'HADIR',izin:'IZIN',alpha:'ALPHA'};
+  for (let day=1; day<=daysInMonth; day++) {
+    const dateKey = monthKey + String(day).padStart(2,'0');
+    const status = byDate.get(dateKey) || '';
+    const todayClass = dateKey === todayKey ? ' is-today' : '';
+    const statusClass = status ? ' status-' + status : '';
+    const mark = status ? labels[status] : '&nbsp;';
+    const aria = status ? day + ' ' + labels[status].toLowerCase() : String(day);
+    dayCells.push(`<div class="attendance-calendar-day${statusClass}${todayClass}" aria-label="${aria}"><span class="attendance-day-number">${day}</span><span class="attendance-day-mark">${mark}</span></div>`);
+  }
+  const futureMonth = year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth());
+  const emptyNote = (Array.isArray(rows) && rows.length === 0)
+    ? '<p class="attendance-calendar-empty">Belum ada riwayat. Catatan kehadiranmu akan muncul di kalender ini.</p>'
+    : '';
+  calendar.innerHTML = `
+    <div class="attendance-calendar-toolbar">
+      <div>
+        <span class="attendance-kicker">MONTHLY TRAINING LOG</span>
+        <h3>${monthTitle}</h3>
+        <p class="attendance-calendar-summary">${counts.hadir} hadir · ${counts.izin} izin · ${counts.alpha} alpha</p>
+      </div>
+      <div class="attendance-calendar-nav" aria-label="Navigasi bulan">
+        <button type="button" data-calendar-step="-1" aria-label="Bulan sebelumnya">‹</button>
+        <button type="button" data-calendar-step="1" aria-label="Bulan berikutnya" ${futureMonth ? 'disabled' : ''}>›</button>
+      </div>
+    </div>
+    <div class="attendance-calendar-weekdays" aria-hidden="true"><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span><span>MIN</span></div>
+    <div class="attendance-calendar-grid">${leading.join('')}${dayCells.join('')}</div>
+    <div class="attendance-calendar-legend"><span><i class="legend-hadir"></i>Hadir</span><span><i class="legend-izin"></i>Izin</span><span><i class="legend-alpha"></i>Alpha</span></div>
+    ${emptyNote}`;
+
+  calendar.querySelectorAll('[data-calendar-step]').forEach(button => {
+    button.addEventListener('click', () => {
+      const step = Number(button.getAttribute('data-calendar-step'));
+      _threeSpadaCalendarCursor = new Date(year,month+step,1);
+      renderAttendanceCalendar(rows);
+    });
+  });
+}
+
 async function loadAttendanceHistory(authHeaders, syncEngine=true) {
-  const tbody = document.getElementById('attendance-body');
-  if (!tbody) return null;
+  const calendar = document.getElementById('attendance-calendar');
+  if (!calendar) return null;
   try {
     const rows = await fetchAttendanceRows(authHeaders);
     updateAttendanceStrike(rows, syncEngine);
-    if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="2" style="color:var(--muted)">Belum ada riwayat absen. Mulai perjalananmu hari ini.</td></tr>';
-      return rows;
-    }
-    const labelMap = { hadir: 'Hadir', izin: 'Izin', alpha: 'Alpha' };
-    tbody.innerHTML = rows.map(r =>
-      `<tr><td>${escapeHtml(r.session_date)}</td><td><span class="attendance-status status-${escapeHtml(r.status)}">${escapeHtml(labelMap[r.status] || r.status)}</span></td></tr>`
-    ).join('');
+    renderAttendanceCalendar(rows);
     return rows;
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="2" style="color:var(--loss)">Gagal memuat data.</td></tr>';
+    calendar.innerHTML = '<div class="attendance-calendar-empty">Gagal memuat riwayat kehadiran.</div>';
     return null;
   }
 }
