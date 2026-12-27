@@ -104,6 +104,7 @@ if (dashRoot) {
     if (!token) { window.location.href = '../login/'; return; }
     const authHeaders = { 'Authorization': 'Bearer ' + token };
     const $ = id => document.getElementById(id);
+    let attendanceRowsCache = [];
     try {
       const meRes = await fetch(API_BASE + '/me', { headers: authHeaders });
       if (meRes.status === 401) { clearToken(); window.location.href = '../login/'; return; }
@@ -130,8 +131,8 @@ if (dashRoot) {
       if ($('btn-hadir') && window.SamuraiStrike) {
         await window.SamuraiStrike.hubungkan({
           muat: async () => {
-            const rows = await fetchAttendanceRows(authHeaders);
-            return { strike: attendanceStreak(rows), sudahAbsen: attendanceRecordedToday(rows) };
+            attendanceRowsCache = await fetchAttendanceRows(authHeaders);
+            return { strike: attendanceStreak(attendanceRowsCache), sudahAbsen: attendanceRecordedToday(attendanceRowsCache) };
           },
           absen: async () => {
             const date = new Date().toISOString().slice(0,10);
@@ -143,15 +144,30 @@ if (dashRoot) {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Gagal absen');
             showMsg($('attendance-msg'), 'Absen tercatat: HADIR', 'success');
-            const rows = await loadAttendanceHistory(authHeaders, false);
-            return { strike: attendanceStreak(rows || []) };
+            // Optimistic update: mulai animasi setelah POST sukses tanpa menunggu GET riwayat kedua.
+            attendanceRowsCache = [
+              { session_date: date, status: 'hadir' },
+              ...attendanceRowsCache.filter(row => String(row.session_date).slice(0,10) !== date)
+            ];
+            const strike = attendanceStreak(attendanceRowsCache);
+            updateAttendanceStrike(attendanceRowsCache, false);
+            renderAttendanceCalendar(attendanceRowsCache);
+            loadAttendanceHistory(authHeaders, false); // sinkronisasi server berjalan di belakang layar
+            return { strike };
           }
         });
       } else if ($('btn-hadir')) {
         $('btn-hadir').addEventListener('click',()=>submitAttendance('hadir',new Date().toISOString().slice(0,10),authHeaders));
       }
       if ($('btn-izin')) $('btn-izin').addEventListener('click',()=>submitAttendance('izin',new Date().toISOString().slice(0,10),authHeaders));
-      if ($('attendance-calendar')) await loadAttendanceHistory(authHeaders, !!window.SamuraiStrike ? false : true);
+      if ($('attendance-calendar')) {
+        if (window.SamuraiStrike) {
+          updateAttendanceStrike(attendanceRowsCache, false);
+          renderAttendanceCalendar(attendanceRowsCache);
+        } else {
+          await loadAttendanceHistory(authHeaders, true);
+        }
+      }
       if ($('rep-overall')) await loadPerformanceReport(authHeaders);
       if ($('role-dashboard')) await loadRoleDashboard(me,authHeaders);
       if ($('stats-body') || $('rating-chart')) {
