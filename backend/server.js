@@ -271,17 +271,31 @@ app.post('/api/attendance', authRequired, (req, res) => {
   if (!session_date || !status) {
     return res.status(400).json({ error: 'Tanggal dan status wajib diisi' });
   }
-  if (!['hadir', 'izin', 'alpha'].includes(status)) {
+  if (!['hadir', 'izin'].includes(status)) {
     return res.status(400).json({ error: 'Status tidak valid' });
   }
 
-  db.prepare(`
+  const inserted = db.prepare(`
     INSERT INTO attendance (user_id, session_date, status, note)
     VALUES (?, ?, ?, ?)
-    ON CONFLICT(user_id, session_date) DO UPDATE SET status = excluded.status, note = excluded.note
+    ON CONFLICT(user_id, session_date) DO NOTHING
   `).run(req.user.id, session_date, status, note || null);
 
-  res.json({ message: 'Absensi tersimpan' });
+  if (!inserted.changes) {
+    const existing = db.prepare(
+      'SELECT status FROM attendance WHERE user_id = ? AND session_date = ?'
+    ).get(req.user.id, session_date);
+    const previous = existing?.status || 'tercatat';
+    return res.status(409).json({
+      error: existing?.status === status
+        ? `Absensi tanggal ini sudah tercatat sebagai ${previous.toUpperCase()}.`
+        : `Kamu sudah memilih ${previous.toUpperCase()}. Status absensi tidak bisa diubah sendiri.`,
+      code: 'ATTENDANCE_ALREADY_RECORDED',
+      existing_status: existing?.status || null
+    });
+  }
+
+  res.status(201).json({ message: 'Absensi tersimpan', status, session_date });
 });
 
 // Riwayat absen milik sendiri
