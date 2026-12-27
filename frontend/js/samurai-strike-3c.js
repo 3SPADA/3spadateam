@@ -51,7 +51,38 @@ function proyektil(t,base,dasar,o){
     }
   }
 }
-function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,lalu?(ms-lalu)/1000:0);lalu=ms;jam+=dt*(beku>0?0:1);gambar(dt);}
+// Renderer dibatasi 30 FPS. Canvas berhenti saat tab tersembunyi
+// atau arena berada di luar viewport.
+let frameRenderTerakhir=0,rafBerjalan=false,stageTerlihat=true;
+function jadwalkanFrame(){
+  if(rafBerjalan||document.hidden||!stageTerlihat)return;
+  rafBerjalan=true;
+  requestAnimationFrame(frame);
+}
+function frame(ms){
+  rafBerjalan=false;
+  if(document.hidden||!stageTerlihat)return;
+  if(ms-frameRenderTerakhir>=1000/30){
+    const dt=Math.min(.05,lalu?(ms-lalu)/1000:0);
+    lalu=ms;
+    jam+=dt*(beku>0?0:1);
+    gambar(dt);
+    frameRenderTerakhir=ms;
+  }
+  jadwalkanFrame();
+}
+document.addEventListener('visibilitychange',()=>{
+  lalu=0;frameRenderTerakhir=0;
+  if(!document.hidden)jadwalkanFrame();
+});
+const arena=document.getElementById('samurai-stage');
+if(arena&&'IntersectionObserver'in window){
+  const pengamatArena=new IntersectionObserver(entries=>{
+    stageTerlihat=!!(entries[0]&&entries[0].isIntersecting);
+    if(stageTerlihat){lalu=0;frameRenderTerakhir=0;jadwalkanFrame();}
+  },{threshold:0.01});
+  pengamatArena.observe(arena);
+}
 // ===== sambungan ke sistem absen =====
 let kirimAbsen=null;
 const pesan=teks=>document.getElementById('pesan').textContent=teks||'';
@@ -80,4 +111,4 @@ SamuraiStrike.hubungkan({
   absen:()=>minta('/api/absen',{method:'POST'})    // -> {strike: 8}
 });
 */
-requestAnimationFrame(frame);
+jadwalkanFrame();
