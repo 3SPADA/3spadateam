@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
-<link rel="stylesheet" href="../css/community.css?v=20261227-v1">
+<link rel="stylesheet" href="../css/community.css?v=20261227-v2">
 </head>
 <body>
 
@@ -41,27 +41,56 @@
         <p id="c-community_subtitle">Temukan para pemain yang tumbuh bersama 3SPADA. Bukan roster resmi, tetapi tetap menjadi bagian dari perjalanan komunitas.</p>
         <div class="community-hero-actions">
           <a class="community-primary-link" href="../register/">GABUNG KOMUNITAS <span aria-hidden="true">↗</span></a>
-          <a class="community-secondary-link" href="#community-directory">JELAJAHI MEMBER <span aria-hidden="true">↓</span></a>
+          <a class="community-secondary-link" href="#community-stories">KENALI CERITA <span aria-hidden="true">↓</span></a>
         </div>
       </div>
 
-      <aside class="community-hero-panel" aria-label="Ringkasan komunitas">
-        <div class="community-panel-top"><span>3SPADA / COMMUNITY</span><span class="community-live"><i></i> MEMBER NETWORK</span></div>
-        <div class="community-panel-mark" aria-hidden="true">03</div>
-        <div class="community-panel-bottom">
-          <div><strong id="community-total">—</strong><span>REGISTERED MEMBERS</span></div>
-          <div><strong id="community-roles">—</strong><span>GAME ROLES FOUND</span></div>
+      <aside class="community-spotlight" aria-label="Sorotan anggota komunitas">
+        <div class="community-spotlight-frame"></div>
+        <div class="community-spotlight-art" id="community-spotlight-art">
+          <span class="community-spotlight-initials" id="community-spotlight-initials">3S</span>
+          <img id="community-spotlight-image" alt="" hidden>
         </div>
+        <div class="community-spotlight-stamp">COMMUNITY<strong>03</strong>SPOTLIGHT</div>
+        <div class="community-spotlight-card">
+          <small id="community-spotlight-label">COMMUNITY SPOTLIGHT / FEATURED PERSON</small>
+          <h2 id="community-spotlight-name">THE PEOPLE OF 3SPADA</h2>
+          <p id="community-spotlight-role">Member · Player · Staff</p>
+        </div>
+        <span class="community-spotlight-index">REAL PEOPLE / REAL COMMUNITY</span>
       </aside>
     </div>
     <div class="community-hero-index" aria-hidden="true">3S — GROW TOGETHER / EST. 2023</div>
+  </section>
+
+  <section class="community-stories section" id="community-stories">
+    <div class="wrap">
+      <div class="community-section-heading">
+        <div>
+          <div class="community-section-kicker">PEOPLE OF 3SPADA / 01</div>
+          <h2>CERITA DI BALIK KOMUNITAS</h2>
+          <p class="community-directory-intro">Kenali orang-orang yang membangun 3SPADA. Foto profil, peran, dan cerita singkat yang merayakan proses serta kontribusi mereka.</p>
+        </div>
+        <div class="community-story-total"><strong id="community-story-count">—</strong><span>PEOPLE FEATURED</span></div>
+      </div>
+      <div class="community-story-filters" role="group" aria-label="Filter cerita komunitas">
+        <button type="button" class="community-story-filter is-active" data-story-filter="all" aria-pressed="true">SEMUA CERITA</button>
+        <button type="button" class="community-story-filter" data-story-filter="member" aria-pressed="false">MEMBER</button>
+        <button type="button" class="community-story-filter" data-story-filter="player" aria-pressed="false">PLAYER</button>
+        <button type="button" class="community-story-filter" data-story-filter="staff" aria-pressed="false">STAFF</button>
+      </div>
+      <div id="community-stories-grid" class="community-stories-grid" aria-live="polite" aria-busy="true">
+        <div class="community-story-loading">MENYIAPKAN CERITA KOMUNITAS...</div>
+      </div>
+      <p id="community-stories-empty" class="community-stories-empty" hidden>Belum ada profil untuk kategori ini.</p>
+    </div>
   </section>
 
   <section class="community-directory section" id="community-directory">
     <div class="wrap">
       <div class="community-section-heading">
         <div>
-          <div class="community-section-kicker">THE NETWORK / 01</div>
+          <div class="community-section-kicker">THE NETWORK / 02</div>
           <h2 id="c-community_title">MEMBER KOMUNITAS</h2>
           <p class="community-directory-intro">Kenali para member, cari berdasarkan nama atau IGN, dan temukan role permainan mereka.</p>
         </div>
@@ -99,7 +128,7 @@
   <section class="community-join">
     <div class="wrap community-join-inner">
       <div>
-        <div class="community-section-kicker">YOUR NEXT MOVE / 02</div>
+        <div class="community-section-kicker">YOUR NEXT MOVE / 03</div>
         <h2>RUANGMU<br><span>ADA DI SINI.</span></h2>
         <p>Mulai dari komunitas. Bangun pengalaman, kenal sesama pemain, dan tumbuh bersama 3SPADA.</p>
       </div>
@@ -119,6 +148,6 @@
 <script src="../js/config.js"></script>
 <script src="../js/main.js"></script>
 <script src="../js/content.js"></script>
-<script src="../js/community.js?v=20261227-v1"></script>
+<script src="../js/community.js?v=20261227-v2"></script>
 </body>
 </html>
