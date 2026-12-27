@@ -354,8 +354,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
     }).join('');
     const slots=Math.max(1,Math.pow(2,maxRound)-1);
     const positioned=items.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)).map((m,i)=>{
-     const order=Math.max(0,(Number(m.order)||i));
-     const row=(2*order+1)*Math.pow(2,round-1);
+     const rawOrder=Number(m.order);
+     const orderIndex=rawOrder>0?rawOrder-1:i;
+     const row=(2*orderIndex+1)*Math.pow(2,round-1);
      return renderMatch({...m,player1_name:names.get(String(m.player1_id))||m.player1_name||m.player1||'TBD',player2_name:names.get(String(m.player2_id))||m.player2_name||m.player2||'TBD'}).replace('data-round="'+esc(m.round||1)+'"','data-round="'+round+'" style="grid-row:'+(row+1)+'"');
     }).join('');
     return '<section class="bracket-round" data-round="'+round+'" style="--bracket-slots:'+slots+'"><div class="bracket-round-title"><span>'+esc(roundLabel(round,maxRound,data.tournament?.tournament_type))+'</span><small>STAGE '+String(index+1).padStart(2,'0')+'</small></div>'+positioned+'</section>';
