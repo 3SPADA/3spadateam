@@ -87,7 +87,7 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
  .story-quote,.story-card.featured .story-quote{font-size:19px}
 }
 
-</style>
+.native-bracket-shell .tourney-content{padding:22px}.native-bracket-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:18px}.native-bracket-heading h3{font:800 clamp(25px,3vw,36px)/.95 var(--display);margin:7px 0 5px}.native-bracket-heading p{color:#96929f;font:11px var(--mono);margin:0}.bracket-open-source{flex-shrink:0;color:#ff9aaa;border:1px solid #65303d;padding:10px 13px;font:600 9px var(--mono);text-decoration:none;letter-spacing:.07em}.bracket-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}.bracket-summary>div{background:#0b0b10;border:1px solid #302b35;padding:12px 14px}.bracket-summary small{display:block;color:#8e8995;font:8px var(--mono);letter-spacing:.12em;margin-bottom:6px}.bracket-summary strong{font:700 18px var(--display);color:#f4f2f5}.native-bracket-scroll{overflow-x:auto;padding:4px 2px 15px;scrollbar-color:#60303c #111116}.native-bracket-rounds{display:flex;align-items:flex-start;gap:14px;min-width:max-content}.bracket-round{width:248px;display:flex;flex-direction:column;gap:12px}.bracket-round-title{padding:10px 12px;background:#21171d;border:1px solid #56303b;color:#ff9aaa;font:600 9px var(--mono);letter-spacing:.1em}.bracket-match{padding:10px;background:linear-gradient(145deg,#191820,#101015);border:1px solid #34303a}.bracket-match-top{display:flex;justify-content:space-between;gap:8px;color:#817b88;font:8px var(--mono);margin-bottom:8px}.bracket-team{display:flex;justify-content:space-between;gap:8px;padding:8px 9px;background:#0c0c11;color:#e9e6eb;font-size:11px;border-left:2px solid #4b4650}.bracket-team+.bracket-team{margin-top:3px}.bracket-team.winner{border-left-color:var(--red);background:#26151c;color:#fff}.bracket-team span:last-child{font:600 10px var(--mono);color:#ffb0bd}.bracket-match-state{margin-top:7px;color:#8e8995;font:8px var(--mono);text-transform:uppercase}.bracket-source-empty{min-height:240px;padding:35px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.bracket-source-empty[hidden],.native-bracket-scroll[hidden],.bracket-summary[hidden]{display:none!important}.bracket-source-empty small{color:#ff8799;font:600 9px var(--mono);letter-spacing:.14em}.bracket-source-empty h3{font:800 clamp(28px,4vw,42px)/.9 var(--display);margin:12px 0 8px}.bracket-source-empty p{max-width:470px;color:#99939e;font-size:12px;line-height:1.7;margin:0}@media(max-width:680px){.native-bracket-shell .tourney-content{padding:14px}.native-bracket-heading{align-items:flex-start;flex-direction:column}.bracket-summary{gap:6px}.bracket-summary>div{padding:10px}.bracket-summary strong{font-size:16px}.bracket-round{width:220px}}</style>
 <style>
 /* Community Stories — people-first profile cards */
 .stories{background:linear-gradient(180deg,#0b0b0f,#111015 48%,#0b0b0f);border-bottom:1px solid #292630}
@@ -253,32 +253,17 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
   </div>
 </section>
 
-<section class="section tournament" id="tournament">
-  <div class="wrap">
-    <div class="section-head"><div><div class="eyebrow">TOURNAMENT CENTER / 03</div><h2>FOLLOW THE BRACKET</h2></div><p>Pantau perjalanan turnamen komunitas melalui Live Bracket 3SPADA. Sumber pertandingan dikelola Admin/Staff dan ditampilkan di dalam frame khas 3SPADA.</p></div>
-    <div class="tourney-shell">
-      <div class="tourney-top">
-        <div class="tourney-title"><div class="tourney-mark">3S</div><div><small>3SPADA COMMUNITY TOURNAMENT</small><h3 id="communityBracketTitle">LIVE BRACKET</h3></div></div>
-        <div class="live-status" id="communityBracketStatus" aria-live="polite"><i></i> CHECKING SOURCE</div>
-      </div>
-      <div class="tourney-content">
-        <div class="tourney-toolbar">
-          <div class="tourney-tabs"><span class="tourney-tab active">LIVE BRACKET</span></div>
-          <div class="tourney-meta">CUSTOM 3SPADA FRAME &nbsp;·&nbsp; <strong>ADMIN-MANAGED SOURCE</strong></div>
-        </div>
-        <div class="bracket-source-frame" id="communityBracketFrame" hidden>
-          <iframe id="communityBracketEmbed" title="Live tournament bracket 3SPADA" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        </div>
-        <div class="bracket-source-empty" id="communityBracketEmpty">
-          <small>TOURNAMENT CENTER / LIVE BRACKET</small>
-          <h3>BRACKET SOURCE NOT CONNECTED</h3>
-          <p>Live Bracket akan muncul di sini setelah Admin atau Staff menyimpan URL embed turnamen melalui panel pengelolaan bracket 3SPADA.</p>
-        </div>
-      </div>
-      <div class="tourney-foot"><span id="communityBracketFoot">WAITING FOR ADMIN-MANAGED BRACKET SOURCE</span><a href="../admin/community-bracket.html" id="communityBracketAdminLink">MANAGE BRACKET ↗</a><span>3SPADA / TOURNAMENT CENTER</span></div>
-    </div>
-  </div>
-</section>
+<section class="section tournament" id="tournament"><div class="wrap">
+ <div class="section-head"><div><div class="eyebrow">TOURNAMENT CENTER / 03</div><h2>FOLLOW THE BRACKET</h2></div><p>Ikuti pertandingan komunitas melalui Live Bracket 3SPADA. Data turnamen diperbarui dari sumber resmi, dengan tampilan yang menyatu bersama identitas website.</p></div>
+ <div class="tourney-shell native-bracket-shell">
+  <div class="tourney-top"><div class="tourney-title"><div class="tourney-mark">3S</div><div><small>3SPADA COMMUNITY TOURNAMENT</small><h3 id="communityBracketTitle">LIVE BRACKET</h3></div></div><div class="live-status" id="communityBracketStatus" aria-live="polite"><i></i> CONNECTING</div></div>
+  <div class="tourney-content">
+   <div class="native-bracket-heading"><div><span class="eyebrow">OFFICIAL TOURNAMENT DATA</span><h3 id="bracketTournamentName">COMMUNITY BRACKET</h3><p id="bracketTournamentMeta">Menyiapkan data pertandingan…</p></div><a class="bracket-open-source" id="communityBracketAdminLink" href="#" target="_blank" rel="noopener noreferrer">OPEN SOURCE ↗</a></div>
+   <div class="bracket-summary" id="bracketSummary" hidden><div><small>PARTICIPANTS</small><strong id="bracketParticipants">—</strong></div><div><small>MATCHES</small><strong id="bracketMatches">—</strong></div><div><small>STATUS</small><strong id="bracketState">—</strong></div></div>
+   <div class="native-bracket-scroll" id="nativeBracketScroll" hidden><div class="native-bracket-rounds" id="nativeBracketRounds"></div></div>
+   <div class="bracket-source-empty" id="communityBracketEmpty"><small>TOURNAMENT CENTER / LIVE BRACKET</small><h3>BRACKET DATA NOT READY</h3><p>Bracket native 3SPADA akan muncul setelah sumber Challonge dan API key terhubung.</p></div>
+  </div><div class="tourney-foot"><span id="communityBracketFoot">3SPADA LIVE TOURNAMENT DATA</span><span>POWERED BY 3SPADA</span></div>
+ </div></div></section>
 
 <section class="section creators" id="creators">
   <div class="wrap">
@@ -297,53 +282,21 @@ footer{border-top:1px solid #28262e;background:#08080b;padding:25px 0}.footer-in
 </main>
 <footer><div class="wrap footer-inner"><div class="footer-brand">3<span>SPADA</span></div><p>© 2026 3SPADA Esport Community · Sambas, Kalimantan Barat.</p><p>BUILT BY THE COMMUNITY.</p></div></footer>
 <script src="../js/config.js"></script>
-<script>
-document.querySelectorAll('.story-filter').forEach(button=>button.addEventListener('click',()=>{
-  const kind=button.dataset.storyFilter;
-  document.querySelectorAll('.story-filter').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});
-  document.querySelectorAll('.story-card').forEach(card=>{card.hidden=kind!=='all'&&card.dataset.storyKind!==kind;});
-}));
-const toggle=document.getElementById('mobileToggle');const menu=document.getElementById('menu');
-toggle?.addEventListener('click',()=>{const open=menu.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});
-const rail=document.getElementById('creatorRail');
-document.getElementById('prevCreator')?.addEventListener('click',()=>rail?.scrollBy({left:-260,behavior:'smooth'}));
-document.getElementById('nextCreator')?.addEventListener('click',()=>rail?.scrollBy({left:260,behavior:'smooth'}));
-(async()=>{
- const status=document.getElementById('communityBracketStatus');
- const title=document.getElementById('communityBracketTitle');
- const frame=document.getElementById('communityBracketFrame');
- const embed=document.getElementById('communityBracketEmbed');
- const empty=document.getElementById('communityBracketEmpty');
- const foot=document.getElementById('communityBracketFoot');
- const adminLink=document.getElementById('communityBracketAdminLink');
- const setStatus=(label,connected=false)=>{status.lastChild.textContent=' '+label;status.classList.toggle('is-connected',connected);};
- try{
-   const response=await fetch(API_BASE+'/community-bracket',{headers:{'Accept':'application/json'}});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const config=await response.json();
-   const raw=String(config.url||'').trim();
-   if(!raw){setStatus('SOURCE NOT CONFIGURED');foot.textContent='WAITING FOR ADMIN/STAFF TO CONNECT A BRACKET';return;}
-   let url;
-   try{url=new URL(raw);}catch{throw new Error('Invalid bracket URL');}
-   if(!['https:','http:'].includes(url.protocol))throw new Error('Unsupported bracket URL protocol');
-   title.textContent=String(config.title||'COMMUNITY TOURNAMENT').slice(0,80);
-   embed.src=url.href;
-   frame.hidden=false;
-   empty.hidden=true;
-   adminLink.href=url.href;
-   adminLink.target='_blank';
-   adminLink.rel='noopener noreferrer';
-   adminLink.textContent='OPEN BRACKET SOURCE ↗';
-   setStatus('LIVE BRACKET SOURCE CONNECTED',true);
-   foot.textContent='SOURCE CONNECTED · IF THE PROVIDER BLOCKS EMBEDDING, OPEN THE BRACKET SOURCE';
- }catch(error){
-   console.warn('Community bracket source unavailable:',error);
-   setStatus('BRACKET SOURCE UNAVAILABLE');
-   const heading=empty.querySelector('h3');const copy=empty.querySelector('p');
-   if(heading)heading.textContent='LIVE BRACKET TEMPORARILY UNAVAILABLE';
-   if(copy)copy.textContent='Sumber bracket belum dapat dimuat. Silakan coba kembali atau hubungi Admin/Staff 3SPADA.';
-   foot.textContent='SOURCE STATUS COULD NOT BE VERIFIED';
- }
+<script src="../js/config.js"></script><script>
+document.querySelectorAll('.story-filter').forEach(button=>button.addEventListener('click',()=>{const kind=button.dataset.storyFilter;document.querySelectorAll('.story-filter').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))});document.querySelectorAll('.story-card').forEach(card=>{card.hidden=kind!=='all'&&card.dataset.storyKind!==kind})}));
+const toggle=document.getElementById('mobileToggle'),menu=document.getElementById('menu');toggle?.addEventListener('click',()=>{const open=menu.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open))});
+const rail=document.getElementById('creatorRail');document.getElementById('prevCreator')?.addEventListener('click',()=>rail?.scrollBy({left:-260,behavior:'smooth'}));document.getElementById('nextCreator')?.addEventListener('click',()=>rail?.scrollBy({left:260,behavior:'smooth'}));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+(async()=>{const $=id=>document.getElementById(id),status=$('communityBracketStatus'),empty=$('communityBracketEmpty'),setStatus=(v,ok=false)=>{status.lastChild.textContent=' '+v;status.classList.toggle('is-connected',ok)};
+try{const response=await fetch(API_BASE+'/community-bracket/data',{headers:{Accept:'application/json'}}),data=await response.json();if(!response.ok)throw Error(data.error||'Bracket data unavailable');if(!data.url){$('bracketTournamentName').textContent='NO ACTIVE TOURNAMENT';$('bracketTournamentMeta').textContent='Admin belum mengatur sumber bracket.';return}
+$('communityBracketAdminLink').href=data.url;$('bracketTournamentName').textContent=data.tournament?.name||'COMMUNITY TOURNAMENT';$('bracketTournamentMeta').textContent=[data.tournament?.state,data.tournament?.tournament_type].filter(Boolean).join(' · ');
+const participants=data.participants||[],matches=data.matches||[]; $('bracketParticipants').textContent=participants.length;$('bracketMatches').textContent=matches.length;$('bracketState').textContent=String(data.tournament?.state||'—').toUpperCase();$('bracketSummary').hidden=false;
+const names=new Map(participants.map(p=>[String(p.id),p.name||'TBD'])),rounds=new Map();matches.forEach(m=>{const r=Number(m.round)||1;if(!rounds.has(r))rounds.set(r,[]);rounds.get(r).push(m)});
+const ordered=[...rounds.entries()].sort((a,b)=>a[0]-b[0]);
+$('nativeBracketRounds').innerHTML=ordered.map(([round,items])=>'<section class="bracket-round"><div class="bracket-round-title">ROUND '+esc(round)+'</div>'+items.sort((a,b)=>(a.order||0)-(b.order||0)).map(m=>{const p1=names.get(String(m.player1_id))||m.player1||'TBD',p2=names.get(String(m.player2_id))||m.player2||'TBD',winner=String(m.winner_id||''),scores=String(m.scores||'').split(/\s*[-:]\s*/);return '<article class="bracket-match"><div class="bracket-match-top"><span>MATCH '+esc(m.identifier||m.id||'—')+'</span><span>'+esc(m.state||'pending').toUpperCase()+'</span></div><div class="bracket-team '+(winner&&winner===String(m.player1_id)?'winner':'')+'"><span>'+esc(p1)+'</span><span>'+ (winner&&winner===String(m.player1_id)?'W':esc(scores[0]||''))+'</span></div><div class="bracket-team '+(winner&&winner===String(m.player2_id)?'winner':'')+'"><span>'+esc(p2)+'</span><span>'+(winner&&winner===String(m.player2_id)?'W':esc(scores[1]||''))+'</span></div><div class="bracket-match-state">'+esc(m.state||'Awaiting result')+'</div></article>'}).join('')+'</section>').join('');
+$('nativeBracketScroll').hidden=!ordered.length;empty.hidden=ordered.length>0;if(!ordered.length){empty.querySelector('h3').textContent='MATCHES NOT AVAILABLE';empty.querySelector('p').textContent='Turnamen ditemukan, tetapi belum ada data pertandingan untuk ditampilkan.'}
+setStatus('LIVE DATA CONNECTED',true);$('communityBracketFoot').textContent='DATA REFRESHED · 3SPADA NATIVE BRACKET';
+}catch(error){console.warn('Community bracket data unavailable:',error);setStatus('DATA SOURCE UNAVAILABLE');empty.hidden=false;empty.querySelector('h3').textContent='BRACKET DATA NOT CONNECTED';empty.querySelector('p').textContent=error.message==='Challonge API key belum dikonfigurasi'?'Sumber Challonge tersimpan. Admin perlu menghubungkan API key resmi agar data pertandingan dapat dirender di UI 3SPADA.':'Data turnamen belum dapat dimuat. Silakan coba kembali nanti.';$('communityBracketFoot').textContent='WAITING FOR VERIFIED TOURNAMENT DATA'}
 })();
 </script>
 </body>
