@@ -19,6 +19,7 @@ const COMMUNITY_STORY_COPY = {
 };
 let communityMembers = [];
 let communityPeople = [];
+let communityStories = [];
 let activeCommunityRole = 'all';
 let activeStoryFilter = 'all';
 let communityQuery = '';
@@ -72,7 +73,7 @@ function commRenderSpotlight(person) {
   const photoUrl = commSafePhotoUrl(person.photo_url);
   name.textContent = fullName;
   role.textContent = commRoleLabel(person.storyRole);
-  label.textContent = 'COMMUNITY SPOTLIGHT / ' + commRoleLabel(person.storyRole);
+  label.textContent = 'COMMUNITY SPOTLIGHT / ' + String(person.role_label || commRoleLabel(person.storyRole)).toUpperCase();
   initials.textContent = commInitialsFromName(fullName);
   initials.style.background = commAvatarColorFor(person.id);
   image.hidden = !photoUrl;
@@ -88,7 +89,7 @@ function commRenderSpotlight(person) {
 function commStoryCard(person, index, featured) {
   const role = person.storyRole;
   const copy = COMMUNITY_STORY_COPY[role] || COMMUNITY_STORY_COPY.community;
-  const storyDescription = commEscapeHtml(person.community_story || person.story || copy.description);
+  const storyDescription = commEscapeHtml(person.community_story || person.story_text || person.story || copy.description);
   const storyQuote = commEscapeHtml(person.story_quote || person.community_quote || copy.quote);
   const name = commEscapeHtml(person.full_name || 'Member 3SPADA');
   const ign = person.ign ? ' · @' + commEscapeHtml(person.ign) : '';
@@ -104,7 +105,7 @@ function commStoryCard(person, index, featured) {
         ${img}
       </div>
       <div class="community-story-content">
-        <span class="community-story-category">${copy.label}</span>
+        <span class="community-story-category">${commEscapeHtml(person.role_label || copy.label)}</span>
         <h3 class="community-story-name">${name}</h3>
         <p class="community-story-copy">${storyDescription}</p>
         <div class="community-story-quote">${storyQuote}</div>
@@ -115,6 +116,30 @@ function commRenderStories() {
   const grid = document.getElementById('community-stories-grid');
   const count = document.getElementById('community-story-count');
   if (!grid) return;
+  if (communityStories.length) {
+    const curated = communityStories.slice().sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    if (count) count.textContent = String(curated.length).padStart(2, '0');
+    if (!curated.length) {
+      grid.innerHTML = '<div class="community-story-loading">CERITA KOMUNITAS BELUM TERSEDIA.</div>';
+      grid.setAttribute('aria-busy', 'false');
+      return;
+    }
+    grid.innerHTML = curated.map((person, index) => commStoryCard(person, index, Boolean(person.is_featured) || index === 0)).join('');
+    grid.setAttribute('aria-busy', 'false');
+    grid.querySelectorAll('.community-story-visual img').forEach(image => {
+      image.addEventListener('error', () => {
+        const wrapper = image.parentElement;
+        if (!wrapper) return;
+        const fallback = document.createElement('span');
+        fallback.className = 'community-story-initials';
+        fallback.textContent = commInitialsFromName(image.alt.replace(/^Foto\\s*/, ''));
+        image.remove();
+        wrapper.append(fallback);
+      }, { once: true });
+    });
+    commApplyStoryFilter();
+    return;
+  }
   const priority = { player: 0, staff: 1, community: 2 };
   const sorted = communityPeople.slice().sort((a, b) =>
     (priority[a.storyRole] ?? 9) - (priority[b.storyRole] ?? 9) ||
@@ -337,21 +362,40 @@ async function commFetchJson(path) {
     if (message) message.hidden = false;
   }
 
-  const officialPeople = rosterResult.status === 'fulfilled' ? rosterResult.value : [];
-  const communityProfiles = communityResult.status === 'fulfilled' ? communityResult.value : [];
-  const uniquePeople = new Map();
-  [...officialPeople, ...communityProfiles].forEach((person, index) => {
-    const storyRole = commRoleFor(person);
-    if (!storyRole) return;
-    const key = String(person.id ?? person.username ?? person.full_name ?? 'profile-' + index);
-    if (!uniquePeople.has(key)) uniquePeople.set(key, { ...person, storyRole });
-  });
-  communityPeople = [...uniquePeople.values()];
-  window.communityPeople = communityPeople;
-  commRenderSpotlight(
-    communityPeople.find(person => person.storyRole === 'community' && commSafePhotoUrl(person.photo_url)) ||
-    communityPeople.find(person => commSafePhotoUrl(person.photo_url)) ||
-    communityPeople[0] || null
-  );
+  const storiesResult = await Promise.allSettled([commFetchJson('/community-stories')]);
+  const curatedStories = storiesResult[0].status === 'fulfilled' ? storiesResult[0].value : [];
+  if (curatedStories.length) {
+    communityStories = curatedStories;
+    communityPeople = curatedStories;
+    window.communityPeople = communityPeople;
+    commRenderSpotlight(curatedStories.find(person => person.is_featured) || curatedStories[0] || null);
+  } else {
+    const officialPeople = rosterResult.status === 'fulfilled' ? rosterResult.value : [];
+    const communityProfiles = communityResult.status === 'fulfilled' ? communityResult.value : [];
+    const uniquePeople = new Map();
+    [...officialPeople, ...communityProfiles].forEach((person, index) => {
+      const storyRole = commRoleFor(person);
+      if (!storyRole) return;
+      const key = String(person.id ?? person.username ?? person.full_name ?? 'profile-' + index);
+      if (!uniquePeople.has(key)) uniquePeople.set(key, { ...person, storyRole });
+    });
+    communityPeople = [...uniquePeople.values()];
+    window.communityPeople = communityPeople;
+    commRenderSpotlight(
+      communityPeople.find(person => person.storyRole === 'community' && commSafePhotoUrl(person.photo_url)) ||
+      communityPeople.find(person => commSafePhotoUrl(person.photo_url)) ||
+      communityPeople[0] || null
+    );
+  }
   commRenderStories();
+
+  if (new URLSearchParams(location.search).get('adminCommunityPreview') === '1') {
+    window.addEventListener('message', event => {
+      if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== '3spada-admin-community-preview' || !Array.isArray(event.data.stories)) return;
+      communityStories = event.data.stories;
+      communityPeople = communityStories;
+      commRenderSpotlight(communityStories.find(person => person.is_featured) || communityStories[0] || null);
+      commRenderStories();
+    });
+  }
 })();
