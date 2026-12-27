@@ -583,6 +583,47 @@ export default {
         }
         return { actor };
       };
+      // Community Stories CMS: only admins can manage stories; published rows are public.
+      const communityStoriesPath = url.pathname.match(/^\/api\/admin\/community-stories(?:\/(\d+))?$/);
+      if (url.pathname === "/api/admin/community-stories/members" && request.method === "GET") {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        return json(await all(db, "SELECT id, full_name, role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') ORDER BY full_name COLLATE NOCASE"), 200, origin);
+      }
+      if (communityStoriesPath) {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const storyId = communityStoriesPath[1] ? Number(communityStoriesPath[1]) : null;
+        if (request.method === "GET" && !storyId) {
+          const stories = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS resolved_photo_url, s.photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured, s.is_published FROM community_stories s JOIN users u ON u.id = s.user_id ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
+          return json({ stories: stories.map(row => ({ ...row, is_featured: Boolean(row.is_featured), is_published: Boolean(row.is_published) })), members: await all(db, "SELECT id, full_name, role, ign FROM users WHERE role IN ('community','player','staff','admin') ORDER BY full_name COLLATE NOCASE") }, 200, origin);
+        }
+        if (request.method === "POST" || request.method === "PUT") {
+          if ((request.method === "POST" && storyId) || (request.method === "PUT" && !storyId)) return json({ error: "Rute cerita tidak valid" }, 400, origin);
+          const parsed = await readBody(); if (parsed.error) return parsed.error;
+          const b = parsed.body || {}, userId = Number(b.user_id), sortOrder = Number(b.sort_order || 0);
+          const member = await db.prepare("SELECT id FROM users WHERE id = ? AND role IN ('community','player','staff','admin')").bind(userId).first();
+          const storyText = String(b.story_text || "").trim(), quote = String(b.story_quote || "").trim(), photo = String(b.photo_url || "").trim(), roleLabel = String(b.role_label || "").trim();
+          const validUrl = value => !value || (/^https:\/\//i.test(value) && value.length <= 1000);
+          if (!member || !storyText || storyText.length > 1600 || quote.length > 500 || roleLabel.length > 80 || !validUrl(photo) || !Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) return json({ error: "Data cerita tidak valid. Periksa profil, narasi, URL foto HTTPS, dan urutan." }, 400, origin);
+          const featured = b.is_featured ? 1 : 0, published = b.is_published === false ? 0 : 1;
+          if (featured && !published) return json({ error: "Sorotan utama harus berstatus tayang." }, 400, origin);
+          if (featured) await db.prepare("UPDATE community_stories SET is_featured = 0").run();
+          if (request.method === "POST") {
+            const result = await db.prepare("INSERT INTO community_stories (user_id, role_label, story_text, story_quote, photo_url, sort_order, is_featured, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(userId, roleLabel || null, storyText, quote || null, photo || null, sortOrder, featured, published).run();
+            await writeAudit({ actor: auth.actor, action: "community_story_create", entity: "community_story", entityId: result.meta.last_row_id, summary: "Cerita komunitas ditambahkan" });
+            return json({ id: result.meta.last_row_id, message: "Cerita komunitas ditambahkan" }, 201, origin);
+          }
+          const result = await db.prepare("UPDATE community_stories SET user_id = ?, role_label = ?, story_text = ?, story_quote = ?, photo_url = ?, sort_order = ?, is_featured = ?, is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(userId, roleLabel || null, storyText, quote || null, photo || null, sortOrder, featured, published, storyId).run();
+          if (!result.meta.changes) return json({ error: "Cerita tidak ditemukan" }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "community_story_update", entity: "community_story", entityId: storyId, summary: "Cerita komunitas diperbarui" });
+          return json({ message: "Cerita komunitas diperbarui" }, 200, origin);
+        }
+        if (request.method === "DELETE" && storyId) {
+          const result = await db.prepare("DELETE FROM community_stories WHERE id = ?").bind(storyId).run();
+          if (!result.meta.changes) return json({ error: "Cerita tidak ditemukan" }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "community_story_delete", entity: "community_story", entityId: storyId, summary: "Cerita komunitas dihapus" });
+          return json({ message: "Cerita komunitas dihapus" }, 200, origin);
+        }
+      }
       // Division management API. Each user has one division_id at most.
       if (url.pathname === "/api/divisions" && request.method === "GET") {
         const rows = await all(db, "SELECT d.id, d.name, d.slug, d.description, d.logo_url, d.color, d.sort_order, COUNT(u.id) AS member_count FROM divisions d LEFT JOIN users u ON u.division_id = d.id WHERE d.status = 'active' GROUP BY d.id ORDER BY d.sort_order, d.name");
@@ -831,7 +872,7 @@ export default {
       if (url.pathname === "/api/content" && request.method === "PUT") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const parsed = await readBody(); if (parsed.error) return parsed.error;
-        const allowedKeys = new Set(["hero_eyebrow","hero_title_line1","hero_title_line2","hero_title_accent","hero_tagline","stat_founded","stat_members","stat_tournaments","stat_record","intro_title","intro_paragraph_1","intro_paragraph_2","philosophy_text","team_title","team_subtitle","community_title","community_subtitle","about_eyebrow","about_paragraph_1","about_paragraph_2","vision_text","mission_text","values_text","timeline_2023_title","timeline_2023_desc","timeline_2024_title","timeline_2024_desc","timeline_2025_title","timeline_2025_desc","timeline_2026_title","timeline_2026_desc","contact_intro","contact_instagram_url","contact_tiktok_url","contact_discord_url","contact_email_url","marquee_config"]);
+        const allowedKeys = new Set(["hero_eyebrow","hero_title_line1","hero_title_line2","hero_title_accent","hero_tagline","stat_founded","stat_members","stat_tournaments","stat_record","intro_title","intro_paragraph_1","intro_paragraph_2","philosophy_text","team_title","team_subtitle","community_title","community_subtitle","community_hero_title","community_hero_description","community_stories_title","community_stories_intro","community_join_title","community_join_description","community_join_button","about_eyebrow","about_paragraph_1","about_paragraph_2","vision_text","mission_text","values_text","timeline_2023_title","timeline_2023_desc","timeline_2024_title","timeline_2024_desc","timeline_2025_title","timeline_2025_desc","timeline_2026_title","timeline_2026_desc","contact_intro","contact_instagram_url","contact_tiktok_url","contact_discord_url","contact_email_url","marquee_config"]);
         const entries = Object.entries(parsed.body);
         if (!entries.length || entries.length > allowedKeys.size || entries.some(([k,v]) => !allowedKeys.has(k) || typeof v !== "string" || v.length > 5000)) return json({ error: "Konten tidak valid" }, 400, origin);
         for (const [key, value] of entries) await db.prepare("INSERT INTO site_content (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, value).run();
@@ -1142,6 +1183,10 @@ export default {
         }, 200, origin);
       }
 
+      if (request.method === "GET" && url.pathname === "/api/community-stories") {
+        const rows = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured FROM community_stories s JOIN users u ON u.id = s.user_id WHERE s.is_published = 1 ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
+        return json(rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })), 200, origin);
+      }
       const publicQueries = {
         "/api/events": "SELECT id, event_date, name, location, tag FROM events ORDER BY event_date ASC",
         "/api/team-matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
