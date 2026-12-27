@@ -1015,31 +1015,70 @@ export default {
         if (!sourceUrl) return json({ url: "" }, 200, origin);
         let source;
         try { source = new URL(sourceUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
-        if (!/(^|\.)challonge\.com$/i.test(source.hostname)) return json({ error: "Saat ini native bracket 3SPADA mendukung sumber Challonge." }, 422, origin);
-        if (!env.CHALLONGE_API_KEY) return json({ error: "Challonge API key belum dikonfigurasi" }, 503, origin);
+        if (!/(^|\\.)challonge\\.com$/i.test(source.hostname)) return json({ error: "Saat ini native bracket 3SPADA mendukung sumber Challonge." }, 422, origin);
+        if (!env.CHALLONGE_API_KEY) return json({ error: "Challonge API v1 key belum dikonfigurasi" }, 503, origin);
         const slug = source.pathname.split("/").filter(Boolean).pop();
-        if (!slug) return json({ error: "ID turnamen Challonge tidak ditemukan" }, 400, origin);
-        const headers = { "Accept": "application/json", "Content-Type": "application/vnd.api+json", "Authorization-Type": "v1", "Authorization": env.CHALLONGE_API_KEY };
-        const apiRoot = "https://api.challonge.com/v2.1/tournaments/" + encodeURIComponent(slug);
-        const tournamentResponse = await fetch(apiRoot + ".json", { headers });
-        if (!tournamentResponse.ok) {
-          return json({ error: "Challonge gagal menemukan turnamen berdasarkan URL (HTTP " + tournamentResponse.status + "). Pastikan URL benar dan turnamen dapat diakses oleh akun pemilik API Key.", failed_resource: "tournament" }, 502, origin);
-        }
-        const tp = await tournamentResponse.json();
-        const tournamentId = tp.data?.id || slug;
-        const [matchesResponse, participantsResponse] = await Promise.all([
-          fetch("https://api.challonge.com/v2.1/tournaments/" + encodeURIComponent(tournamentId) + "/matches.json?per_page=100", { headers }),
-          fetch("https://api.challonge.com/v2.1/tournaments/" + encodeURIComponent(tournamentId) + "/participants.json?per_page=100", { headers })
+        if (!slug || slug.toLowerCase() === "id") return json({ error: "ID turnamen Challonge tidak ditemukan" }, 400, origin);
+
+        // API v1 GET endpoints can read public tournaments outside the API-key owner's account.
+        // Keep the API key server-side; never expose it to the browser.
+        const apiRoot = "https://api.challonge.com/v1/tournaments/" + encodeURIComponent(slug);
+        const apiUrl = (suffix = "") => {
+          const target = new URL(apiRoot + suffix + ".json");
+          target.searchParams.set("api_key", env.CHALLONGE_API_KEY);
+          return target.toString();
+        };
+        const [tournamentResponse, matchesResponse, participantsResponse] = await Promise.all([
+          fetch(apiUrl()),
+          fetch(apiUrl("/matches")),
+          fetch(apiUrl("/participants"))
         ]);
-        if (!matchesResponse.ok || !participantsResponse.ok) {
-          const failed = !matchesResponse.ok ? matchesResponse : participantsResponse;
-          return json({ error: "Challonge gagal mengambil " + (!matchesResponse.ok ? "matches" : "participants") + " (HTTP " + failed.status + ").", failed_resource: !matchesResponse.ok ? "matches" : "participants" }, 502, origin);
+        const failed = [tournamentResponse, matchesResponse, participantsResponse].find(response => !response.ok);
+        if (failed) {
+          const resource = failed === tournamentResponse ? "tournament" : failed === matchesResponse ? "matches" : "participants";
+          let detail = "";
+          try { detail = (await failed.text()).slice(0, 300); } catch {}
+          return json({
+            error: "Challonge API v1 gagal mengambil " + resource + " (HTTP " + failed.status + ").",
+            failed_resource: resource,
+            upstream_status: failed.status,
+            detail: detail || undefined
+          }, 502, origin);
         }
-        const [mp, pp] = await Promise.all([matchesResponse.json(), participantsResponse.json()]);
-        const t = tp.data?.attributes || {};
-        const participants = (pp.data || []).map(item => { const a = item.attributes || {}; return { id: item.id, name: a.name || a.username || "TBD", seed: a.seed ?? null }; });
-        const matches = (mp.data || []).map(item => { const a = item.attributes || {}; return { id: item.id, round: a.round, identifier: a.identifier, player1_id: a.player1_id, player2_id: a.player2_id, winner_id: a.winner_id, scores: a.scores || "", state: a.state || "pending", order: a.suggested_play_order || 0 }; });
-        return json({ url: sourceUrl, tournament: { name: t.name || "Community Tournament", state: t.state || "", tournament_type: t.tournament_type || "" }, participants, matches, updated_at: new Date().toISOString() }, 200, origin);
+        const [tournamentPayload, matchesPayload, participantsPayload] = await Promise.all([
+          tournamentResponse.json(), matchesResponse.json(), participantsResponse.json()
+        ]);
+        const tournament = tournamentPayload.tournament || tournamentPayload;
+        const unwrap = (payload, key) => Array.isArray(payload) ? payload.map(item => item?.[key] || item).filter(Boolean) : [];
+        const participantRows = unwrap(participantsPayload, "participant");
+        const matchRows = unwrap(matchesPayload, "match");
+        const participants = participantRows.map(item => ({
+          id: item.id,
+          name: item.name || item.username || "TBD",
+          seed: item.seed ?? null
+        }));
+        const matches = matchRows.map(item => ({
+          id: item.id,
+          round: item.round,
+          identifier: item.identifier || "",
+          player1_id: item.player1_id ?? null,
+          player2_id: item.player2_id ?? null,
+          winner_id: item.winner_id ?? null,
+          scores: item.scores_csv || item.scores || "",
+          state: item.state || (item.winner_id ? "complete" : "pending"),
+          order: item.suggested_play_order || item.match_number || 0
+        }));
+        return json({
+          url: sourceUrl,
+          tournament: {
+            name: tournament.name || "Community Tournament",
+            state: tournament.state || "",
+            tournament_type: tournament.tournament_type || ""
+          },
+          participants,
+          matches,
+          updated_at: new Date().toISOString()
+        }, 200, origin);
       }
 
       if (request.method === "GET" && url.pathname === "/api/community-bracket") {
