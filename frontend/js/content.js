@@ -1,7 +1,7 @@
 // Dipakai di semua halaman publik (home, team, about) untuk mengisi teks
 // yang bisa diedit admin. Elemen dengan id "c-<key>" diisi textContent-nya,
 // elemen dengan id "href-<key>" diisi atribut href-nya.
-(async () => {
+window.__3spadaContentPromise = (async () => {
   // Admin-only draft preview bridge. Register it before fetching saved content
   // so the first draft message cannot be missed while the page is loading.
   const isAdminPreview = new URLSearchParams(location.search).get('adminPreview') === '1';
@@ -34,6 +34,8 @@
     const res = await fetch(API_BASE + '/content');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const content = await res.json();
+    window.__3spadaContentData = content;
+    return content;
     Object.entries(content).forEach(([key, value]) => {
       const textEl = document.getElementById('c-' + key);
       if (textEl) textEl.textContent = value;
@@ -43,6 +45,7 @@
     });
   } catch (err) {
     console.error('Gagal memuat teks halaman:', err);
+    return null;
   } finally {
     // Re-apply draft after saved content loads, and let dependent scripts
     // (such as animate.js) know that content initialization has completed.
