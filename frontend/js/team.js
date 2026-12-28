@@ -12,7 +12,7 @@ function renderRoster(box, records, emptyMessage) {
   const fragment = document.createDocumentFragment();
   const groups = new Map();
   records.forEach(record => {
-    const key = record.division_id ? String(record.division_id) : 'unassigned';
+    const key = record.division_slug || 'unassigned';
     if (!groups.has(key)) groups.set(key, { name: record.division_name || 'Belum ditempatkan', color: record.division_color || '#777777', records: [] });
     groups.get(key).records.push(record);
   });
