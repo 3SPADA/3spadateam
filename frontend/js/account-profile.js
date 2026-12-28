@@ -136,4 +136,4 @@ if (profileForm) {
   })();
 }
 
-document.getElementById('account-logout')?.addEventListener('click', () => { clearToken(); window.location.href = '../login/'; });
+document.querySelectorAll('#account-logout, #account-logout-link').forEach(el => el.addEventListener('click', () => { clearToken(); window.location.href = '../login/'; }));
