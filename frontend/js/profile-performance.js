@@ -55,6 +55,7 @@
    if(chronological.length){
     const values=chronological.map(s=>Number(s.rating||0)), first=values[0],last=values[values.length-1],delta=last-first;
     $('profile-trend-note').textContent=values.length<2?'Baru ada satu catatan pertandingan. Grafik akan berkembang seiring data baru.':(delta>0?'Naik ':delta<0?'Turun ':'Stabil ')+Math.abs(delta).toFixed(1)+' poin dari pertandingan pertama ke terbaru.';
+    if(typeof window.load3spadaChart==='function'){try{await window.load3spadaChart();}catch(chartError){console.warn('Chart.js tidak tersedia:',chartError);}}
     if(window.Chart){new Chart($('profile-rating-chart').getContext('2d'),{type:'line',data:{labels:chronological.map(s=>s.match_date),datasets:[{data:values,borderColor:'#ff3155',backgroundColor:'rgba(255,49,85,.14)',fill:true,tension:.32,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:10,ticks:{color:'#999'},grid:{color:'#303039'}},x:{ticks:{color:'#999',maxTicksLimit:6},grid:{display:false}}}}});}
     else $('profile-rating-chart').style.display='none';
    }else{$('profile-rating-chart').style.display='none';$('profile-trend-note').textContent='Belum ada data pertandingan untuk membentuk grafik.';}
