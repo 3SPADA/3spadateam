@@ -28,3 +28,5 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run check
+      - name: Validate Wrangler bundle (staging dry run)
+        run: npx wrangler deploy --dry-run --env staging
