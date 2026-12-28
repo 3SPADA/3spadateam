@@ -653,7 +653,7 @@ async function loadAccounts(authHeaders, offset = _accountsOffset) {
     const last = Math.min(_accountsOffset + rows.length, _accountsTotal);
     status.textContent = `Menampilkan ${first}–${last} dari ${_accountsTotal} akun`;
     previous.disabled = _accountsOffset === 0;
-    next.disabled = !_accountsOffset + rows.length >= _accountsTotal;
+    next.disabled = _accountsOffset + rows.length >= _accountsTotal;
   } catch (err) {
     tbody.innerHTML = '<tr><td colspan="7" style="color:var(--loss)">Gagal memuat data.</td></tr>';
     status.textContent = 'Gagal memuat daftar akun.';
@@ -1177,7 +1177,7 @@ async function loadDivisionHistory(id, offset = 0) {
     const last = Math.min(_divisionHistoryOffset + rows.length, total);
     status.textContent = `Menampilkan ${first}–${last} dari ${total} riwayat`;
     previous.disabled = _divisionHistoryOffset === 0;
-    next.disabled = !_divisionHistoryOffset + rows.length >= total;
+    next.disabled = _divisionHistoryOffset + rows.length >= total;
   } catch (error) {
     body.innerHTML = '<tr><td colspan="5">' + escapeHtml(error.message) + '</td></tr>';
     status.textContent = 'Gagal memuat riwayat.';
