@@ -365,8 +365,12 @@ export default {
           }
           const defense = Number(b.defense);
           if (!Number.isInteger(defense) || defense < 0 || defense > 9999) return json({ error: "Jumlah aksi defense tidak valid" }, 400, origin);
-          const targetUser = await db.prepare("SELECT id, game_role FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          const targetUser = await db.prepare("SELECT id, game_role, division_id FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
           if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
+          if (auth.actor.role === "staff" && auth.actor.staff_level !== "manager" &&
+              (auth.actor.division_id == null || Number(targetUser.division_id) !== Number(auth.actor.division_id))) {
+            return json({ error: "Staff hanya dapat mengelola statistik anggota dari divisi yang ditugaskan" }, 403, origin);
+          }
           const rating = calculateMatchRating({ role: targetUser.game_role, goals: Number(b.goals), assists: Number(b.assists), passes: Number(b.passes), defense, result: b.result });
           const result = await db.prepare("INSERT INTO match_stats (user_id, match_date, opponent, result, goals, assists, passes, defense, rating) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), defense, rating).run();
@@ -952,7 +956,7 @@ export default {
       }
 
       if (url.pathname === "/api/community-bracket" && request.method === "PUT") {
-        const auth = await requireStaff(); if (auth.error) return auth.error;
+        const auth = await requireManager(); if (auth.error) return auth.error;
         let body;
         try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const bracketUrl = String(body.url || "").trim();
