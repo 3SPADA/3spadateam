@@ -35,14 +35,15 @@ window.__3spadaContentPromise = (async () => {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const content = await res.json();
     window.__3spadaContentData = content;
-    return content;
     Object.entries(content).forEach(([key, value]) => {
+      const normalizedValue = value == null ? '' : String(value);
       const textEl = document.getElementById('c-' + key);
-      if (textEl) textEl.textContent = value;
+      if (textEl) textEl.textContent = normalizedValue;
 
       const hrefEl = document.getElementById('href-' + key);
-      if (hrefEl) hrefEl.setAttribute('href', value);
+      if (hrefEl) hrefEl.setAttribute('href', normalizedValue);
     });
+    return content;
   } catch (err) {
     console.error('Gagal memuat teks halaman:', err);
     return null;
