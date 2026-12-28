@@ -44,7 +44,7 @@ function showAdminConfirm(message, options = {}) {
   });
 }
 
-// Halaman ini butuh js/auth.js dimuat lebih dulu (pakai getToken, clearToken, API_BASE, showMsg)
+// Halaman ini memakai auth-core.js lebih dulu (getToken, clearToken, API_BASE, showMsg)
 
 const adminRoot = document.getElementById('admin-root');
 const adminGuardMsg = document.getElementById('admin-guard-msg');
@@ -52,6 +52,8 @@ const adminGuardMsg = document.getElementById('admin-guard-msg');
 let _adminAuthHeaders = null;
 let _eventsCache = [];
 let _matchesCache = [];
+let _adminSiteContentPromise = null;
+let _adminRosterPromise = null;
 
 if (adminRoot) {
   (async () => {
@@ -466,10 +468,37 @@ const CONTENT_KEYS = [
   'contact_intro', 'contact_instagram_url', 'contact_tiktok_url', 'contact_discord_url', 'contact_email_url'
 ];
 
+async function getAdminSiteContent() {
+  if (!_adminSiteContentPromise) {
+    _adminSiteContentPromise = fetch(API_BASE + '/content').then(async res => {
+      const content = await res.json();
+      if (!res.ok) throw new Error(content.error || 'Gagal memuat konten situs');
+      return content;
+    }).catch(error => {
+      _adminSiteContentPromise = null;
+      throw error;
+    });
+  }
+  return _adminSiteContentPromise;
+}
+
+async function getAdminRoster() {
+  if (!_adminRosterPromise) {
+    _adminRosterPromise = fetch(API_BASE + '/roster').then(async res => {
+      const roster = await res.json();
+      if (!res.ok) throw new Error(roster.error || 'Gagal memuat roster');
+      return roster;
+    }).catch(error => {
+      _adminRosterPromise = null;
+      throw error;
+    });
+  }
+  return _adminRosterPromise;
+}
+
 async function loadContent() {
   try {
-    const res = await fetch(API_BASE + '/content');
-    const content = await res.json();
+    const content = await getAdminSiteContent();
     CONTENT_KEYS.forEach(key => {
       const el = document.getElementById('cf-' + key);
       if (el && content[key] !== undefined) el.value = content[key];
@@ -522,8 +551,7 @@ function updateMarqueePreview() {
 
 async function loadMarqueeConfig() {
   try {
-    const res = await fetch(API_BASE + '/content');
-    const content = await res.json();
+    const content = await getAdminSiteContent();
     const config = content.marquee_config ? JSON.parse(content.marquee_config) : {};
     document.getElementById('marquee-enabled').value = String(config.enabled !== false);
     document.getElementById('marquee-type').value = config.type || 'community';
@@ -656,12 +684,13 @@ let _attMembersLoaded = false;
 async function loadAttMembersDropdown() {
   if (_attMembersLoaded) return;
   try {
-    const [rosterRes, communityRes] = await Promise.all([
-      fetch(API_BASE + '/roster'),
+    const [roster, communityRes] = await Promise.all([
+      getAdminRoster(),
       fetch(API_BASE + '/community-roster')
     ]);
-    const roster = await rosterRes.json();
-    const community = (await communityRes.json()).map(c => ({ ...c, role: 'community' }));
+    const communityRows = await communityRes.json();
+    if (!communityRes.ok) throw new Error(communityRows.error || 'Gagal memuat komunitas');
+    const community = communityRows.map(c => ({ ...c, role: 'community' }));
     const members = [...roster, ...community];
     const select = document.getElementById('att-user');
     select.innerHTML = members.map(m =>
@@ -1018,12 +1047,11 @@ async function loadDivisionAdmin() {
   const list = document.getElementById('division-list-body');
   const msg = document.getElementById('division-roster-msg');
   try {
-    const [divisionRes, rosterRes] = await Promise.all([
+    const [divisionRes, roster] = await Promise.all([
       fetch(API_BASE + '/admin/divisions', { headers: _adminAuthHeaders }),
-      fetch(API_BASE + '/roster')
+      getAdminRoster()
     ]);
     const divisions = await divisionRes.json();
-    const roster = await rosterRes.json();
     if (!divisionRes.ok) throw new Error(divisions.error || 'Gagal memuat divisi');
     const active = divisions.filter(d => d.status === 'active');
     list.innerHTML = divisions.length ? divisions.map(d => '<tr><td><strong>' + escapeHtml(d.name) + '</strong><br><small>' + escapeHtml(d.slug) + '</small></td><td>' + d.member_count + '</td><td>' + (d.status === 'active' ? 'Aktif' : 'Diarsipkan') + '</td><td><button type="button" class="row-action edit division-edit" data-id="' + d.id + '">Edit</button><button type="button" class="row-action edit division-history" data-id="' + d.id + '">Riwayat</button><button type="button" class="row-action delete division-status" data-id="' + d.id + '" data-status="' + (d.status === 'active' ? 'archived' : 'active') + '">' + (d.status === 'active' ? 'Arsipkan' : 'Aktifkan') + '</button></td></tr>').join('') : '<tr><td colspan="4">Belum ada divisi.</td></tr>';
