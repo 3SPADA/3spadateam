@@ -711,8 +711,13 @@ export default {
           db.prepare("UPDATE users SET division_id = ? WHERE id = ?").bind(nextId, memberId),
           db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, ?, ?, ?)").bind(memberId, member.division_id, nextId, auth.actor.id, String(parsed.body.note || "").trim().slice(0, 300) || null)
         ]);
+        const updatedMember = await db.prepare("SELECT id, division_id FROM users WHERE id = ?").bind(memberId).first();
+        const persistedDivisionId = updatedMember?.division_id == null ? null : Number(updatedMember.division_id);
+        if (!updatedMember || persistedDivisionId !== nextId) {
+          return json({ error: "Penempatan divisi gagal diverifikasi setelah penyimpanan" }, 500, origin);
+        }
         await writeAudit({ actor: auth.actor, action: "member_division_change", entity: "user", entityId: memberId, summary: "Penempatan divisi anggota diubah", details: { from_division_id: member.division_id, to_division_id: nextId } });
-        return json({ message: "Divisi anggota diperbarui" }, 200, origin);
+        return json({ message: "Divisi anggota diperbarui", division_id: persistedDivisionId }, 200, origin);
       }
       
       // Weekly Player Spotlight: public image delivery and admin-only writes via Supabase Storage.
