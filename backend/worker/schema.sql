@@ -143,7 +143,6 @@ CREATE TABLE IF NOT EXISTS achievements (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_attendance_user ON attendance(user_id);
 CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(session_date);
 CREATE INDEX IF NOT EXISTS idx_stats_user ON match_stats(user_id);
 CREATE INDEX IF NOT EXISTS idx_stats_date ON match_stats(match_date);
