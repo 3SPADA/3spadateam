@@ -393,7 +393,7 @@ async function commFetchJson(path) {
     [...officialPeople, ...communityProfiles].forEach((person, index) => {
       const storyRole = commRoleFor(person);
       if (!storyRole) return;
-      const key = String(person.id ?? person.username ?? person.full_name ?? 'profile-' + index);
+      const key = String(person.username ?? (storyRole + ':' + (person.full_name || 'profile-' + index)));
       if (!uniquePeople.has(key)) uniquePeople.set(key, { ...person, storyRole });
     });
     communityPeople = [...uniquePeople.values()];
