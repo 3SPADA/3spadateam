@@ -16,8 +16,12 @@ async function redirectIfAlreadyLoggedIn() {
   if (!token) return;
   try {
     const res = await fetch(API_BASE + '/me', { headers: { Authorization: 'Bearer ' + token } });
-    if (res.ok) window.location.href = '../dashboard/';
-    else clearToken();
+    if (res.ok) {
+      window.location.href = '../dashboard/';
+    } else if (res.status === 401) {
+      clearToken();
+    }
+    // Preserve the token for 404, rate limits, server errors, and other transient responses.
   } catch (err) {
     // Keep the form available when the session check cannot reach the API.
   }
