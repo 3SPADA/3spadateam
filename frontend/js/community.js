@@ -349,6 +349,15 @@ async function commFetchJson(path) {
   setupCommunityControls();
   setupStoryControls();
   commLoadBracket();
+  const curatedPayloadPromise = (async () => {
+    try {
+      const response = await fetch(API_BASE + '/community-stories');
+      return response.ok ? await response.json() : { managed: false, stories: [] };
+    } catch (error) {
+      console.warn('Gagal memuat cerita kurasi:', error);
+      return { managed: false, stories: [] };
+    }
+  })();
 
   const [communityResult, rosterResult] = await Promise.allSettled([
     commFetchJson('/community-roster'),
@@ -375,8 +384,7 @@ async function commFetchJson(path) {
     if (message) message.hidden = false;
   }
 
-  let curatedPayload = { managed: false, stories: [] };
-  try { const response = await fetch(API_BASE + '/community-stories'); if (response.ok) curatedPayload = await response.json(); } catch (error) { console.warn('Gagal memuat cerita kurasi:', error); }
+  const curatedPayload = await curatedPayloadPromise;
   const curatedStories = Array.isArray(curatedPayload.stories) ? curatedPayload.stories : [];
   communityStoriesManaged = Boolean(curatedPayload.managed);
   if (communityStoriesManaged) {
