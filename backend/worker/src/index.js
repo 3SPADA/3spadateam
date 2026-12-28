@@ -1140,6 +1140,8 @@ export default {
         const bucket = env.SUPABASE_PROFILE_BUCKET || "profile-staging";
         const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
         const uploadUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath;
+        const column = kind === "photo" ? "photo_url" : "banner_url";
+        const previous = await db.prepare("SELECT " + column + " AS media_url FROM users WHERE id = ?").bind(user.id).first();
         const storageResponse = await fetch(uploadUrl, {
           method: "POST",
           headers: {
@@ -1155,8 +1157,6 @@ export default {
           return json({ error: "Supabase Storage gagal menerima gambar" }, 502, origin);
         }
         const publicUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/" + bucket + "/" + encodedPath;
-        const column = kind === "photo" ? "photo_url" : "banner_url";
-        const previous = await db.prepare("SELECT " + column + " AS media_url FROM users WHERE id = ?").bind(user.id).first();
         try {
           const update = await db.prepare("UPDATE users SET " + column + " = ? WHERE id = ?").bind(publicUrl, user.id).run();
           if (!Number(update.meta?.changes || 0)) throw new Error("Profil pengguna tidak ditemukan saat menyimpan media");
