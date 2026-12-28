@@ -133,7 +133,7 @@ function commRenderStories() {
         if (!wrapper) return;
         const fallback = document.createElement('span');
         fallback.className = 'community-story-initials';
-        fallback.textContent = commInitialsFromName(image.alt.replace(/^Foto\\s*/, ''));
+        fallback.textContent = commInitialsFromName(image.alt.replace(/^Foto\s*/, ''));
         image.remove();
         wrapper.append(fallback);
       }, { once: true });
