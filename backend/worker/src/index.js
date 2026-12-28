@@ -648,18 +648,21 @@ export default {
         const nextRole = String(body.role || "");
         if (!["community", "player", "staff"].includes(nextRole)) return json({ error: "Role tujuan tidak valid" }, 400, origin);
         const targetId = Number(roleMatch[1]);
-        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id = ?").bind(targetId).first();
+        const target = await db.prepare("SELECT id, role, staff_level, division_id FROM users WHERE id = ?").bind(targetId).first();
         if (!target) return json({ error: "Akun tidak ditemukan" }, 404, origin);
         if (target.role === "admin") return json({ error: "Role admin tidak dapat diubah melalui endpoint ini" }, 403, origin);
+        // A manager level must never survive a transition out of the staff role.
+        // Re-entering staff is always staff-level unless Admin explicitly promotes it later.
+        const nextStaffLevel = target.role === "staff" && nextRole === "staff" ? target.staff_level : "staff";
         if (nextRole === "community" && target.division_id != null) {
           await db.batch([
-            db.prepare("UPDATE users SET role = ?, division_id = NULL, token_version = token_version + 1 WHERE id = ?").bind(nextRole, targetId),
+            db.prepare("UPDATE users SET role = ?, staff_level = ?, division_id = NULL, token_version = token_version + 1 WHERE id = ?").bind(nextRole, nextStaffLevel, targetId),
             db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi community")
           ]);
         } else {
-          await db.prepare("UPDATE users SET role = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, targetId).run();
+          await db.prepare("UPDATE users SET role = ?, staff_level = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, nextStaffLevel, targetId).run();
         }
-        await writeAudit({ actor: admin, action: "role_change", entity: "user", entityId: targetId, summary: "Role anggota diubah", details: { from: target.role, to: nextRole } });
+        await writeAudit({ actor: admin, action: "role_change", entity: "user", entityId: targetId, summary: "Role anggota diubah", details: { from: target.role, to: nextRole, previous_staff_level: target.staff_level, next_staff_level: nextStaffLevel } });
         return json({ message: "Role akun diperbarui" }, 200, origin);
       }
 
