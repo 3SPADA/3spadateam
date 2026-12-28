@@ -52,6 +52,12 @@ const adminGuardMsg = document.getElementById('admin-guard-msg');
 let _adminAuthHeaders = null;
 let _eventsCache = [];
 let _matchesCache = [];
+let _accountsOffset = 0;
+let _accountsTotal = 0;
+const _accountsLimit = 50;
+let _divisionHistoryId = null;
+let _divisionHistoryOffset = 0;
+const _divisionHistoryLimit = 25;
 let _adminSiteContentPromise = null;
 let _adminRosterPromise = null;
 
@@ -103,6 +109,10 @@ if (adminRoot) {
       await loadContent();
       await loadMarqueeConfig();
       await loadAccounts(_adminAuthHeaders);
+      document.getElementById('accounts-prev').addEventListener('click', () => loadAccounts(_adminAuthHeaders, Math.max(0, _accountsOffset - _accountsLimit)));
+      document.getElementById('accounts-next').addEventListener('click', () => loadAccounts(_adminAuthHeaders, _accountsOffset + _accountsLimit));
+      document.getElementById('division-history-prev').addEventListener('click', () => loadDivisionHistory(_divisionHistoryId, Math.max(0, _divisionHistoryOffset - _divisionHistoryLimit)));
+      document.getElementById('division-history-next').addEventListener('click', () => loadDivisionHistory(_divisionHistoryId, _divisionHistoryOffset + _divisionHistoryLimit));
       document.getElementById('division-form').addEventListener('submit', handleDivisionSubmit);
       document.getElementById('division-edit-form').addEventListener('submit', handleDivisionEditSubmit);
       document.getElementById('division-edit-cancel').addEventListener('click', closeDivisionEditModal);
@@ -594,45 +604,61 @@ async function handleMarqueeSubmit(e) {
 }
 
 // ================= KELOLA AKUN =================
-async function loadAccounts(authHeaders) {
+async function loadAccounts(authHeaders, offset = _accountsOffset) {
   const tbody = document.getElementById('accounts-body');
+  const status = document.getElementById('accounts-pagination-status');
+  const previous = document.getElementById('accounts-prev');
+  const next = document.getElementById('accounts-next');
   try {
-    const res = await fetch(API_BASE + '/admin/users', { headers: authHeaders });
-    const rows = await res.json();
-    if (!res.ok) throw new Error(rows.error || 'Gagal memuat data akun');
+    const res = await fetch(`${API_BASE}/admin/users?limit=${_accountsLimit}&offset=${offset}`, { headers: authHeaders });
+    const payload = await res.json();
+    if (!res.ok) throw new Error(payload.error || 'Gagal memuat data akun');
+    const rows = payload.rows || [];
+    _accountsOffset = payload.offset || 0;
+    _accountsTotal = payload.total || 0;
 
+    if (rows.length === 0 && _accountsOffset > 0) {
+      return loadAccounts(authHeaders, Math.max(0, _accountsOffset - _accountsLimit));
+    }
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">Belum ada akun player/staff.</td></tr>';
-      return;
+    } else {
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${escapeHtml(r.full_name)}</td>
+          <td>${escapeHtml(r.username)}</td>
+          <td>
+            <select class="role-select" data-id="${r.id}" data-name="${escapeHtml(r.full_name)}" style="background:var(--ink); border:1px solid var(--line); color:var(--paper); padding:6px 10px; font-family:'IBM Plex Sans', sans-serif; font-size:13px;">
+              <option value="community" ${r.role === 'community' ? 'selected' : ''}>Komunitas</option>
+              <option value="player" ${r.role === 'player' ? 'selected' : ''}>Player</option>
+              <option value="staff" ${r.role === 'staff' ? 'selected' : ''}>Staff</option>
+            </select>
+          </td>
+          <td>${escapeHtml(r.game_role || '-')}</td>
+          <td>${escapeHtml(r.rank || '-')}</td>
+          <td>${r.age || '-'}</td>
+          <td><button type="button" class="row-action delete" data-id="${r.id}" data-name="${escapeHtml(r.full_name)}">Hapus</button></td>
+        </tr>
+      `).join('');
+      tbody.querySelectorAll('.role-select').forEach(select => {
+        select.dataset.previousValue = select.value;
+        select.addEventListener('change', () => handleRoleChange(select, authHeaders));
+      });
+      tbody.querySelectorAll('.row-action.delete').forEach(btn => {
+        btn.addEventListener('click', () => handleAccountDelete(btn.dataset.id, btn.dataset.name, authHeaders));
+      });
     }
 
-    tbody.innerHTML = rows.map(r => `
-      <tr>
-        <td>${escapeHtml(r.full_name)}</td>
-        <td>${escapeHtml(r.username)}</td>
-        <td>
-          <select class="role-select" data-id="${r.id}" data-name="${escapeHtml(r.full_name)}" style="background:var(--ink); border:1px solid var(--line); color:var(--paper); padding:6px 10px; font-family:'IBM Plex Sans', sans-serif; font-size:13px;">
-            <option value="community" ${r.role === 'community' ? 'selected' : ''}>Komunitas</option>
-            <option value="player" ${r.role === 'player' ? 'selected' : ''}>Player</option>
-            <option value="staff" ${r.role === 'staff' ? 'selected' : ''}>Staff</option>
-          </select>
-        </td>
-        <td>${escapeHtml(r.game_role || '-')}</td>
-        <td>${escapeHtml(r.rank || '-')}</td>
-        <td>${r.age || '-'}</td>
-        <td><button type="button" class="row-action delete" data-id="${r.id}" data-name="${escapeHtml(r.full_name)}">Hapus</button></td>
-      </tr>
-    `).join('');
-
-    tbody.querySelectorAll('.role-select').forEach(select => {
-      select.dataset.previousValue = select.value;
-      select.addEventListener('change', () => handleRoleChange(select, authHeaders));
-    });
-    tbody.querySelectorAll('.row-action.delete').forEach(btn => {
-      btn.addEventListener('click', () => handleAccountDelete(btn.dataset.id, btn.dataset.name, authHeaders));
-    });
+    const first = _accountsTotal ? _accountsOffset + 1 : 0;
+    const last = Math.min(_accountsOffset + rows.length, _accountsTotal);
+    status.textContent = `Menampilkan ${first}–${last} dari ${_accountsTotal} akun`;
+    previous.disabled = _accountsOffset === 0;
+    next.disabled = !_accountsOffset + rows.length >= _accountsTotal;
   } catch (err) {
     tbody.innerHTML = '<tr><td colspan="7" style="color:var(--loss)">Gagal memuat data.</td></tr>';
+    status.textContent = 'Gagal memuat daftar akun.';
+    previous.disabled = true;
+    next.disabled = true;
   }
 }
 
@@ -671,7 +697,7 @@ async function handleAccountDelete(id, name, authHeaders) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal menghapus akun');
     showMsg(msg, `Akun "${name}" dihapus.`, 'success');
-    await loadAccounts(authHeaders);
+    await loadAccounts(authHeaders, _accountsOffset);
   } catch (err) {
     showMsg(msg, err.message, 'error');
   }
@@ -1132,13 +1158,32 @@ async function updateDivisionStatus(id, status) {
   } catch (error) { showMsg(document.getElementById('division-roster-msg'), error.message, 'error'); }
 }
 
-async function loadDivisionHistory(id) {
+async function loadDivisionHistory(id, offset = 0) {
   const body = document.getElementById('division-history-body');
+  const status = document.getElementById('division-history-status');
+  const previous = document.getElementById('division-history-prev');
+  const next = document.getElementById('division-history-next');
+  if (!id) return;
+  _divisionHistoryId = id;
   try {
-    const response = await fetch(API_BASE + '/admin/divisions/' + id + '/history', { headers: _adminAuthHeaders });
-    const rows = await response.json(); if (!response.ok) throw new Error(rows.error || 'Gagal memuat riwayat');
+    const response = await fetch(`${API_BASE}/admin/divisions/${id}/history?limit=${_divisionHistoryLimit}&offset=${offset}`, { headers: _adminAuthHeaders });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'Gagal memuat riwayat');
+    const rows = payload.rows || [];
+    _divisionHistoryOffset = payload.offset || 0;
     body.innerHTML = rows.length ? rows.map(row => '<tr><td>' + escapeHtml(new Date(row.changed_at).toLocaleString('id-ID')) + '</td><td>' + escapeHtml(row.full_name || ('ID ' + row.member_id)) + '</td><td>' + escapeHtml(row.from_division_name || 'Belum ditempatkan') + '</td><td>' + escapeHtml(row.to_division_name || 'Belum ditempatkan') + '</td><td>' + escapeHtml(row.note || '-') + '</td></tr>').join('') : '<tr><td colspan="5">Belum ada riwayat perpindahan.</td></tr>';
-  } catch (error) { body.innerHTML = '<tr><td colspan="5">' + escapeHtml(error.message) + '</td></tr>'; }
+    const total = payload.total || 0;
+    const first = total ? _divisionHistoryOffset + 1 : 0;
+    const last = Math.min(_divisionHistoryOffset + rows.length, total);
+    status.textContent = `Menampilkan ${first}–${last} dari ${total} riwayat`;
+    previous.disabled = _divisionHistoryOffset === 0;
+    next.disabled = !_divisionHistoryOffset + rows.length >= total;
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="5">' + escapeHtml(error.message) + '</td></tr>';
+    status.textContent = 'Gagal memuat riwayat.';
+    previous.disabled = true;
+    next.disabled = true;
+  }
 }
 async function handleDivisionSubmit(event) {
   event.preventDefault();
