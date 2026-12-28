@@ -1156,7 +1156,48 @@ export default {
         }
         const publicUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/" + bucket + "/" + encodedPath;
         const column = kind === "photo" ? "photo_url" : "banner_url";
-        await db.prepare("UPDATE users SET " + column + " = ? WHERE id = ?").bind(publicUrl, user.id).run();
+        const previous = await db.prepare("SELECT " + column + " AS media_url FROM users WHERE id = ?").bind(user.id).first();
+        try {
+          const update = await db.prepare("UPDATE users SET " + column + " = ? WHERE id = ?").bind(publicUrl, user.id).run();
+          if (!Number(update.meta?.changes || 0)) throw new Error("Profil pengguna tidak ditemukan saat menyimpan media");
+        } catch (error) {
+          try {
+            await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath, {
+              method: "DELETE",
+              headers: { "apikey": env.SUPABASE_SERVICE_ROLE_KEY, "Authorization": "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY }
+            });
+          } catch (cleanupError) {
+            console.error("New profile media cleanup failed:", cleanupError);
+          }
+          throw error;
+        }
+
+        // Delete only the previous object generated for this user's same media slot.
+        // Never follow or delete arbitrary URLs stored in the database.
+        const previousUrl = previous?.media_url;
+        if (previousUrl && previousUrl !== publicUrl) {
+          try {
+            const parsedPrevious = new URL(previousUrl);
+            const expectedOrigin = new URL(env.SUPABASE_URL).origin;
+            const expectedPrefix = "/storage/v1/object/public/" + bucket + "/";
+            const relativePath = parsedPrevious.pathname.startsWith(expectedPrefix)
+              ? decodeURIComponent(parsedPrevious.pathname.slice(expectedPrefix.length))
+              : "";
+            const safePreviousPath = new RegExp("^users/" + String(user.id) + "/" + kind + "-[0-9]+-[0-9a-f-]+\\.(jpg|png|webp)$", "i").test(relativePath);
+            if (parsedPrevious.origin === expectedOrigin && !parsedPrevious.search && !parsedPrevious.hash && safePreviousPath) {
+              const deletePath = relativePath.split("/").map(encodeURIComponent).join("/");
+              const cleanupResponse = await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + bucket + "/" + deletePath, {
+                method: "DELETE",
+                headers: { "apikey": env.SUPABASE_SERVICE_ROLE_KEY, "Authorization": "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY }
+              });
+              if (!cleanupResponse.ok && cleanupResponse.status !== 404) {
+                console.error("Previous profile media cleanup failed:", cleanupResponse.status);
+              }
+            }
+          } catch (cleanupError) {
+            console.error("Previous profile media cleanup failed:", cleanupError);
+          }
+        }
         return json({ message: "Gambar berhasil diunggah", url: publicUrl, type: kind }, 201, origin);
       }
 
