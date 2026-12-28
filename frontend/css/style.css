@@ -192,7 +192,7 @@ nav.menu a.cta-link:hover{ border-color:var(--blade); color:var(--blade); }
 }
 .reveal.visible{ opacity:1; transform:translateY(0); }
 
-.sponsor-tile, .event-row, .match-card, .intro-card, .sidebar-card, .player-card{
+.sponsor-tile, .intro-card, .sidebar-card, .player-card{
   transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 .sponsor-tile:hover{
@@ -200,9 +200,7 @@ nav.menu a.cta-link:hover{ border-color:var(--blade); color:var(--blade); }
   border-color:var(--blade);
   box-shadow:0 10px 24px rgba(255,46,77,0.12);
 }
-.event-row:hover{ transform:translateX(4px); }
-.event-row:hover .event-date{ color:var(--paper); }
-.match-card:hover, .intro-card:hover, .player-card:hover{
+.intro-card:hover, .player-card:hover{
   transform:translateY(-4px);
   border-color:var(--blade);
   box-shadow:0 12px 28px rgba(0,0,0,0.35);
@@ -213,7 +211,7 @@ nav.menu a.cta-link:hover{ border-color:var(--blade); color:var(--blade); }
 
 @media (prefers-reduced-motion: reduce){
   .reveal{ opacity:1; transform:none; transition:none; }
-  .sponsor-tile, .event-row, .match-card, .intro-card, .sidebar-card, .player-card, .arrancar-item{
+  .sponsor-tile, .intro-card, .sidebar-card, .player-card, .arrancar-item{
     transition:none;
   }
 }
@@ -250,35 +248,6 @@ nav.menu a.cta-link:hover{ border-color:var(--blade); color:var(--blade); }
 }
 .sponsor-tile .mark{ font-family:'Big Shoulders Display', sans-serif; font-weight:700; font-size:19px; color:var(--paper); }
 .sponsor-tile .kind{ color:var(--muted); font-size:12px; font-family:'IBM Plex Mono', monospace; }
-
-/* ---------- EVENTS ---------- */
-.event-list{ display:flex; flex-direction:column; border-top:1px solid var(--line); }
-.event-row{
-  display:grid; grid-template-columns:110px 1fr auto; gap:24px; align-items:center;
-  padding:22px 0; border-bottom:1px solid var(--line);
-}
-.event-date{ font-family:'IBM Plex Mono', monospace; color:var(--blade); font-size:14px; }
-.event-name{ font-size:19px; font-weight:600; }
-.event-loc{ color:var(--muted); font-size:14px; margin-top:2px; }
-.event-tag{
-  font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted);
-  border:1px solid var(--line); padding:6px 12px;
-  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
-}
-
-/* ---------- MATCH RESULTS ---------- */
-.match-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
-.match-card{
-  background:var(--ink-2); border:1px solid var(--line); padding:22px 24px;
-  display:flex; align-items:center; justify-content:space-between; gap:16px;
-  clip-path:polygon(var(--cut-sm) 0,100% 0,100% calc(100% - var(--cut-sm)),calc(100% - var(--cut-sm)) 100%,0 100%,0 var(--cut-sm));
-}
-.match-opp{ font-size:17px; font-weight:600; }
-.match-date{ color:var(--muted); font-size:13px; margin-top:3px; font-family:'IBM Plex Mono', monospace; }
-.match-score{ font-family:'IBM Plex Mono', monospace; font-size:24px; font-weight:600; }
-.badge{ font-family:'IBM Plex Mono', monospace; font-size:12px; font-weight:600; padding:5px 10px; }
-.badge.win{ color:var(--win); border:1px solid var(--win); }
-.badge.loss{ color:var(--loss); border:1px solid var(--loss); }
 
 /* ---------- TEAM PAGE ---------- */
 .team-tabs{ display:flex; gap:8px; margin-bottom:36px; }
