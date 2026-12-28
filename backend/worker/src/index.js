@@ -435,6 +435,33 @@ export default {
         return json({ message: "Pengumuman diperbarui" }, 200, origin);
       }
 
+      if (url.pathname === "/api/reports/summary" && request.method === "GET") {
+        const auth = await requireManager();
+        if (auth.error) return auth.error;
+        const reports = await buildPerformanceReports(db);
+        const active = reports.filter(report => Number(report.total_matches) > 0);
+        const topPlayers = [...active]
+          .sort((a, b) => Number(b.avg_rating) - Number(a.avg_rating))
+          .slice(0, 8)
+          .map(report => ({
+            ign: report.ign,
+            full_name: report.full_name,
+            avg_rating: Number(report.avg_rating || 0)
+          }));
+        return json({
+          player_count: reports.length,
+          total_matches: reports.reduce((sum, report) => sum + Number(report.total_matches || 0), 0),
+          active_players: active.length,
+          average_player_rating: active.length
+            ? Math.round(active.reduce((sum, report) => sum + Number(report.avg_rating || 0), 0) / active.length * 10) / 10
+            : null,
+          wins: reports.reduce((sum, report) => sum + Number(report.wins || 0), 0),
+          losses: reports.reduce((sum, report) => sum + Number(report.losses || 0), 0),
+          total_goals: reports.reduce((sum, report) => sum + Number(report.total_goals || 0), 0),
+          top_players: topPlayers
+        }, 200, origin);
+      }
+
       if (url.pathname === "/api/reports/all" && request.method === "GET") {
         const auth = await requireManager();
         if (auth.error) return auth.error;
