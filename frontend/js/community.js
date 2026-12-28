@@ -34,9 +34,11 @@ function commInitialsFromName(name) {
   const parts = String(name || 'Member').trim().split(/\s+/).filter(Boolean);
   return (parts.length >= 2 ? parts[0][0] + parts[1][0] : String(name || '3S').slice(0, 2)).toUpperCase();
 }
-function commAvatarColorFor(id) {
-  const index = Math.abs(Number(id) || 0) % COMM_AVATAR_COLORS.length;
-  return COMM_AVATAR_COLORS[index];
+function commAvatarColorFor(value) {
+  const source = String(value || '3SPADA');
+  let hash = 0;
+  for (let i = 0; i < source.length; i++) hash = (hash * 31 + source.charCodeAt(i)) >>> 0;
+  return COMM_AVATAR_COLORS[hash % COMM_AVATAR_COLORS.length];
 }
 function commSafePhotoUrl(value) {
   const url = String(value || '').trim();
@@ -76,7 +78,7 @@ function commRenderSpotlight(person) {
   role.textContent = String(person.role_label || commRoleLabel(person.storyRole));
   label.textContent = 'COMMUNITY SPOTLIGHT / ' + String(person.role_label || commRoleLabel(person.storyRole)).toUpperCase();
   initials.textContent = commInitialsFromName(fullName);
-  initials.style.background = commAvatarColorFor(person.id);
+  initials.style.background = commAvatarColorFor(person.full_name);
   image.hidden = !photoUrl;
   image.classList.toggle('is-photo', Boolean(photoUrl && !commIsPng(photoUrl)));
   image.alt = 'Foto ' + fullName;
@@ -98,7 +100,7 @@ function commStoryCard(person, index, featured) {
   const initials = commEscapeHtml(commInitialsFromName(person.full_name));
   const img = photoUrl
     ? '<img src="' + commEscapeHtml(photoUrl) + '" class="' + (commIsPng(photoUrl) ? 'is-cutout' : 'is-photo') + '" alt="Foto ' + name + '" loading="lazy" decoding="async">'
-    : '<span class="community-story-initials" style="background:' + commAvatarColorFor(person.id) + ';">' + initials + '</span>';
+    : '<span class="community-story-initials" style="background:' + commAvatarColorFor(person.full_name) + ';">' + initials + '</span>';
   return `
     <article class="community-story-card ${featured ? 'is-featured' : ''}" data-story-role="${role}">
       <div class="community-story-visual">
@@ -212,7 +214,7 @@ function renderCommunityCard(member, index) {
   const photoUrl = commSafePhotoUrl(member.photo_url);
   const avatar = photoUrl
     ? '<img src="' + commEscapeHtml(photoUrl) + '" alt="Foto ' + name + '" loading="lazy" decoding="async">'
-    : '<span class="community-avatar-initials" style="background:' + commAvatarColorFor(member.id) + ';">' + initials + '</span>';
+    : '<span class="community-avatar-initials" style="background:' + commAvatarColorFor(member.full_name) + ';">' + initials + '</span>';
   const searchable = [member.full_name, member.ign, member.in_game_player_id, member.game_role, member.rank].filter(Boolean).join(' ').toLowerCase();
   return `
     <article class="community-member-card" data-role="${role}" data-search="${commEscapeHtml(searchable)}">
