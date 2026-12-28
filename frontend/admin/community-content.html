@@ -30,7 +30,7 @@
 </div>
 <div class="live"><div class="live-head"><strong>Preview Halaman Komunitas</strong><span>DRAFT / LIVE</span></div><div class="preview-tools"><button type="button" class="active" data-device="desktop">Desktop</button><button type="button" data-device="mobile">Mobile</button></div><div class="preview-wrap" id="preview-wrap"><iframe id="community-preview" title="Preview halaman Komunitas 3SPADA" src="/community/?adminPreview=1&adminCommunityPreview=1"></iframe></div><p class="preview-note">Preview menggunakan halaman Komunitas asli. Draf cerita dan teks section hanya terlihat di panel ini sampai tombol simpan ditekan.</p></div>
 </div></main></div>
-<script src="../js/config.js"></script><script src="../js/auth.js"></script><script>
+<script src="../js/config.js"></script><script src="../js/auth-core.js"></script><script>
 const $=id=>document.getElementById(id), token=()=>getToken(), headers=()=>({Authorization:'Bearer '+token()}), settingKeys=['community_title','community_directory_intro','community_bracket_section_title','community_bracket_intro','community_hero_title','community_hero_description','community_stories_title','community_stories_intro','community_join_title','community_join_description','community_join_button'];
 let stories=[],members=[],editingId=null;
 const roleFor=role=>role==='community'?'community':role==='player'?'player':'staff';
