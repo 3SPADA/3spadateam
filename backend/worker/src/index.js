@@ -30,7 +30,7 @@ async function getAuthUser(request, env) {
   if (!header.startsWith("Bearer ") || !env.JWT_SECRET) return null;
   try {
     const payload = await verifyToken(header.slice(7), env.JWT_SECRET);
-    const user = await env.DB.prepare("SELECT id, username, role, staff_level, token_version FROM users WHERE id = ?").bind(payload.id).first();
+    const user = await env.DB.prepare("SELECT id, username, role, staff_level, token_version, division_id FROM users WHERE id = ?").bind(payload.id).first();
     if (!user || Number(user.token_version || 0) !== Number(payload.ver || 0)) return null;
     return user;
   } catch { return null; }
