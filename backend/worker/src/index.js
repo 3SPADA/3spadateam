@@ -1232,23 +1232,48 @@ export default {
       }
 
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {
-        const rows = await all(db, "SELECT key, value FROM site_content ORDER BY key");
+        const publicContentKeys = [
+          "hero_eyebrow","hero_title_line1","hero_title_line2","hero_title_accent","hero_tagline",
+          "stat_founded","stat_members","stat_tournaments","stat_record",
+          "intro_title","intro_paragraph_1","intro_paragraph_2","philosophy_text",
+          "team_title","team_subtitle","community_title","community_subtitle",
+          "community_hero_title","community_hero_description","community_stories_title","community_stories_intro",
+          "community_join_title","community_join_description","community_join_button","community_directory_intro",
+          "community_bracket_section_title","community_bracket_intro",
+          "about_eyebrow","about_paragraph_1","about_paragraph_2","vision_text","mission_text","values_text",
+          "timeline_2023_title","timeline_2023_desc","timeline_2024_title","timeline_2024_desc",
+          "timeline_2025_title","timeline_2025_desc","timeline_2026_title","timeline_2026_desc",
+          "contact_intro","contact_instagram_url","contact_tiktok_url","contact_discord_url","contact_email_url",
+          "marquee_config"
+        ];
+        const placeholders = publicContentKeys.map(() => "?").join(", ");
+        const rows = await all(db,
+          "SELECT key, value FROM site_content WHERE key IN (" + placeholders + ") ORDER BY key",
+          ...publicContentKeys
+        );
         return json(Object.fromEntries(rows.map(row => [row.key, row.value])), 200, origin);
       }
 
 
       if (request.method === "GET" && url.pathname === "/api/reports/top10") {
-        const report = await buildPerformanceReports(db);
-        report.sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
-        const top10 = report.slice(0, 10).map((r, i) => ({
+        // Public leaderboard is match-only. Attendance is personal/internal data
+        // and must not influence a publicly visible score.
+        const leaders = await all(db,
+          "SELECT u.id, u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating " +
+          "FROM users u JOIN match_stats m ON m.user_id = u.id " +
+          "WHERE u.role IN ('player', 'community') " +
+          "GROUP BY u.id, u.full_name, u.ign, u.game_role " +
+          "ORDER BY avg_rating DESC, total_matches DESC, u.id ASC LIMIT 10"
+        );
+        const top10 = leaders.map((r, i) => ({
           rank: i + 1,
           id: r.id,
           full_name: r.full_name,
           ign: r.ign,
           game_role: r.game_role,
-          overall_score: r.overall_score,
-          avg_rating: r.total_matches > 0 ? r.avg_rating : null,
-          total_matches: r.total_matches
+          overall_score: Number(r.avg_rating || 0),
+          avg_rating: Number(r.avg_rating || 0),
+          total_matches: Number(r.total_matches || 0)
         }));
         return json(top10, 200, origin);
       }
@@ -1295,8 +1320,8 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.in_game_player_id, u.photo_url, u.age, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
