@@ -179,7 +179,7 @@ function renderAttendanceCalendar(rows) {
     const todayClass = dateKey === todayKey ? ' is-today' : '';
     const statusClass = status ? ' status-' + status : '';
     const holidayName = status === 'libur' ? (entry.note || 'Hari libur nasional') : '';
-    const mark = status === 'libur' ? holidayShortName(holidayName) : (status ? labels[status] : '\u00A0');
+    const mark = status === 'libur' ? holidayShortName(holidayName) : (status ? labels[status] : '');
     const aria = status === 'libur'
       ? day + ' ' + holidayName
       : (status ? day + ' ' + labels[status].toLowerCase() : String(day));
