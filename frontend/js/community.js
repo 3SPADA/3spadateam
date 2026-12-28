@@ -205,7 +205,7 @@ function setupStoryControls() {
 function renderCommunityCard(member, index) {
   const name = commEscapeHtml(member.full_name || 'Member 3SPADA');
   const ign = member.ign ? '@' + commEscapeHtml(member.ign) : 'IGN BELUM DIATUR';
-  const gameId = member.in_game_player_id ? 'GAME ID / ' + commEscapeHtml(member.in_game_player_id) : 'COMMUNITY MEMBER';
+  const memberLabel = 'COMMUNITY MEMBER';
   const role = commEscapeHtml(String(member.game_role || 'COMMUNITY').toUpperCase());
   const rank = member.rank ? commEscapeHtml(String(member.rank).toUpperCase()) : '';
   const initials = commEscapeHtml(commInitialsFromName(member.full_name));
@@ -213,7 +213,7 @@ function renderCommunityCard(member, index) {
   const avatar = photoUrl
     ? '<img src="' + commEscapeHtml(photoUrl) + '" alt="Foto ' + name + '" loading="lazy" decoding="async">'
     : '<span class="community-avatar-initials" style="background:' + commAvatarColorFor(member.id) + ';">' + initials + '</span>';
-  const searchable = [member.full_name, member.ign, member.in_game_player_id, member.game_role, member.rank].filter(Boolean).join(' ').toLowerCase();
+  const searchable = [member.full_name, member.ign, member.game_role, member.rank].filter(Boolean).join(' ').toLowerCase();
   return `
     <article class="community-member-card" data-role="${role}" data-search="${commEscapeHtml(searchable)}">
       <div class="community-card-top">
@@ -228,7 +228,7 @@ function renderCommunityCard(member, index) {
         </div>
         <h3 class="community-card-name">${name}</h3>
         <div class="community-card-ign">${ign}</div>
-        <div class="community-card-footer"><span>${gameId}</span><span>3SPADA / NETWORK</span></div>
+        <div class="community-card-footer"><span>${memberLabel}</span><span>3SPADA / NETWORK</span></div>
       </div>
     </article>`;
 }
