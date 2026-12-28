@@ -1234,6 +1234,7 @@ async function saveMemberDivision(memberId) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Gagal memindahkan anggota');
     showMsg(msg, 'Penempatan divisi anggota diperbarui.', 'success');
+    _adminRosterPromise = null;
     await loadDivisionAdmin();
   } catch (error) { showMsg(msg, error.message, 'error'); }
 }
