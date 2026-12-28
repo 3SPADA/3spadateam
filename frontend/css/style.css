@@ -214,6 +214,32 @@ nav.menu a.cta-link:hover{ border-color:var(--blade); color:var(--blade); }
   .sponsor-tile, .intro-card, .sidebar-card, .arrancar-item{
     transition:none;
   }
+
+/* Restore active team player card styles: used by the Team page. */
+.sponsor-tile, .intro-card, .sidebar-card, .player-card{
+  transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.player-card:hover{
+  transform:translateY(-4px);
+  border-color:var(--blade);
+  box-shadow:0 12px 28px rgba(0,0,0,0.35);
+}
+@media (prefers-reduced-motion: reduce){
+  .sponsor-tile, .intro-card, .sidebar-card, .player-card, .arrancar-item{ transition:none; }
+}
+
+.player-card{
+  background:var(--ink-2); border:1px solid var(--line); overflow:hidden;
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+}
+.player-photo{
+  aspect-ratio:4/3; display:flex; align-items:center; justify-content:center;
+  font-family:'Big Shoulders Display', sans-serif; font-size:56px; font-weight:800; color:#0b0b0e;
+}
+.player-info{ padding:18px 20px 22px; }
+.player-role{ color:var(--blade); font-family:'IBM Plex Mono', monospace; font-size:12px; margin-bottom:6px; }
+.player-name{ font-size:22px; }
+.player-tag{ color:var(--muted); font-family:'IBM Plex Mono', monospace; font-size:13px; margin-top:4px; }
 }
 
 /* ---------- SECTION ---------- */
