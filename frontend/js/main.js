@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Kalau sudah login, ubah tombol Login menjadi Profil menuju dashboard.
-  // Validasi token tetap dilakukan oleh auth.js saat dashboard dibuka.
+  // Validasi token dilakukan oleh modul halaman tujuan saat dashboard dibuka.
   if (localStorage.getItem('3spada_token')) {
     document.querySelectorAll('#menu a.cta-link[href$="login/"]').forEach(link => {
       link.textContent = 'Profil';
