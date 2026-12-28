@@ -1,22 +1,33 @@
+let ratingChartInstance = null;
+
 function renderRatingChart(stats) {
   const canvas = document.getElementById('rating-chart');
   if (!canvas || typeof Chart === 'undefined') return;
+  const parent = canvas.parentElement;
+  const emptyNote = parent?.querySelector('.rating-chart-empty');
+  if (emptyNote) emptyNote.remove();
+  if (ratingChartInstance) {
+    ratingChartInstance.destroy();
+    ratingChartInstance = null;
+  }
 
-  if (stats.length === 0) {
+  if (!stats.length) {
     canvas.style.display = 'none';
     const note = document.createElement('p');
+    note.className = 'rating-chart-empty';
     note.style.cssText = 'color:var(--muted); font-size:14px;';
     note.textContent = 'Belum ada data statistik untuk ditampilkan.';
-    canvas.parentElement.appendChild(note);
+    parent?.appendChild(note);
     return;
   }
 
+  canvas.style.display = '';
   // stats datang urutan terbaru dulu (DESC) — dibalik biar grafik jalan dari kiri (lama) ke kanan (baru)
   const chronological = [...stats].reverse();
   const labels = chronological.map(s => s.match_date + ' vs ' + s.opponent);
   const ratings = chronological.map(s => Number(s.rating));
 
-  new Chart(canvas.getContext('2d'), {
+  ratingChartInstance = new Chart(canvas.getContext('2d'), {
     type: 'line',
     data: {
       labels,
