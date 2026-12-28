@@ -1139,6 +1139,23 @@ export default {
       }
 
 
+      if (request.method === "GET" && url.pathname === "/api/public-leaderboard") {
+        const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community')");
+        const report = await Promise.all(players.map(async player => ({
+          ...player,
+          ...(await buildPerformanceReport(db, player.id))
+        })));
+        report.sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
+        const leaderboard = report.slice(0, 10).map((r, i) => ({
+          rank: i + 1,
+          full_name: r.full_name,
+          ign: r.ign,
+          game_role: r.game_role,
+          overall_score: r.overall_score
+        }));
+        return json(leaderboard, 200, origin);
+      }
+
       if (request.method === "GET" && url.pathname === "/api/reports/top10") {
         const auth = await requireStaff(); if (auth.error) return auth.error;
         const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community')");
