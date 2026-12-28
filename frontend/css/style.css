@@ -541,7 +541,7 @@ footer p{ font-size:13px; margin:0; }
 .hero-parallax .hero-marquee-wrap{position:relative;z-index:4}
 @media(max-width:900px){
  .hero-parallax{padding-top:64px}
- .hero-parallax .hero-inner{padding-right:24px}
+
  .weekly-spotlight{position:relative;right:auto;top:auto;transform:none;width:min(100% - 48px,560px);min-height:300px;margin:42px auto 0}
  .spotlight-cutout{right:22px;top:0;transform:scale(.82);transform-origin:top right}
  .spotlight-copy{padding:24px 22px 42px}
@@ -895,7 +895,7 @@ footer p{ font-size:13px; margin:0; }
     padding:10px 12px;
   }
   .holo-spotlight .holo-best strong{font-size:24px}
-  .holo-spotlight .holo-score{min-height:80px}
+
   .holo-spotlight .holo-score strong{font-size:34px}
   .holo-spotlight .holo-profile{min-height:62px}
   .holo-spotlight .holo-profile strong{font-size:11px}
