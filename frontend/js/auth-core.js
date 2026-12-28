@@ -10,3 +10,15 @@ function showMsg(el, text, type){
   el.textContent = text;
   el.className = 'form-msg ' + (type || '');
 }
+
+async function redirectIfAlreadyLoggedIn() {
+  const token = getToken();
+  if (!token) return;
+  try {
+    const res = await fetch(API_BASE + '/me', { headers: { Authorization: 'Bearer ' + token } });
+    if (res.ok) window.location.href = '../dashboard/';
+    else clearToken();
+  } catch (err) {
+    // Keep the form available when the session check cannot reach the API.
+  }
+}
