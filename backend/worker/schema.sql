@@ -151,8 +151,14 @@ CREATE INDEX IF NOT EXISTS idx_team_matches_date ON team_matches(match_date);
 CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements(created_at);
 
 CREATE INDEX IF NOT EXISTS idx_users_division_id ON users(division_id);
+CREATE INDEX IF NOT EXISTS idx_users_admin_list
+  ON users(full_name COLLATE NOCASE, id)
+  WHERE role <> 'admin';
 CREATE INDEX IF NOT EXISTS idx_division_history_member ON division_membership_history(member_id, changed_at DESC);
-CREATE INDEX IF NOT EXISTS idx_division_history_divisions ON division_membership_history(from_division_id, to_division_id, changed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_division_history_from_date
+  ON division_membership_history(from_division_id, changed_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_division_history_to_date
+  ON division_membership_history(to_division_id, changed_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action, created_at DESC);
