@@ -82,33 +82,25 @@ Role alone should not grant broad access to every row. Staff division scope is e
 | `POST /api/register`, `/api/login` | Public + auth rate limit | Registration/login | Registration is forced to community role |
 | `POST /api/me/profile-photo`, `profile-banner` | Authenticated user | Upload to own generated object path | Check body-size enforcement and upload throttling |
 | `GET/PUT /api/me`, `PUT /api/me/password` | Authenticated user | Own profile/password | Intended; never return password hash |
-| `GET /api/reports/top10` | Public | Public ranking including score derived partly from attendance | **P1: decide whether attendance-derived score may be public** |
-| `GET /api/dashboard/analytics` | Public | Aggregate counts and monthly growth | Acceptable if only aggregate data is intended |
-| `GET /api/community-stories` | Public | Published stories and public profile fields | Intended; only published rows are selected |
-| `GET /api/roster` | Public | Team roster including age and in-game player ID | **P1: remove age and Game ID unless explicitly consented/public** |
-| `GET /api/community-roster` | Public | Community roster including in-game player ID | **P1: remove Game ID unless explicitly consented/public** |
+| `GET /api/reports/top10` | Public | Top-ten match-only ranking; average rating and match count | Remediated: attendance is not queried or used in public score |
+| `GET /api/dashboard/analytics` | Public | Aggregate member/player/staff/community counts, active divisions, monthly player/staff growth | Acceptable public aggregate; no member identifiers or personal rows returned; months limited to 6 or 12 |
+| `GET /api/community-stories` | Public | Published stories and approved public profile fields | Published rows only; verify that story projection stays minimal |
+| `GET /api/roster` | Public | Approved team roster fields: display name, public role, game role, rank, IGN, photo, public division fields | Remediated: age and in-game player ID removed |
+| `GET /api/community-roster` | Public | Approved community roster fields: display name, game role, rank, IGN, photo | Remediated: in-game player ID removed |
 
 ## 5. Confirmed source-level findings
 
-### P1 — Public roster returns private-or-sensitive profile fields
-The public roster query currently selects `age` and `in_game_player_id`. The community roster also selects `in_game_player_id`. The community frontend currently renders the Game ID.
+### P1 — Public roster and community roster previously returned sensitive profile fields
+**Remediated in Worker source.** The public roster no longer selects exact age or in-game player ID; the community roster no longer selects in-game player ID. Keep these fields private by default. Any future public exposure must have an explicit product purpose and visibility/consent rule.
 
-Recommended response contract:
-- Public roster: only approved display fields such as display name, IGN, public role, public rank, public photo, and public division.
-- Age: private by default; if age is genuinely needed, use an explicit consent/visibility setting and avoid exposing exact age.
-- In-game player ID: private by default; expose only if the member has opted in or the feature's documented purpose requires it.
+### P1 — Public top-ten score previously incorporated attendance
+**Remediated in Worker source.** `GET /api/reports/top10` now calculates its public score from match ratings only. It does not query attendance. Raw attendance and attendance-derived private signals remain outside the public leaderboard.
 
-### P1 — Public top-ten score incorporates attendance
-`GET /api/reports/top10` is public. Its `overall_score` is calculated from match rating and attendance rate. This exposes an attendance-derived signal even though raw attendance rows are protected.
+### P1 — Public content endpoint previously read the entire configuration table
+**Remediated in Worker source.** `GET /api/content` and `GET /api/site-content` now read only the explicit `publicContentKeys` allowlist. New internal keys must not be added to that allowlist without a public-data review.
 
-Recommended options:
-1. Public leaderboard uses match-only metrics; or
-2. Keep attendance contribution internal and expose a separate public score with documented formula and consent.
-
-### P1 — Public content endpoint reads the entire configuration table
-`GET /api/content` and `GET /api/site-content` currently select every `key,value` row from `site_content`. Although current writes use allowlisted content keys and other known rows are intended for public features, returning the entire table creates a future secret/configuration disclosure risk.
-
-Recommended fix: define a single explicit allowlist of public keys and return only those keys. Internal configuration must use separate storage or remain inaccessible from public read routes.
+### P2 — Public dashboard analytics are aggregate-only
+`GET /api/dashboard/analytics` is public and returns organization-level counts and monthly player/staff growth, not member-level rows or identifiers. Its `months` parameter is normalized to 6 or 12. Keep it aggregate-only; do not add per-user breakdowns, exact dates of individual joins, or small-group slices that could identify members.
 
 ### P2 — Public API surface must not be confused with CORS
 The Worker uses an origin allowlist, but CORS does not prevent command-line clients or server-to-server callers. Public endpoints must be safe by design. All private endpoints must enforce authentication and authorization independently of Origin.
