@@ -303,7 +303,7 @@ body.bracket-embed #tournament .tourney-content{padding:18px!important}
 </main>
 <footer><div class="wrap footer-inner"><div class="footer-brand">3<span>SPADA</span></div><p>© 2026 3SPADA Esport Community · Sambas, Kalimantan Barat.</p><p>BUILT BY THE COMMUNITY.</p></div></footer>
 <script src="../js/config.js"></script>
-<script src="../js/config.js"></script><script>
+<script>
 document.querySelectorAll('.story-filter').forEach(button=>button.addEventListener('click',()=>{const kind=button.dataset.storyFilter;document.querySelectorAll('.story-filter').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))});document.querySelectorAll('.story-card').forEach(card=>{card.hidden=kind!=='all'&&card.dataset.storyKind!==kind})}));
 const toggle=document.getElementById('mobileToggle'),menu=document.getElementById('menu');toggle?.addEventListener('click',()=>{const open=menu.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open))});
 const rail=document.getElementById('creatorRail');document.getElementById('prevCreator')?.addEventListener('click',()=>rail?.scrollBy({left:-260,behavior:'smooth'}));document.getElementById('nextCreator')?.addEventListener('click',()=>rail?.scrollBy({left:260,behavior:'smooth'}));
