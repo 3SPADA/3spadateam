@@ -76,11 +76,11 @@ if (dashRoot) {
     }
   })();
 
-  $('sidebar-logout')?.addEventListener('click', () => {
+  document.getElementById('sidebar-logout')?.addEventListener('click', () => {
     clearToken();
     window.location.href = '../login/';
   });
-  $('btn-logout')?.addEventListener('click', () => {
+  document.getElementById('btn-logout')?.addEventListener('click', () => {
     clearToken();
     window.location.href = '../login/';
   });
