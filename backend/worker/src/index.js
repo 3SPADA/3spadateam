@@ -581,8 +581,15 @@ export default {
         const admin = await getAuthUser(request, env);
         if (!admin) return json({ error: "Belum login" }, 401, origin);
         if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
-        const users = await all(db, "SELECT id, username, full_name, role, staff_level, game_role, rank_tier AS rank, in_game_player_id, age, division_id FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
-        return json(users, 200, origin);
+        const limit = Number(url.searchParams.get("limit") || 50);
+        const offset = Number(url.searchParams.get("offset") || 0);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 1000000) {
+          return json({ error: "Parameter pagination tidak valid" }, 400, origin);
+        }
+        const count = await db.prepare("SELECT COUNT(*) AS total FROM users WHERE role <> 'admin'").first();
+        const total = Number(count?.total || 0);
+        const users = await all(db, "SELECT id, username, full_name, role, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name COLLATE NOCASE ASC, id ASC LIMIT ? OFFSET ?", limit, offset);
+        return json({ rows: users, total, limit, offset, has_more: offset + users.length < total }, 200, origin);
       }
 
       const gameIdMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/game-id$/);
@@ -779,8 +786,15 @@ export default {
       if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "divisions" && divisionParts[4] === "history" && divisionParts.length === 5 && request.method === "GET") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const id = Number(divisionParts[3]);
-        const rows = await all(db, "SELECT h.id, h.member_id, u.full_name, h.from_division_id, fd.name AS from_division_name, h.to_division_id, td.name AS to_division_name, h.changed_by, h.changed_at, h.note FROM division_membership_history h LEFT JOIN users u ON u.id = h.member_id LEFT JOIN divisions fd ON fd.id = h.from_division_id LEFT JOIN divisions td ON td.id = h.to_division_id WHERE h.from_division_id = ? OR h.to_division_id = ? ORDER BY h.changed_at DESC", id, id);
-        return json(rows, 200, origin);
+        const limit = Number(url.searchParams.get("limit") || 25);
+        const offset = Number(url.searchParams.get("offset") || 0);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 1000000) {
+          return json({ error: "Parameter pagination tidak valid" }, 400, origin);
+        }
+        const count = await db.prepare("SELECT COUNT(*) AS total FROM division_membership_history WHERE from_division_id = ? OR to_division_id = ?").bind(id, id).first();
+        const total = Number(count?.total || 0);
+        const rows = await all(db, "SELECT h.id, h.member_id, u.full_name, h.from_division_id, fd.name AS from_division_name, h.to_division_id, td.name AS to_division_name, h.changed_by, h.changed_at, h.note FROM division_membership_history h LEFT JOIN users u ON u.id = h.member_id LEFT JOIN divisions fd ON fd.id = h.from_division_id LEFT JOIN divisions td ON td.id = h.to_division_id WHERE h.from_division_id = ? OR h.to_division_id = ? ORDER BY h.changed_at DESC, h.id DESC LIMIT ? OFFSET ?", id, id, limit, offset);
+        return json({ rows, total, limit, offset, has_more: offset + rows.length < total }, 200, origin);
       }
       if (divisionParts[0] === "api" && divisionParts[1] === "admin" && divisionParts[2] === "users" && divisionParts[4] === "division" && divisionParts.length === 5 && request.method === "PATCH") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
