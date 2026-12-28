@@ -10,6 +10,7 @@ on:
       - main
       - feature/profile-menu
       - feature/staging-environment
+      - chore/clean-code-optimization
     paths:
       - "backend/worker/**"
       - ".github/workflows/worker-check.yml"
