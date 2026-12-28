@@ -529,6 +529,13 @@
             <thead><tr><th>Nama</th><th>Username</th><th>Ubah Status</th><th>Role</th><th>Rank</th><th>Usia</th><th>Aksi</th></tr></thead>
             <tbody id="accounts-body"><tr><td colspan="7" style="color:var(--muted)">Memuat...</td></tr></tbody>
           </table>
+          <div class="admin-pagination" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;">
+            <small id="accounts-pagination-status" style="color:var(--muted)">Memuat daftar akun...</small>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="row-action" id="accounts-prev" disabled>Sebelumnya</button>
+              <button type="button" class="row-action" id="accounts-next" disabled>Berikutnya</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -554,6 +561,13 @@
         <div class="dash-card" style="margin-bottom:24px;">
           <h3>Riwayat Perpindahan Anggota</h3>
           <div style="overflow-x:auto;"><table class="stat-table"><thead><tr><th>Waktu</th><th>Anggota</th><th>Dari</th><th>Ke</th><th>Catatan</th></tr></thead><tbody id="division-history-body"><tr><td colspan="5">Pilih riwayat pada daftar divisi.</td></tr></tbody></table></div>
+          <div class="admin-pagination" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;">
+            <small id="division-history-status" style="color:var(--muted)">Pilih riwayat pada daftar divisi.</small>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="row-action" id="division-history-prev" disabled>Sebelumnya</button>
+              <button type="button" class="row-action" id="division-history-next" disabled>Berikutnya</button>
+            </div>
+          </div>
         </div>
           <h3>Penempatan Anggota</h3>
           <p style="font-size:13px;margin-bottom:16px;">Satu anggota hanya dapat berada di satu divisi. Memindahkan anggota otomatis mengganti divisi sebelumnya dan mencatat riwayat.</p>
