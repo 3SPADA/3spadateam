@@ -84,7 +84,7 @@ Role alone should not grant broad access to every row. Staff division scope is e
 | `GET/PUT /api/me`, `PUT /api/me/password` | Authenticated user | Own profile/password | Intended; never return password hash |
 | `GET /api/reports/top10` | Public | Top-ten match-only ranking; average rating and match count | Remediated: attendance is not queried or used in public score |
 | `GET /api/dashboard/analytics` | Public | Aggregate member/player/staff/community counts, active divisions, monthly player/staff growth | Acceptable public aggregate; no member identifiers or personal rows returned; months limited to 6 or 12 |
-| `GET /api/community-stories` | Public | Published stories and approved public profile fields | Published rows only; verify that story projection stays minimal |
+| `GET /api/community-stories` | Public | Published stories and approved public profile fields | Remediated: `managed` is derived from published rows only and does not reveal whether drafts exist |
 | `GET /api/roster` | Public | Approved team roster fields: display name, public role, game role, rank, IGN, photo, public division fields | Remediated: age and in-game player ID removed |
 | `GET /api/community-roster` | Public | Approved community roster fields: display name, game role, rank, IGN, photo | Remediated: in-game player ID removed |
 
