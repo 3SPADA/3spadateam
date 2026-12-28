@@ -101,14 +101,6 @@ if (adminRoot) {
       document.getElementById('event-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('match-date').value = new Date().toISOString().slice(0, 10);
 
-      await loadWeeklyPlayer();
-      await loadEvents();
-      await loadMatches();
-      await loadSponsors();
-      await loadAchievements();
-      await loadContent();
-      await loadMarqueeConfig();
-      await loadAccounts(_adminAuthHeaders);
       document.getElementById('accounts-prev').addEventListener('click', () => loadAccounts(_adminAuthHeaders, Math.max(0, _accountsOffset - _accountsLimit)));
       document.getElementById('accounts-next').addEventListener('click', () => loadAccounts(_adminAuthHeaders, _accountsOffset + _accountsLimit));
       document.getElementById('division-history-prev').addEventListener('click', () => loadDivisionHistory(_divisionHistoryId, Math.max(0, _divisionHistoryOffset - _divisionHistoryLimit)));
@@ -123,8 +115,20 @@ if (adminRoot) {
       document.addEventListener('keydown', event => {
         if (event.key === 'Escape') closeDivisionEditModal();
       });
-      await loadDivisionAdmin();
-      await loadAttendanceAdmin();
+
+      // Independent admin panels load concurrently; shared content/roster helpers deduplicate common requests.
+      await Promise.all([
+        loadWeeklyPlayer(),
+        loadEvents(),
+        loadMatches(),
+        loadSponsors(),
+        loadAchievements(),
+        loadContent(),
+        loadMarqueeConfig(),
+        loadAccounts(_adminAuthHeaders),
+        loadDivisionAdmin(),
+        loadAttendanceAdmin()
+      ]);
     } catch (err) {
       console.error(err);
     }
