@@ -374,6 +374,7 @@ export default {
           const rating = calculateMatchRating({ role: targetUser.game_role, goals: Number(b.goals), assists: Number(b.assists), passes: Number(b.passes), defense, result: b.result });
           const result = await db.prepare("INSERT INTO match_stats (user_id, match_date, opponent, result, goals, assists, passes, defense, rating) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), defense, rating).run();
+          await writeAudit({ actor: auth.actor, action: "match_stat_create", entity: "match_stat", entityId: result.meta.last_row_id, summary: "Statistik pertandingan ditambahkan", details: { user_id: userId, match_date: b.match_date, result: b.result } });
           return json({ id: result.meta.last_row_id, rating, message: "Statistik tersimpan" }, 201, origin);
         }
         const statId = target && /^\d+$/.test(target) ? Number(target) : null;
@@ -396,6 +397,7 @@ export default {
           const result = await db.prepare("UPDATE match_stats SET user_id = ?, match_date = ?, opponent = ?, result = ?, goals = ?, assists = ?, passes = ?, defense = ?, rating = ? WHERE id = ?")
             .bind(userId, b.match_date, String(b.opponent).trim(), b.result, Number(b.goals), Number(b.assists), Number(b.passes), defense, rating, statId).run();
           if (!result.meta.changes) return json({ error: "Statistik tidak ditemukan" }, 404, origin);
+          await writeAudit({ actor: managerAuth.actor, action: "match_stat_update", entity: "match_stat", entityId: statId, summary: "Statistik pertandingan diperbarui", details: { user_id: userId, match_date: b.match_date, result: b.result } });
           return json({ rating, message: "Statistik diperbarui" }, 200, origin);
         }
         if (statId && request.method === "DELETE") {
@@ -404,6 +406,7 @@ export default {
           if (adminActor.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
           const result = await db.prepare("DELETE FROM match_stats WHERE id = ?").bind(statId).run();
           if (!result.meta.changes) return json({ error: "Statistik tidak ditemukan" }, 404, origin);
+          await writeAudit({ actor: adminActor, action: "match_stat_delete", entity: "match_stat", entityId: statId, summary: "Statistik pertandingan dihapus" });
           return json({ message: "Statistik dihapus" }, 200, origin);
         }
         return json({ error: "Rute statistik tidak ditemukan" }, 404, origin);
