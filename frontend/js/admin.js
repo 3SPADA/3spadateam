@@ -687,6 +687,10 @@ async function handleRoleChange(select, authHeaders) {
     if (!res.ok) throw new Error(data.error || 'Gagal mengubah status akun');
     showMsg(msg, `Status "${name}" diubah jadi ${roleLabel[newRole]}.`, 'success');
     select.dataset.previousValue = newRole;
+    _adminRosterPromise = null;
+    _attMembersLoaded = false;
+    await Promise.all([loadDivisionAdmin(), loadAttendanceAdmin()]);
+    if (_divisionHistoryId) await loadDivisionHistory(_divisionHistoryId, _divisionHistoryOffset);
   } catch (err) {
     showMsg(msg, err.message, 'error');
     select.value = select.dataset.previousValue;
@@ -701,7 +705,14 @@ async function handleAccountDelete(id, name, authHeaders) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal menghapus akun');
     showMsg(msg, `Akun "${name}" dihapus.`, 'success');
-    await loadAccounts(authHeaders, _accountsOffset);
+    _adminRosterPromise = null;
+    _attMembersLoaded = false;
+    await Promise.all([
+      loadAccounts(authHeaders, _accountsOffset),
+      loadDivisionAdmin(),
+      loadAttendanceAdmin()
+    ]);
+    if (_divisionHistoryId) await loadDivisionHistory(_divisionHistoryId, _divisionHistoryOffset);
   } catch (err) {
     showMsg(msg, err.message, 'error');
   }
