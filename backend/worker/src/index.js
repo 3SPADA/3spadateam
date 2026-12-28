@@ -733,7 +733,7 @@ export default {
         }
         const count = await db.prepare("SELECT COUNT(*) AS total FROM users WHERE role <> 'admin'").first();
         const total = Number(count?.total || 0);
-        const users = await all(db, "SELECT id, username, full_name, role, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name COLLATE NOCASE ASC, id ASC LIMIT ? OFFSET ?", limit, offset);
+        const users = await all(db, "SELECT id, username, full_name, role, staff_level, in_game_player_id, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name COLLATE NOCASE ASC, id ASC LIMIT ? OFFSET ?", limit, offset);
         return json({ rows: users, total, limit, offset, has_more: offset + users.length < total }, 200, origin);
       }
 
