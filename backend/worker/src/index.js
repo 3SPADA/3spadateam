@@ -151,7 +151,7 @@ function readImageDimensions(bytes, mime) {
     return null;
   }
   if (mime === "image/webp") {
-    if (bytes.length < 30 || String.fromCharCode(...bytes.slice(0,4)) !== "RIFF" ||
+    if (bytes.length < 20 || String.fromCharCode(...bytes.slice(0,4)) !== "RIFF" ||
         String.fromCharCode(...bytes.slice(8,12)) !== "WEBP") return null;
     let i = 12;
     while (i + 8 <= bytes.length) {
@@ -1014,7 +1014,9 @@ export default {
         const match = String(b.image_data || "").match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
         if (!match) return json({ error: "File harus berupa PNG valid" }, 400, origin);
         if (match[1].length > 5600000) return json({ error: "Ukuran PNG maksimal 4 MB" }, 413, origin);
-        const binary = atob(match[1]);
+        let binary;
+        try { binary = atob(match[1]); }
+        catch { return json({ error: "Encoding PNG tidak valid" }, 400, origin); }
         if (binary.length > 4 * 1024 * 1024) return json({ error: "Ukuran PNG maksimal 4 MB" }, 413, origin);
         const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
         const imageValidation = await validateImageBytes(bytes, "image/png");
