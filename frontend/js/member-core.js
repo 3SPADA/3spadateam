@@ -16,7 +16,7 @@ if (dashRoot) {
       const avatar = document.querySelector('.welcome-avatar');
       if (avatar) {
         if (me.photo_url) { const img=document.createElement('img'); img.src=me.photo_url; img.alt='Foto profil'; avatar.replaceChildren(img); }
-        else avatar.textContent=(me.full_name||me.username||'3S').trim().split(/\\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+        else avatar.textContent=(me.full_name||me.username||'3S').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
       }
       const welcome = $('dashboard-welcome');
       if (welcome && me.banner_url) { const bannerUrl = String(me.banner_url).replace(/["\\\\]/g, ''); welcome.style.backgroundImage = 'linear-gradient(110deg,rgba(12,12,18,.78),rgba(12,12,18,.42)),url("' + bannerUrl + '")'; welcome.style.backgroundSize = 'cover'; welcome.style.backgroundPosition = 'center'; welcome.style.backgroundRepeat = 'no-repeat'; }
