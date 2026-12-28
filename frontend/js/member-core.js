@@ -66,7 +66,7 @@ if (dashRoot) {
         if ($('side-admin')) $('side-admin').style.display = 'flex';
       }
 
-      if (typeof window.initMemberDashboardPage === 'function') await window.initMemberDashboardPage(authHeaders);
+      if (typeof window.initMemberDashboardPage === 'function') await window.initMemberDashboardPage(me, authHeaders);
       if (typeof window.initMemberAttendancePage === 'function') await window.initMemberAttendancePage(authHeaders);
       if (typeof window.initMemberPerformancePage === 'function') await window.initMemberPerformancePage(authHeaders);
     } catch (err) {
