@@ -40,7 +40,7 @@ window.initMemberPerformancePage = async function(authHeaders) {
         : 'Belum ada riwayat pertandingan';
       if (previous) previous.disabled = statsOffset <= 0;
       if (next) next.disabled = !payload.has_more;
-      if (typeof renderRatingChart === 'function') renderRatingChart(rows);
+      if (typeof renderRatingChart === 'function') await renderRatingChart(rows);
     } catch (error) {
       if (tbody) tbody.innerHTML = '<tr><td colspan="7">Gagal memuat statistik.</td></tr>';
       if (status) status.textContent = 'Riwayat statistik gagal dimuat.';
