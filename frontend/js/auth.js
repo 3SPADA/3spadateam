@@ -311,10 +311,7 @@ function updateAttendanceStrike(rows, syncEngine=true) {
     {min:20,max:30,name:'COMMANDER LEGACY',rank:'COMMANDER',next:'SHOGUN'},
     {min:30,max:Infinity,name:'SHOGUN ASCENDANT',rank:'SHOGUN',next:'PUNCAK TERCAPAI'}
   ];
-  const tierIndex=tiers.findIndex(t=>streak>=t.min&&streak<t.max);
-  const tier=tiers[tierIndex]||tiers[0];
-  const stage=document.getElementById('samurai-stage');
-  const walker=document.getElementById('samurai-walker');
+  const tier=tiers.find(t=>streak>=t.min&&streak<t.max)||tiers[0];
   const overallProgress=Math.min(100,(streak/30)*100);
   const tierProgress=tier.max===Infinity?100:Math.max(0,Math.min(100,((streak-tier.min)/(tier.max-tier.min))*100));
   countEl.textContent=streak;
@@ -324,8 +321,6 @@ function updateAttendanceStrike(rows, syncEngine=true) {
   if(title)title.textContent=tier.name;
   if(caption)caption.textContent=streak===0?'Mulai dengan satu kehadiran. Setiap langkah membentuk seorang warrior.':streak>=30?'Kamu telah mencapai puncak disiplin. Pertahankan legendamu.':`Pertahankan streak untuk membuka tingkat ${tier.next}.`;
   if(rank)rank.textContent=tier.rank;
-  if(stage)stage.className='samurai-stage stage-'+tierIndex;
-  if(walker)walker.style.setProperty('--journey-left',(8+(overallProgress*.84))+'%');
   if(progressLabel)progressLabel.textContent=`${streak} / 30 STRIKE`;
   if(nextLabel)nextLabel.textContent=streak>=30?'MAX RANK':`MENUJU ${tier.next} · ${Math.round(tierProgress)}%`;
   if(fill)fill.style.width=overallProgress+'%';
