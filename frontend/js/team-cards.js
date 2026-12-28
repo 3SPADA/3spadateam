@@ -22,7 +22,7 @@
     const brand=el('div','tc25-brand','3SPADA');brand.append(el('small','','ESPORTS'));
     const country=el('div','tc25-country');
     if(p.country_code && /^[a-z]{2}$/i.test(p.country_code)){
-      const flag=el('img');flag.src='https://flagcdn.com/w40/'+p.country_code.toLowerCase()+'.png';flag.alt='';
+      const flag=el('img');flag.src='https://flagcdn.com/w40/'+p.country_code.toLowerCase()+'.png';flag.alt='';flag.loading='lazy';flag.decoding='async';
       country.append(flag);
     }
     country.append(document.createTextNode(p.country_name || (p.country_code||'Negara belum diisi')));
@@ -43,7 +43,7 @@
       if(p.photo_url){
         const pop=el('div','tc25-popout');
         const img=el('img','tc25-popout-image');
-        img.src=p.photo_url;img.alt='';img.loading='lazy';img.draggable=false;
+        img.src=p.photo_url;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;
         pop.append(img);card.append(pop);
       }
       wrap.append(card);
