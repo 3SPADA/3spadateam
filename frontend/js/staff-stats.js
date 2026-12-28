@@ -1,4 +1,4 @@
-// Halaman ini butuh js/auth.js dimuat lebih dulu (pakai getToken, clearToken, API_BASE, showMsg)
+// Halaman ini butuh js/auth-core.js dimuat lebih dulu (pakai getToken, clearToken, API_BASE, showMsg)
 
 const staffRoot = document.getElementById('staff-input-root');
 const guardMsg = document.getElementById('staff-guard-msg');
