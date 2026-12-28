@@ -35,6 +35,10 @@ async function loadRoleDashboard(me, authHeaders) {
   }
 
   if (isManager || isAdmin) {
+    if (typeof window.load3spadaChart === 'function') {
+      try { await window.load3spadaChart(); }
+      catch (chartError) { console.warn('Chart.js tidak tersedia:', chartError); }
+    }
     kicker.textContent = isAdmin ? 'ORGANIZATION OVERVIEW' : 'TEAM MANAGEMENT';
     title.textContent = isAdmin ? 'Ringkasan Organisasi' : 'Monitoring Performa Tim';
     try {
