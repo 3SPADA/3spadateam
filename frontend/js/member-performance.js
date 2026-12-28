@@ -1,8 +1,8 @@
 let ratingChartInstance = null;
 
-function renderRatingChart(stats) {
+async function renderRatingChart(stats) {
   const canvas = document.getElementById('rating-chart');
-  if (!canvas || typeof Chart === 'undefined') return;
+  if (!canvas) return;
   const parent = canvas.parentElement;
   const emptyNote = parent?.querySelector('.rating-chart-empty');
   if (emptyNote) emptyNote.remove();
@@ -20,6 +20,15 @@ function renderRatingChart(stats) {
     parent?.appendChild(note);
     return;
   }
+
+  try {
+    if (typeof window.load3spadaChart === 'function') await window.load3spadaChart();
+  } catch (error) {
+    canvas.style.display = 'none';
+    console.warn('Grafik rating tidak dapat dimuat:', error);
+    return;
+  }
+  if (typeof Chart === 'undefined') return;
 
   canvas.style.display = '';
   // stats datang urutan terbaru dulu (DESC) — dibalik biar grafik jalan dari kiri (lama) ke kanan (baru)
