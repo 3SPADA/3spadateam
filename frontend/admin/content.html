@@ -53,7 +53,7 @@
 <div class="field"><label for="start">Mulai tayang · opsional</label><input type="date" id="start"></div><div class="field"><label for="end">Akhir tayang · opsional</label><input type="date" id="end"></div>
 </div><div style="margin-top:20px"><label>Preview pesan</label><div class="preview" id="preview">Preview pesan berjalan</div></div><div class="actions"><button class="btn" type="submit">Simpan Announcement Bar</button><span class="msg" id="marquee-msg" role="status"></span></div></form></div></section>
 </main></div>
-<script src="../js/config.js"></script><script src="../js/auth.js"></script><script>
+<script src="../js/config.js"></script><script src="../js/auth-core.js"></script><script>
 document.querySelectorAll('.content-subtab').forEach(button=>button.addEventListener('click',()=>{const key=button.dataset.subtab;document.querySelectorAll('.content-subtab').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active))});document.querySelectorAll('.content-subpanel').forEach(panel=>panel.classList.toggle('active',panel.dataset.subpanel===key))}));
 const keys=["hero_title_line1","hero_title_line2","hero_title_accent","hero_tagline","intro_title","intro_paragraph_1","intro_paragraph_2","philosophy_text","team_title","team_subtitle","about_eyebrow","about_paragraph_1","about_paragraph_2","vision_text","mission_text","values_text","timeline_2023_title","timeline_2023_desc","timeline_2024_title","timeline_2024_desc","timeline_2025_title","timeline_2025_desc","timeline_2026_title","timeline_2026_desc","contact_intro","contact_instagram_url","contact_tiktok_url","contact_discord_url","contact_email_url"];
 const $=id=>document.getElementById(id);
