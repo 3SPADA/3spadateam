@@ -150,6 +150,57 @@ async function buildPerformanceReport(db, userId) {
   };
 }
 
+
+async function buildPerformanceReports(db) {
+  const rows = await all(db, [
+    "SELECT u.id, u.full_name, u.ign, u.game_role,",
+    "COALESCE(m.total_matches, 0) AS total_matches, COALESCE(m.total_goals, 0) AS total_goals,",
+    "COALESCE(m.total_assists, 0) AS total_assists, COALESCE(m.total_passes, 0) AS total_passes,",
+    "COALESCE(m.avg_rating, 0) AS avg_rating, COALESCE(m.wins, 0) AS wins, COALESCE(m.losses, 0) AS losses,",
+    "COALESCE(a.hadir, 0) AS attendance_hadir, COALESCE(a.izin, 0) AS attendance_izin,",
+    "COALESCE(a.alpha, 0) AS attendance_alpha, COALESCE(a.total_sesi, 0) AS attendance_total_sesi",
+    "FROM users u",
+    "LEFT JOIN (SELECT user_id, COUNT(*) AS total_matches, SUM(goals) AS total_goals,",
+    "SUM(assists) AS total_assists, SUM(passes) AS total_passes, AVG(rating) AS avg_rating,",
+    "SUM(CASE WHEN result = 'menang' THEN 1 ELSE 0 END) AS wins,",
+    "SUM(CASE WHEN result = 'kalah' THEN 1 ELSE 0 END) AS losses",
+    "FROM match_stats GROUP BY user_id) m ON m.user_id = u.id",
+    "LEFT JOIN (SELECT user_id, SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END) AS hadir,",
+    "SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END) AS izin,",
+    "SUM(CASE WHEN status = 'alpha' THEN 1 ELSE 0 END) AS alpha, COUNT(*) AS total_sesi",
+    "FROM attendance GROUP BY user_id) a ON a.user_id = u.id",
+    "WHERE u.role IN ('player', 'community') ORDER BY u.full_name ASC"
+  ].join(" "));
+
+  return rows.map(row => {
+    const totalMatches = Number(row.total_matches || 0);
+    const avgRating = Number(row.avg_rating || 0);
+    const hadir = Number(row.attendance_hadir || 0);
+    const izin = Number(row.attendance_izin || 0);
+    const alpha = Number(row.attendance_alpha || 0);
+    const totalSesi = Number(row.attendance_total_sesi || 0);
+    const attendanceRate = totalSesi > 0
+      ? Math.round((hadir / totalSesi) * 1000) / 10
+      : null;
+    let overallScore = null;
+    if (totalMatches > 0 || attendanceRate !== null) {
+      const ratingPart = totalMatches > 0 ? avgRating : 0;
+      const attendancePart = attendanceRate !== null ? attendanceRate / 10 : 0;
+      const ratingWeight = totalMatches > 0 ? 0.7 : 0;
+      const attendanceWeight = attendanceRate !== null ? (totalMatches > 0 ? 0.3 : 1) : 0;
+      overallScore = Math.round((ratingPart * ratingWeight + attendancePart * attendanceWeight) * 10) / 10;
+    }
+    return {
+      id: row.id, full_name: row.full_name, ign: row.ign, game_role: row.game_role,
+      total_matches: totalMatches, wins: Number(row.wins || 0), losses: Number(row.losses || 0),
+      total_goals: Number(row.total_goals || 0), total_assists: Number(row.total_assists || 0),
+      total_passes: Number(row.total_passes || 0), avg_rating: Math.round(avgRating * 10) / 10,
+      attendance_hadir: hadir, attendance_izin: izin, attendance_alpha: alpha,
+      attendance_total_sesi: totalSesi, attendance_rate: attendanceRate, overall_score: overallScore
+    };
+  });
+}
+
 const AUTO_ATTENDANCE_START_DATE = "2026-12-27";
 const ATTENDANCE_TIME_ZONE = "Asia/Pontianak";
 
@@ -387,11 +438,7 @@ export default {
       if (url.pathname === "/api/reports/all" && request.method === "GET") {
         const auth = await requireManager();
         if (auth.error) return auth.error;
-        const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community') ORDER BY full_name ASC");
-        const reports = await Promise.all(players.map(async player => ({
-          ...player,
-          ...(await buildPerformanceReport(db, player.id))
-        })));
+        const reports = await buildPerformanceReports(db);
         return json(reports, 200, origin);
       }
 
@@ -1134,11 +1181,7 @@ export default {
 
 
       if (request.method === "GET" && url.pathname === "/api/reports/top10") {
-        const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community')");
-        const report = await Promise.all(players.map(async player => ({
-          ...player,
-          ...(await buildPerformanceReport(db, player.id))
-        })));
+        const report = await buildPerformanceReports(db);
         report.sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
         const top10 = report.slice(0, 10).map((r, i) => ({
           rank: i + 1,
