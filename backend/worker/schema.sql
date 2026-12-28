@@ -144,7 +144,7 @@ CREATE TABLE IF NOT EXISTS achievements (
 );
 
 CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(session_date);
-CREATE INDEX IF NOT EXISTS idx_stats_user ON match_stats(user_id);
+CREATE INDEX IF NOT EXISTS idx_stats_user_date ON match_stats(user_id, match_date DESC);
 CREATE INDEX IF NOT EXISTS idx_stats_date ON match_stats(match_date);
 CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);
 CREATE INDEX IF NOT EXISTS idx_team_matches_date ON team_matches(match_date);
