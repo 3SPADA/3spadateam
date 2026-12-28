@@ -268,9 +268,6 @@ function attendanceStatusToday(rows) {
   const today = attendanceTodayDate();
   return (Array.isArray(rows) ? rows : []).find(row => String(row.session_date).slice(0,10) === today) || null;
 }
-function attendanceRecordedToday(rows) {
-  return !!attendanceStatusToday(rows);
-}
 function setAttendanceActionState(status = '', pending = '') {
   const hadir = document.getElementById('btn-hadir');
   const izin = document.getElementById('btn-izin');
@@ -445,33 +442,9 @@ async function loadAttendanceHistory(authHeaders, syncEngine=true) {
 
 let _currentRole = '';
 let _currentPhotoUrl = null;
-let _currentPhotoFile = null;
-let _currentBannerFile = null;
-
-// Batas ukuran file mentah sebelum dikonversi ke base64 (base64 bikin ukurannya
-// bengkak ~33%, jadi 1MB file asli jadi ~1.35MB pas dikirim ke server).
+// Batasi ukuran unggahan agar permintaan profil tetap ringan.
 const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
 
-function handlePhotoFileChange(input) {
-  const file = input.files[0], msg = document.getElementById('profile-photo-msg');
-  if (!file) return;
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { showMsg(msg, 'Pilih file JPG, PNG, atau WebP.', 'error'); input.value = ''; return; }
-  if (file.size > MAX_PHOTO_SIZE) { showMsg(msg, 'Ukuran gambar maksimal 2 MB.', 'error'); input.value = ''; return; }
-  _currentPhotoFile = file;
-  const preview = document.getElementById('profile-photo-preview');
-  if (preview) { preview.src = URL.createObjectURL(file); preview.style.display = 'block'; }
-  showMsg(msg, 'Foto siap diunggah saat kamu menyimpan profil.', 'success');
-}
-function handleBannerFileChange(input) {
-  const file = input.files[0], msg = document.getElementById('profile-banner-msg');
-  if (!file) return;
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { showMsg(msg, 'Pilih file JPG, PNG, atau WebP.', 'error'); input.value = ''; return; }
-  if (file.size > MAX_PHOTO_SIZE) { showMsg(msg, 'Ukuran gambar maksimal 2 MB.', 'error'); input.value = ''; return; }
-  _currentBannerFile = file;
-  const preview = document.getElementById('profile-banner-preview');
-  if (preview) { preview.src = URL.createObjectURL(file); preview.style.display = 'block'; }
-  showMsg(msg, 'Banner siap diunggah saat kamu menyimpan profil.', 'success');
-}
 async function uploadProfileMedia(file, endpoint, authHeaders) {
   const form = new FormData(); form.append('file', file, file.name);
   const res = await fetch(API_BASE + endpoint, { method: 'POST', headers: authHeaders, body: form });
@@ -489,19 +462,6 @@ async function handleProfileSubmit(e, authHeaders) {
   const saveButton = profileForm.querySelector('button[type="submit"]');
   if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Menyimpan...'; }
   try {
-    if (_currentPhotoFile) {
-      _currentPhotoUrl = await uploadProfileMedia(_currentPhotoFile, '/me/profile-photo', authHeaders);
-      _currentPhotoFile = null;
-      const avatar = document.getElementById('identity-avatar');
-      if (avatar) avatar.innerHTML = '<img src="' + _currentPhotoUrl + '" alt="Foto profil">';
-    }
-    if (_currentBannerFile) {
-      const bannerUrl = await uploadProfileMedia(_currentBannerFile, '/me/profile-banner', authHeaders);
-      _currentBannerUrl = bannerUrl;
-      _currentBannerFile = null;
-      const bannerPreview = document.getElementById('profile-banner-preview');
-      if (bannerPreview) { bannerPreview.src = bannerUrl; bannerPreview.style.display = 'block'; }
-    }
     const body = {
       full_name: document.getElementById('profile-name').value.trim(),
       ign: document.getElementById('profile-ign').value.trim(),
