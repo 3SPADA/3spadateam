@@ -1084,12 +1084,8 @@ export default {
           const resource = failed === tournamentResponse ? "tournament" : failed === matchesResponse ? "matches" : "participants";
           let detail = "";
           try { detail = (await failed.text()).slice(0, 300); } catch {}
-          return json({
-            error: "Challonge API v1 gagal mengambil " + resource + " (HTTP " + failed.status + ").",
-            failed_resource: resource,
-            upstream_status: failed.status,
-            detail: detail || undefined
-          }, 502, origin);
+          console.error("Challonge upstream request failed:", { resource, status: failed.status, detail });
+          return json({ error: "Data live bracket sementara tidak tersedia." }, 502, origin);
         }
         const [tournamentPayload, matchesPayload, participantsPayload] = await Promise.all([
           tournamentResponse.json(), matchesResponse.json(), participantsResponse.json()
@@ -1133,12 +1129,18 @@ export default {
       }
 
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {
+        // Public website content only. Admin editor may read its full editable set.
+        const publicContentKeys = new Set(["hero_eyebrow","hero_title_line1","hero_title_line2","hero_title_accent","hero_tagline","stat_founded","stat_members","stat_tournaments","stat_record","intro_title","intro_paragraph_1","intro_paragraph_2","philosophy_text","team_title","team_subtitle","community_title","community_subtitle","community_hero_title","community_hero_description","community_stories_title","community_stories_intro","community_join_title","community_join_description","community_join_button","community_directory_intro","community_bracket_section_title","community_bracket_intro","about_eyebrow","about_paragraph_1","about_paragraph_2","vision_text","mission_text","values_text","timeline_2023_title","timeline_2023_desc","timeline_2024_title","timeline_2024_desc","timeline_2025_title","timeline_2025_desc","timeline_2026_title","timeline_2026_desc","contact_intro","contact_instagram_url","contact_tiktok_url","contact_discord_url","contact_email_url"]);
+        const requester = await getAuthUser(request, env);
+        const isAdmin = requester?.role === "admin";
         const rows = await all(db, "SELECT key, value FROM site_content ORDER BY key");
-        return json(Object.fromEntries(rows.map(row => [row.key, row.value])), 200, origin);
+        const visibleRows = isAdmin ? rows : rows.filter(row => publicContentKeys.has(row.key));
+        return json(Object.fromEntries(visibleRows.map(row => [row.key, row.value])), 200, origin);
       }
 
 
       if (request.method === "GET" && url.pathname === "/api/reports/top10") {
+        const auth = await requireStaff(); if (auth.error) return auth.error;
         const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community')");
         const report = await Promise.all(players.map(async player => ({
           ...player,
@@ -1190,7 +1192,7 @@ export default {
 
       if (request.method === "GET" && url.pathname === "/api/community-stories") {
         const total = await db.prepare("SELECT COUNT(*) AS total FROM community_stories").first();
-        const rows = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured FROM community_stories s JOIN users u ON u.id = s.user_id WHERE s.is_published = 1 ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
+        const rows = await all(db, "SELECT s.id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured FROM community_stories s JOIN users u ON u.id = s.user_id WHERE s.is_published = 1 ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
         return json({ managed: Number(total?.total || 0) > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
       }
 
@@ -1201,7 +1203,7 @@ export default {
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
         "/api/roster": "SELECT u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/community-roster": "SELECT full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
