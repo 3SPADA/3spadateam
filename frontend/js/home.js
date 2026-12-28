@@ -78,9 +78,7 @@ function buildMatchFixtureCard(m) {
 }
 
 (async () => {
-  loadWeeklySpotlight();
-  let eventsCache = [];
-  let matchesCache = [];
+  const weeklySpotlightPromise = loadWeeklySpotlight();
 
   // ---------- SPONSOR ----------
   try {
@@ -103,10 +101,10 @@ function buildMatchFixtureCard(m) {
   // ---------- EVENT (gaya fixture card, scroll horizontal) ----------
   try {
     const res = await fetch(API_BASE + '/events');
-    eventsCache = await res.json();
+    const events = await res.json();
     const list = document.getElementById('event-list');
-    list.innerHTML = eventsCache.length
-      ? eventsCache.map(buildEventFixtureCard).join('')
+    list.innerHTML = events.length
+      ? events.map(buildEventFixtureCard).join('')
       : '<div class="fixture-card"><div style="color:var(--muted)">Belum ada agenda.</div></div>';
   } catch (err) {
     console.error('Gagal memuat event:', err);
@@ -115,10 +113,10 @@ function buildMatchFixtureCard(m) {
   // ---------- HASIL MATCH (gaya fixture card: 3SPADA vs lawan) ----------
   try {
     const res = await fetch(API_BASE + '/matches');
-    matchesCache = await res.json();
+    const matches = await res.json();
     const grid = document.getElementById('match-grid');
-    grid.innerHTML = matchesCache.length
-      ? matchesCache.map(buildMatchFixtureCard).join('')
+    grid.innerHTML = matches.length
+      ? matches.map(buildMatchFixtureCard).join('')
       : '<div class="fixture-card"><div style="color:var(--muted)">Belum ada hasil pertandingan.</div></div>';
   } catch (err) {
     console.error('Gagal memuat hasil match:', err);
@@ -129,10 +127,10 @@ function buildMatchFixtureCard(m) {
   const marquee = document.getElementById('hero-marquee');
   if (marqueeWrap && marquee) {
     try {
-      const contentRes = await fetch(API_BASE + '/content');
-      const content = await contentRes.json();
+      const content = await window.__3spadaContentPromise;
+      if (!content) throw new Error('Konten situs tidak tersedia');
       const config = content.marquee_config ? JSON.parse(content.marquee_config) : null;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Pontianak' }).format(new Date());
       const inSchedule = !config || ((!config.start_date || config.start_date <= today) && (!config.end_date || config.end_date >= today));
       if (config && config.enabled === false || !inSchedule || (config && !config.message)) {
         marqueeWrap.hidden = true;
@@ -152,6 +150,7 @@ function buildMatchFixtureCard(m) {
 
   // ---------- TOP ARRANCAR (leaderboard publik) ----------
   try {
+    await weeklySpotlightPromise;
     const res = await fetch(API_BASE + '/reports/top10');
     const top10 = await res.json();
     const list = document.getElementById('arrancar-list');
