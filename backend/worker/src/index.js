@@ -1,4 +1,10 @@
 import bcrypt from "bcryptjs";
+import decodeJpeg, { init as initJpegDecode } from "@jsquash/jpeg/decode";
+import JPEG_DEC_WASM from "../node_modules/@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm";
+import decodePng, { init as initPngDecode } from "@jsquash/png/decode";
+import PNG_DEC_WASM from "../node_modules/@jsquash/png/codec/pkg/squoosh_png_bg.wasm";
+import decodeWebp, { init as initWebpDecode } from "@jsquash/webp/decode";
+import WEBP_DEC_WASM from "../node_modules/@jsquash/webp/codec/dec/webp_dec.wasm";
 
 
 const encoder = new TextEncoder();
@@ -109,6 +115,105 @@ async function readLimitedBody(request, maxBytes) {
     offset += chunk.byteLength;
   }
   return bytes;
+}
+
+
+let jpegDecoderInit, pngDecoderInit, webpDecoderInit;
+
+function readImageDimensions(bytes, mime) {
+  const u32be = (i) => (((bytes[i] * 0x1000000) + (bytes[i + 1] << 16) + (bytes[i + 2] << 8) + bytes[i + 3]) >>> 0);
+  const u24le = (i) => bytes[i] + (bytes[i + 1] << 8) + (bytes[i + 2] << 16);
+  if (mime === "image/png") {
+    if (bytes.length < 24 || ![0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((v,i)=>bytes[i]===v) ||
+        u32be(8) !== 13 || String.fromCharCode(...bytes.slice(12,16)) !== "IHDR") return null;
+    return { width: u32be(16), height: u32be(20) };
+  }
+  if (mime === "image/jpeg") {
+    if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+    let i = 2;
+    while (i + 3 < bytes.length) {
+      if (bytes[i] !== 0xff) return null;
+      while (i < bytes.length && bytes[i] === 0xff) i++;
+      if (i >= bytes.length) return null;
+      const marker = bytes[i++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (i + 2 > bytes.length) return null;
+      const segmentLength = (bytes[i] << 8) | bytes[i + 1];
+      if (segmentLength < 2 || i + segmentLength > bytes.length) return null;
+      const isStartOfFrame = [0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker);
+      if (isStartOfFrame) {
+        if (segmentLength < 7) return null;
+        return { height: (bytes[i + 3] << 8) | bytes[i + 4], width: (bytes[i + 5] << 8) | bytes[i + 6] };
+      }
+      i += segmentLength;
+    }
+    return null;
+  }
+  if (mime === "image/webp") {
+    if (bytes.length < 30 || String.fromCharCode(...bytes.slice(0,4)) !== "RIFF" ||
+        String.fromCharCode(...bytes.slice(8,12)) !== "WEBP") return null;
+    let i = 12;
+    while (i + 8 <= bytes.length) {
+      const type = String.fromCharCode(...bytes.slice(i,i+4));
+      const size = (bytes[i+4] | (bytes[i+5] << 8) | (bytes[i+6] << 16) | (bytes[i+7] << 24)) >>> 0;
+      const data = i + 8;
+      if (size > bytes.length - data) return null;
+      if (type === "VP8X" && size >= 10) {
+        return { width: 1 + u24le(data + 4), height: 1 + u24le(data + 7) };
+      }
+      if (type === "VP8L" && size >= 5 && bytes[data] === 0x2f) {
+        return {
+          width: 1 + bytes[data + 1] + ((bytes[data + 2] & 0x3f) << 8),
+          height: 1 + ((bytes[data + 2] >> 6) | (bytes[data + 3] << 2) | ((bytes[data + 4] & 0x0f) << 10))
+        };
+      }
+      if (type === "VP8 " && size >= 10 && bytes[data+3] === 0x9d && bytes[data+4] === 0x01 && bytes[data+5] === 0x2a) {
+        return {
+          width: ((bytes[data+7] & 0x3f) << 8) | bytes[data+6],
+          height: ((bytes[data+9] & 0x3f) << 8) | bytes[data+8]
+        };
+      }
+      i = data + size + (size & 1);
+    }
+  }
+  return null;
+}
+
+async function validateImageBytes(bytes, mime) {
+  const dimensions = readImageDimensions(bytes, mime);
+  if (!dimensions || !Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height) ||
+      dimensions.width < 1 || dimensions.height < 1 || dimensions.width > 4096 ||
+      dimensions.height > 4096 || dimensions.width * dimensions.height > 8000000) {
+    return { valid: false, reason: "invalid_dimensions" };
+  }
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  try {
+    let decoded;
+    if (mime === "image/jpeg") {
+      jpegDecoderInit ||= initJpegDecode(JPEG_DEC_WASM);
+      await jpegDecoderInit;
+      decoded = await decodeJpeg(buffer);
+    } else if (mime === "image/png") {
+      pngDecoderInit ||= initPngDecode(PNG_DEC_WASM);
+      await pngDecoderInit;
+      decoded = await decodePng(buffer);
+    } else if (mime === "image/webp") {
+      webpDecoderInit ||= initWebpDecode(WEBP_DEC_WASM);
+      await webpDecoderInit;
+      decoded = await decodeWebp(buffer);
+    } else {
+      return { valid: false, reason: "unsupported_format" };
+    }
+    if (!decoded || decoded.width !== dimensions.width || decoded.height !== dimensions.height ||
+        !decoded.data || decoded.data.length < dimensions.width * dimensions.height * 3) {
+      return { valid: false, reason: "decode_mismatch" };
+    }
+    return { valid: true, width: decoded.width, height: decoded.height };
+  } catch (error) {
+    console.warn("Image validation decode rejected:", mime, String(error?.message || error).slice(0,160));
+    return { valid: false, reason: "decode_failed" };
+  }
 }
 
 async function all(db, sql, ...values) {
@@ -912,9 +1017,8 @@ export default {
         const binary = atob(match[1]);
         if (binary.length > 4 * 1024 * 1024) return json({ error: "Ukuran PNG maksimal 4 MB" }, 413, origin);
         const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-        if (bytes.length < 8 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47 || bytes[4] !== 0x0d || bytes[5] !== 0x0a || bytes[6] !== 0x1a || bytes[7] !== 0x0a) {
-          return json({ error: "Konten file bukan PNG yang valid" }, 400, origin);
-        }
+        const imageValidation = await validateImageBytes(bytes, "image/png");
+        if (!imageValidation.valid) return json({ error: "File PNG rusak, tidak valid, atau dimensinya melewati batas 4096 × 4096 dan 8 megapiksel" }, 400, origin);
         const name = String(b.name || "").trim().slice(0, 100);
         const ign = String(b.ign || "").trim().slice(0, 40);
         const startDate = String(b.start_date || "");
@@ -1129,12 +1233,13 @@ export default {
         if (!(file instanceof File)) return json({ error: "File gambar wajib dipilih" }, 400, origin);
         if (file.size < 1 || file.size > 2 * 1024 * 1024) return json({ error: "Ukuran gambar maksimal 2 MB" }, 400, origin);
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const starts = (values) => values.every((v, i) => bytes[i] === v);
         let mime = null, extension = null;
-        if (starts([0xFF,0xD8,0xFF])) { mime = "image/jpeg"; extension = "jpg"; }
-        else if (starts([0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A])) { mime = "image/png"; extension = "png"; }
+        if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) { mime = "image/jpeg"; extension = "jpg"; }
+        else if (bytes.length >= 8 && [0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((v,i)=>bytes[i]===v)) { mime = "image/png"; extension = "png"; }
         else if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP") { mime = "image/webp"; extension = "webp"; }
         if (!mime) return json({ error: "Isi file tidak dikenali sebagai JPG, PNG, atau WebP" }, 415, origin);
+        const imageValidation = await validateImageBytes(bytes, mime);
+        if (!imageValidation.valid) return json({ error: "Gambar rusak, tidak dapat dibaca, atau dimensinya melewati batas 4096 × 4096 dan 8 megapiksel" }, 400, origin);
         const kind = profileMediaMatch[1] === "profile-photo" ? "photo" : "banner";
         const objectPath = "users/" + String(user.id) + "/" + kind + "-" + Date.now() + "-" + crypto.randomUUID() + "." + extension;
         const bucket = env.SUPABASE_PROFILE_BUCKET || "profile-staging";
