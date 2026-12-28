@@ -38,21 +38,20 @@ async function loadRoleDashboard(me, authHeaders) {
     kicker.textContent = isAdmin ? 'ORGANIZATION OVERVIEW' : 'TEAM MANAGEMENT';
     title.textContent = isAdmin ? 'Ringkasan Organisasi' : 'Monitoring Performa Tim';
     try {
-      const [reportsRes, statsRes] = await Promise.all([
-        fetch(API_BASE + '/reports/all', { headers:authHeaders }),
-        fetch(API_BASE + '/stats/all', { headers:authHeaders })
+      const summaryRes = await fetch(API_BASE + '/reports/summary', { headers:authHeaders });
+      const summary = await summaryRes.json();
+      if (!summaryRes.ok) throw new Error(summary.error || 'Ringkasan tim gagal dimuat');
+      const avgRating = summary.average_player_rating == null ? '-' : Number(summary.average_player_rating).toFixed(1);
+      const wins = Number(summary.wins || 0);
+      const losses = Number(summary.losses || 0);
+      setKpis([
+        [String(summary.player_count || 0),'Pemain & anggota'],
+        [String(summary.total_matches || 0),'Catatan pertandingan'],
+        [avgRating,'Rata-rata rating'],
+        [String(wins+' - '+losses),'Menang - Kalah'],
+        [String(summary.total_goals || 0),'Total goal']
       ]);
-      const reports = await reportsRes.json();
-      const stats = await statsRes.json();
-      if (!reportsRes.ok) throw new Error(reports.error || 'Laporan tim gagal dimuat');
-      if (!statsRes.ok) throw new Error(stats.error || 'Statistik tim gagal dimuat');
-      const active = reports.filter(r => Number(r.total_matches) > 0);
-      const avgRating = active.length ? (active.reduce((s,r)=>s+Number(r.avg_rating||0),0)/active.length).toFixed(1) : '-';
-      const wins = reports.reduce((s,r)=>s+Number(r.wins||0),0);
-      const losses = reports.reduce((s,r)=>s+Number(r.losses||0),0);
-      const goals = reports.reduce((s,r)=>s+Number(r.total_goals||0),0);
-      setKpis([[String(reports.length),'Pemain & anggota'],[String(stats.length),'Catatan pertandingan'],[avgRating,'Rata-rata rating'],[String(wins+' - '+losses),'Menang - Kalah'],[String(goals),'Total goal']]);
-      const sorted = [...reports].filter(r=>Number(r.total_matches)>0).sort((a,b)=>Number(b.avg_rating)-Number(a.avg_rating)).slice(0,8);
+      const sorted = Array.isArray(summary.top_players) ? summary.top_players : [];
       const names = sorted.map(r=>r.ign || r.full_name);
       const ratingOk = makeChart('role-chart-one','bar',names,[{label:'Rata-rata Rating',data:sorted.map(r=>Number(r.avg_rating||0))}],10);
       if (!ratingOk) document.getElementById('role-chart-one').style.display='none';
@@ -61,7 +60,7 @@ async function loadRoleDashboard(me, authHeaders) {
       const resultOk = makeChart('role-chart-two','doughnut',resultLabels,[{label:'Hasil',data:[wins,losses],backgroundColor:['#ff2e4d','#85858f'],borderColor:['#ff2e4d','#85858f']}]);
       if (!resultOk) document.getElementById('role-chart-two').style.display='none';
       document.getElementById('role-chart-two-title').textContent='Komposisi Hasil Pertandingan';
-      if (!reports.length) note.textContent='Belum ada data pemain. Grafik akan terisi setelah data performa tersedia.';
+      if (!Number(summary.player_count || 0)) note.textContent='Belum ada data pemain. Grafik akan terisi setelah data performa tersedia.';
     } catch (err) {
       console.error('Dashboard role gagal dimuat:',err);
       setKpis([['Data belum tersedia','Periksa koneksi API']]);
