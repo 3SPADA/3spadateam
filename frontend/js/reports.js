@@ -1,4 +1,4 @@
-// Halaman ini butuh js/auth.js dimuat lebih dulu (pakai getToken, clearToken, API_BASE)
+// Halaman ini butuh js/auth-core.js dimuat lebih dulu (pakai getToken, clearToken, API_BASE)
 
 const reportsRoot = document.getElementById('reports-root');
 const reportsGuardMsg = document.getElementById('reports-guard-msg');
