@@ -132,3 +132,18 @@ The D1 binding is declared in Wrangler for Worker use. This does not prove that 
 This document is based on static source inspection of the cleanup branch and the checked-in D1 schema. It is not a live D1 permission inspection, penetration test, Cloudflare account audit, or runtime verification. No database, Worker secret, production configuration, or deployment was changed while preparing this matrix.
 
 **Policy to adopt:** database access is private by default; only the Worker can access D1 at runtime; API routes expose minimum necessary projections; each role receives only the data and actions required for its responsibilities.
+
+## 9. Image upload validation
+
+Profile photos, profile banners, and Weekly Player images are validated inside the Cloudflare Worker before upload to Supabase Storage.
+
+- Profile photo/banner formats: JPEG, PNG, WebP. Weekly Player: PNG only.
+- Request and file size limits remain enforced before decoding.
+- The Worker checks container/header dimensions before invoking a decoder, then fully decodes the image with pinned jSquash WebAssembly codecs: `@jsquash/jpeg@1.6.0`, `@jsquash/png@3.1.1`, and `@jsquash/webp@1.5.0`.
+- Maximum dimensions: 4096 × 4096; maximum decoded pixel count: 8,000,000.
+- Decode failures, dimension mismatches, malformed headers, and oversized dimensions are rejected before any Storage upload.
+- Decoder binaries are bundled with the Worker; user images are not sent to a third-party image-processing API.
+- The codecs are Apache-2.0 licensed. Keep their exact versions pinned and retain license notices when distributing the Worker bundle.
+
+**Validation boundary:** this is a source-level implementation. A Wrangler dry-run/bundle check, automated malformed-image test suite, and staging upload tests must pass before merge or deployment. No D1 migration, Storage policy change, secret change, merge, or deployment is included.
+
