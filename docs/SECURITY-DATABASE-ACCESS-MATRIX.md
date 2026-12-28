@@ -1,9 +1,11 @@
 # 3SPADA — Database Access Control Matrix
 
-Status: source-code review / proposed access policy  
+Status: source-code review / adopted access policy  
 Branch: `chore/clean-code-optimization`  
 Scope: Cloudflare Worker + D1 schema + public API response review  
 Last reviewed: 2026-12-28
+
+Implementation update: Staff division-scoped match-stat creation and Manager/Admin-only global bracket configuration are implemented on this branch. Runtime role testing remains pending because only an Admin account currently exists.
 
 ## 1. Security baseline
 
@@ -42,11 +44,11 @@ The current `backend/worker/schema.sql` defines 15 tables:
 | Public / visitor | Published website content, public events/results, public division summaries, explicitly approved public roster/story fields | Account records, private profile fields, attendance, internal performance reports, audit logs, secrets |
 | Community | Own profile, own attendance, own match history/report; public features | Other members' private data; staff/admin operations |
 | Player | Own profile, attendance, match history/report; public features | Other members' private data; staff/admin operations |
-| Staff | Assigned operational workflows; record match statistics where authorized; staff-level features | Account/role administration, audit logs, unrestricted user exports |
-| Manager | Staff permissions plus manager reports, team-level performance and announcement management | Admin account/role management, secrets, unrestricted audit logs |
+| Staff | Assigned operational workflows; may create match statistics only for players/community members in the Staff member's assigned division | Cross-division records, global configuration changes, account/role administration, audit logs, unrestricted user exports; unassigned Staff are denied division-scoped writes |
+| Manager | Organization-wide match statistics, manager reports, team-level performance, announcements, and global community bracket configuration | Admin account/role management, secrets, unrestricted audit logs |
 | Admin | Account, role, division, attendance, content, CMS and audit administration | Password plaintext, JWT signing secret, Supabase service-role key, Challonge key, or direct access to user passwords |
 
-Role alone should not grant broad access to every row. Where practical, enforce assignment/team/division scope in addition to role.
+Role alone should not grant broad access to every row. Staff division scope is enforced server-side using `users.division_id` from the authenticated actor record and the target player's division. A Staff account with `division_id = NULL` is denied division-scoped writes. Manager is organization-wide by policy; Admin remains unrestricted within application operations.
 
 ## 4. Endpoint access matrix — observed source behavior
 
@@ -55,7 +57,7 @@ Role alone should not grant broad access to every row. Where practical, enforce 
 | `GET /api/health` | Public | Service and DB connected status | Acceptable; keep response minimal |
 | `GET /api/announcements` | Any authenticated user | Announcement list | Intended |
 | `POST /api/announcements` and item mutations | Manager/admin | Create/update/delete announcements | Intended |
-| `/api/stats` writes | Staff/admin | Create match statistics | Confirm staff scope is intended |
+| `POST /api/stats` | Staff/admin | Create match statistics for a player/community member | Staff is restricted to assigned division; Manager/Admin are organization-wide; unassigned Staff denied |
 | `GET /api/stats/all` | Manager/admin | Up to 500 match records | Internal |
 | `PUT /api/stats/:id` | Manager/admin | Update match record | Intended |
 | `DELETE /api/stats/:id` | Admin | Delete match record | Intended |
@@ -71,7 +73,7 @@ Role alone should not grant broad access to every row. Where practical, enforce 
 | `GET /api/weekly-player`, `/image` | Public | Published spotlight metadata/image | Confirm only approved fields are stored |
 | `PUT/DELETE /api/weekly-player` | Admin | Spotlight and storage mutation | Restricted correctly |
 | `GET /api/events`, `/matches`, `/sponsors`, `/achievements` | Public | Public website content | Intended |
-| `PUT /api/community-bracket` | Staff/admin | Configure bracket URL | Confirm any staff member may change it |
+| `PUT /api/community-bracket` | Manager/admin | Configure global community bracket URL | Staff denied; global configuration is not a division-scoped Staff task |
 | `GET /api/community-bracket`, `/data` | Public | Bracket URL and tournament information | Intended only if tournament is public |
 | `PUT /api/content` | Admin | Allowlisted public content keys | Restricted correctly |
 | `GET /api/content`, `/api/site-content` | Public | **All** key/value rows in `site_content` | **P1: narrow to explicit public-key allowlist** |
