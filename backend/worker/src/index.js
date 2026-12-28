@@ -929,7 +929,7 @@ export default {
 
       if (url.pathname === "/api/attendance/all" && request.method === "GET") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
-        return json(await all(db, "SELECT a.id, a.user_id, a.session_date, a.status, a.note, u.full_name, u.role FROM attendance a JOIN users u ON u.id = a.user_id ORDER BY a.session_date DESC, u.full_name ASC"), 200, origin);
+        return json(await all(db, "SELECT a.id, a.user_id, a.session_date, a.status, a.note, u.full_name, u.role FROM attendance a JOIN users u ON u.id = a.user_id ORDER BY a.session_date DESC, u.full_name ASC, a.id DESC LIMIT 200"), 200, origin);
       }
       if (url.pathname === "/api/admin/attendance" && request.method === "POST") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
