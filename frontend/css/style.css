@@ -448,10 +448,8 @@ footer p{ font-size:13px; margin:0; }
   }
   .intro-grid, .about-grid, .dash-grid{ grid-template-columns:1fr; }
   .sponsor-strip{ grid-template-columns:repeat(2,1fr); }
-  .match-grid, .roster-group.active{ grid-template-columns:1fr; }
+  .roster-group.active{ grid-template-columns:1fr; }
   .stat-row{ grid-template-columns:repeat(2,1fr); }
-  .event-row{ grid-template-columns:1fr; gap:8px; }
-  .event-tag{ justify-self:flex-start; }
 }
 
 
