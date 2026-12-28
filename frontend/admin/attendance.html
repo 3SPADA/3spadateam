@@ -29,7 +29,7 @@
 <div class="card"><div class="top"><div><h2>Rekap Per Anggota</h2><p class="hint">Persentase hadir = hadir ÷ seluruh catatan anggota pada periode.</p></div><button class="btn secondary" id="export" type="button">Ekspor CSV</button></div><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Role</th><th>Hadir</th><th>Izin</th><th>Alpha</th><th>Total</th><th>Persentase Hadir</th></tr></thead><tbody id="report-rows"><tr><td class="empty" colspan="7">Memuat laporan...</td></tr></tbody></table></div><p class="report-note" id="report-note"></p></div></section>
 </main></div>
 <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title"><div class="dialog"><h3 id="confirm-title">Hapus absensi?</h3><p id="confirm-text">Data ini akan dihapus permanen.</p><div class="actions"><button class="btn secondary" id="confirm-cancel" type="button">Batal</button><button class="btn" id="confirm-ok" type="button">Hapus</button></div></div></div>
-<script src="../js/config.js"></script><script src="../js/auth.js"></script><script>
+<script src="../js/config.js"></script><script src="../js/auth-core.js"></script><script>
 const $=id=>document.getElementById(id);let attendance=[],members=[],pendingDelete=null,reportRows=[];
 const headers=()=>({Authorization:'Bearer '+getToken()});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
