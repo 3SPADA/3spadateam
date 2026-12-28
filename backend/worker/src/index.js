@@ -78,6 +78,39 @@ function allowedOrigin(request, env) {
   return !origin || allowed.includes(origin) ? (origin || "*") : null;
 }
 
+async function readLimitedBody(request, maxBytes) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0 || length > maxBytes) return null;
+  }
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 async function all(db, sql, ...values) {
   const result = await db.prepare(sql).bind(...values).all();
   return result.results || [];
@@ -868,8 +901,11 @@ export default {
           await db.prepare("DELETE FROM site_content WHERE key = 'weekly_player'").run();
           return json({ message: "Weekly Player Spotlight dihapus" }, 200, origin);
         }
-        const parsed = await readBody(); if (parsed.error) return parsed.error;
-        const b = parsed.body || {};
+        const requestBytes = await readLimitedBody(request, 6 * 1024 * 1024);
+        if (!requestBytes) return json({ error: "Ukuran request Weekly Player maksimal 6 MB" }, 413, origin);
+        let b;
+        try { b = JSON.parse(new TextDecoder().decode(requestBytes)) || {}; }
+        catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const match = String(b.image_data || "").match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
         if (!match) return json({ error: "File harus berupa PNG valid" }, 400, origin);
         if (match[1].length > 5600000) return json({ error: "Ukuran PNG maksimal 4 MB" }, 413, origin);
@@ -1083,8 +1119,12 @@ export default {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
         if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "Konfigurasi Supabase Storage belum dipasang di Worker" }, 503, origin);
+        const requestBytes = await readLimitedBody(request, 2 * 1024 * 1024 + 64 * 1024);
+        if (!requestBytes) return json({ error: "Ukuran upload maksimal 2 MB" }, 413, origin);
         let form;
-        try { form = await request.formData(); } catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
+        try {
+          form = await new Response(requestBytes, { headers: { "Content-Type": request.headers.get("Content-Type") || "" } }).formData();
+        } catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
         const file = form.get("file");
         if (!(file instanceof File)) return json({ error: "File gambar wajib dipilih" }, 400, origin);
         if (file.size < 1 || file.size > 2 * 1024 * 1024) return json({ error: "Ukuran gambar maksimal 2 MB" }, 400, origin);
