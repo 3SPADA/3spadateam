@@ -728,7 +728,7 @@ export default {
       if (url.pathname === "/api/weekly-player" && request.method === "GET") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = 'weekly_player'").first();
         const data = row?.value ? JSON.parse(row.value) : null;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = dateInTimeZone(new Date());
         const active = Boolean(data && (!data.start_date || data.start_date <= today) && (!data.end_date || data.end_date >= today));
         return json({ active, ...(data || {}) }, 200, origin);
       }
