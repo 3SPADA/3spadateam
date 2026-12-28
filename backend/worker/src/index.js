@@ -706,7 +706,7 @@ export default {
           const division = await db.prepare("SELECT id FROM divisions WHERE id = ? AND status = 'active'").bind(nextId).first();
           if (!division) return json({ error: "Divisi aktif tidak ditemukan" }, 404, origin);
         }
-        if ((member.division_id == null && nextId === null) || Number(member.division_id) === nextId) return json({ message: "Anggota sudah berada pada divisi tersebut" }, 200, origin);
+        if ((member.division_id == null && nextId === null) || Number(member.division_id) === nextId) return json({ message: "Anggota sudah berada pada divisi tersebut", division_id: member.division_id == null ? null : Number(member.division_id) }, 200, origin);
         await db.batch([
           db.prepare("UPDATE users SET division_id = ? WHERE id = ?").bind(nextId, memberId),
           db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, ?, ?, ?)").bind(memberId, member.division_id, nextId, auth.actor.id, String(parsed.body.note || "").trim().slice(0, 300) || null)
