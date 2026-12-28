@@ -254,8 +254,6 @@ nav.menu a.cta-link:hover{ border-color:var(--blade); color:var(--blade); }
 .section-num{ font-family:'IBM Plex Mono', monospace; color:var(--muted); font-size:14px; white-space:nowrap; }
 
 /* ---------- INTRO ---------- */
-.intro-grid{ display:grid; grid-template-columns:1.1fr 0.9fr; gap:56px; align-items:start; }
-.intro-grid p{ font-size:17px; max-width:56ch; }
 .intro-card{
   background:var(--ink-2); border:1px solid var(--line); padding:28px;
   clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
@@ -459,7 +457,7 @@ footer p{ font-size:13px; margin:0; }
     display:flex; flex-direction:column; position:absolute; top:100%; left:0; right:0;
     background:var(--ink); border-bottom:1px solid var(--line); padding:8px 24px 16px;
   }
-  .intro-grid, .about-grid, .dash-grid{ grid-template-columns:1fr; }
+  .about-grid, .dash-grid{ grid-template-columns:1fr; }
   .sponsor-strip{ grid-template-columns:repeat(2,1fr); }
   .roster-group.active{ grid-template-columns:1fr; }
   .stat-row{ grid-template-columns:repeat(2,1fr); }
