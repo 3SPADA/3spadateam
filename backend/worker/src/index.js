@@ -500,7 +500,23 @@ export default {
       if (url.pathname === "/api/stats/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Belum login" }, 401, origin);
-        return json(await all(db, "SELECT match_date, opponent, result, goals, assists, passes, defense, rating FROM match_stats WHERE user_id = ? ORDER BY match_date DESC", user.id), 200, origin);
+        const hasPagination = url.searchParams.has("limit") || url.searchParams.has("offset");
+        if (!hasPagination) {
+          return json(await all(db, "SELECT match_date, opponent, result, goals, assists, passes, defense, rating FROM match_stats WHERE user_id = ? ORDER BY match_date DESC, id DESC", user.id), 200, origin);
+        }
+        const rawLimit = Number(url.searchParams.get("limit") || 20);
+        const rawOffset = Number(url.searchParams.get("offset") || 0);
+        if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 100 ||
+            !Number.isInteger(rawOffset) || rawOffset < 0 || rawOffset > 1000000) {
+          return json({ error: "Parameter pagination tidak valid" }, 400, origin);
+        }
+        const totalRow = await db.prepare("SELECT COUNT(*) AS total FROM match_stats WHERE user_id = ?").bind(user.id).first();
+        const total = Number(totalRow?.total || 0);
+        const rows = await all(db,
+          "SELECT match_date, opponent, result, goals, assists, passes, defense, rating FROM match_stats WHERE user_id = ? ORDER BY match_date DESC, id DESC LIMIT ? OFFSET ?",
+          user.id, rawLimit, rawOffset
+        );
+        return json({ rows, total, limit: rawLimit, offset: rawOffset, has_more: rawOffset + rows.length < total }, 200, origin);
       }
       if (url.pathname === "/api/leaderboard/top" && request.method === "GET") {
         const user = await getAuthUser(request, env);
