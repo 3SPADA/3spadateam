@@ -455,6 +455,7 @@ let _currentBannerFile = null;
 let _profilePhotoCropper = null;
 let _profilePhotoCropObjectUrl = null;
 let _profilePhotoCropAuthHeaders = null;
+let _profilePhotoCropOutputType = 'image/jpeg';
 
 // Batas ukuran file mentah sebelum dikonversi ke base64 (base64 bikin ukurannya
 // bengkak ~33%, jadi 1MB file asli jadi ~1.35MB pas dikirim ke server).
@@ -503,6 +504,7 @@ function openProfilePhotoCrop(file, authHeaders) {
   if (_profilePhotoCropper) { _profilePhotoCropper.destroy(); _profilePhotoCropper = null; }
   if (_profilePhotoCropObjectUrl) URL.revokeObjectURL(_profilePhotoCropObjectUrl);
   _profilePhotoCropAuthHeaders = authHeaders;
+  _profilePhotoCropOutputType = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
   _profilePhotoCropObjectUrl = URL.createObjectURL(file);
   modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false');
   document.body.classList.add('profile-modal-open');
@@ -530,7 +532,7 @@ document.getElementById('profile-photo-crop-save')?.addEventListener('click', as
   const message = document.getElementById('profile-photo-crop-msg');
   button.disabled = true; button.textContent = 'Mengunggah...';
   try {
-    const sourceType = _profilePhotoCropper.getImageData().naturalWidth ? 'image/png' : 'image/jpeg';
+    const sourceType = _profilePhotoCropOutputType;
     const canvas = _profilePhotoCropper.getCroppedCanvas({ width: 800, height: 1000, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
     const blob = await new Promise((resolve,reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Gagal memproses hasil crop')), sourceType === 'image/png' ? 'image/png' : 'image/jpeg', 0.9));
     if (blob.size > MAX_PHOTO_SIZE) throw new Error('Hasil crop lebih dari 2 MB. Kurangi detail atau pilih foto lain.');
