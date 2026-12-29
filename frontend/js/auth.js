@@ -452,6 +452,9 @@ let _currentRole = '';
 let _currentPhotoUrl = null;
 let _currentPhotoFile = null;
 let _currentBannerFile = null;
+let _profilePhotoCropper = null;
+let _profilePhotoCropObjectUrl = null;
+let _profilePhotoCropAuthHeaders = null;
 
 // Batas ukuran file mentah sebelum dikonversi ke base64 (base64 bikin ukurannya
 // bengkak ~33%, jadi 1MB file asli jadi ~1.35MB pas dikirim ke server).
@@ -485,6 +488,67 @@ async function uploadProfileMedia(file, endpoint, authHeaders) {
   return data.url;
 }
 
+function closeProfilePhotoCrop() {
+  const modal = document.getElementById('profile-photo-crop-modal');
+  if (_profilePhotoCropper) { _profilePhotoCropper.destroy(); _profilePhotoCropper = null; }
+  if (_profilePhotoCropObjectUrl) { URL.revokeObjectURL(_profilePhotoCropObjectUrl); _profilePhotoCropObjectUrl = null; }
+  if (modal) { modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); }
+  document.body.classList.remove('profile-modal-open');
+}
+function openProfilePhotoCrop(file, authHeaders) {
+  if (!window.Cropper) { alert('Fitur crop belum termuat. Muat ulang halaman lalu coba lagi.'); return; }
+  const modal = document.getElementById('profile-photo-crop-modal');
+  const image = document.getElementById('profile-photo-crop-image');
+  if (!modal || !image) return;
+  if (_profilePhotoCropper) { _profilePhotoCropper.destroy(); _profilePhotoCropper = null; }
+  if (_profilePhotoCropObjectUrl) URL.revokeObjectURL(_profilePhotoCropObjectUrl);
+  _profilePhotoCropAuthHeaders = authHeaders;
+  _profilePhotoCropObjectUrl = URL.createObjectURL(file);
+  modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false');
+  document.body.classList.add('profile-modal-open');
+  image.onload = () => {
+    _profilePhotoCropper = new Cropper(image, {
+      aspectRatio: 4 / 5, viewMode: 1, dragMode: 'move', autoCropArea: 0.92,
+      responsive: true, background: false, guides: true, center: true,
+      movable: true, zoomable: true, zoomOnWheel: true, cropBoxMovable: false,
+      cropBoxResizable: false, toggleDragModeOnDblclick: false
+    });
+  };
+  image.src = _profilePhotoCropObjectUrl;
+  const message = document.getElementById('profile-photo-crop-msg');
+  if (message) { message.textContent = ''; message.className = 'form-msg'; }
+}
+document.getElementById('profile-photo-crop-close')?.addEventListener('click', closeProfilePhotoCrop);
+document.getElementById('profile-photo-crop-cancel')?.addEventListener('click', closeProfilePhotoCrop);
+document.getElementById('profile-photo-crop-modal')?.addEventListener('click', e => { if (e.target.id === 'profile-photo-crop-modal') closeProfilePhotoCrop(); });
+document.getElementById('profile-photo-zoom-in')?.addEventListener('click', () => _profilePhotoCropper?.zoom(0.1));
+document.getElementById('profile-photo-zoom-out')?.addEventListener('click', () => _profilePhotoCropper?.zoom(-0.1));
+document.getElementById('profile-photo-crop-reset')?.addEventListener('click', () => _profilePhotoCropper?.reset());
+document.getElementById('profile-photo-crop-save')?.addEventListener('click', async () => {
+  if (!_profilePhotoCropper || !_profilePhotoCropAuthHeaders) return;
+  const button = document.getElementById('profile-photo-crop-save');
+  const message = document.getElementById('profile-photo-crop-msg');
+  button.disabled = true; button.textContent = 'Mengunggah...';
+  try {
+    const sourceType = _profilePhotoCropper.getImageData().naturalWidth ? 'image/png' : 'image/jpeg';
+    const canvas = _profilePhotoCropper.getCroppedCanvas({ width: 800, height: 1000, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' });
+    const blob = await new Promise((resolve,reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Gagal memproses hasil crop')), sourceType === 'image/png' ? 'image/png' : 'image/jpeg', 0.9));
+    if (blob.size > MAX_PHOTO_SIZE) throw new Error('Hasil crop lebih dari 2 MB. Kurangi detail atau pilih foto lain.');
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+    const croppedFile = new File([blob], 'profile-crop.' + ext, { type: blob.type });
+    const url = await uploadProfileMedia(croppedFile, '/me/profile-photo', _profilePhotoCropAuthHeaders);
+    _currentPhotoUrl = url;
+    const avatar = document.getElementById('identity-avatar');
+    if (avatar) { const img=document.createElement('img'); img.src=url; img.alt='Foto profil'; avatar.replaceChildren(img); }
+    if (message) { message.textContent = 'Foto profil berhasil diperbarui.'; message.className = 'form-msg success'; }
+    closeProfilePhotoCrop();
+  } catch (error) {
+    if (message) { message.textContent = error.message || 'Gagal mengunggah foto.'; message.className = 'form-msg error'; }
+  } finally {
+    button.disabled = false; button.textContent = 'Gunakan Foto';
+  }
+});
+
 async function handleProfileSubmit(e, authHeaders) {
   e.preventDefault();
   const msg = document.getElementById('profile-form-msg');
@@ -512,7 +576,8 @@ async function handleProfileSubmit(e, authHeaders) {
       ign: document.getElementById('profile-ign').value.trim(),
       game_role: roleRadio ? roleRadio.value : '',
       rank: rankRadio ? rankRadio.value : '',
-      age: usia ? Number(usia) : null
+      age: usia ? Number(usia) : null,
+      bio: document.getElementById('profile-bio')?.value.trim() || ''
     };
     const res = await fetch(API_BASE + '/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify(body) });
     const data = await res.json();
@@ -527,6 +592,8 @@ async function handleProfileSubmit(e, authHeaders) {
     setTimeout(() => setProfileEditModal(false), 650);
     const identityName = document.getElementById('identity-name');
     if (identityName) identityName.textContent = body.full_name;
+    const identityBio = document.getElementById('identity-bio');
+    if (identityBio) identityBio.textContent = body.bio || 'Belum ada bio. Tambahkan sedikit cerita tentang dirimu.';
     const identityIgn = document.getElementById('identity-username');
     if (identityIgn) identityIgn.textContent = '@' + (body.ign || '—');
     const dashName = document.getElementById('dash-name');
@@ -772,6 +839,11 @@ if (profileForm || passwordForm) {
         document.getElementById('profile-name').value = me.full_name || '';
         document.getElementById('profile-ign').value = me.ign || '';
         document.getElementById('profile-usia').value = me.age || '';
+        const bioField = document.getElementById('profile-bio');
+        if (bioField) bioField.value = me.bio || '';
+        const bioCount = document.getElementById('profile-bio-count');
+        if (bioCount) bioCount.textContent = String((me.bio || '').length);
+        bioField?.addEventListener('input', () => { if (bioCount) bioCount.textContent = String(bioField.value.length); });
         if (_currentPhotoUrl) {
           const preview = document.getElementById('profile-photo-preview');
           if (preview) { preview.src = _currentPhotoUrl; preview.style.display = 'block'; }
@@ -781,15 +853,10 @@ if (profileForm || passwordForm) {
         _currentBannerUrl = me.banner_url || null;
         const photoInput = document.getElementById('profile-photo');
         const bannerInput = document.getElementById('profile-banner');
-        photoInput?.addEventListener('change', async function(){
+        photoInput?.addEventListener('change', function(){
           const file = this.files && this.files[0]; if (!file) return;
           if (file.size > MAX_PHOTO_SIZE || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { alert('Gunakan JPG, PNG, atau WebP maksimal 2 MB.'); this.value=''; return; }
-          try {
-            const url = await uploadProfileMedia(file, '/me/profile-photo', authHeaders);
-            _currentPhotoUrl = url;
-            const avatar = document.getElementById('identity-avatar');
-            if (avatar) avatar.innerHTML = '<img src="' + url + '" alt="Foto profil">';
-          } catch (err) { alert(err.message || 'Gagal mengunggah foto profil.'); }
+          openProfilePhotoCrop(file, authHeaders);
           this.value = '';
         });
         bannerInput?.addEventListener('change', async function(){
