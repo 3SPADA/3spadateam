@@ -948,6 +948,7 @@ export default {
           const ign = String(body.ign || "").trim() || null;
           const inGamePlayerId = String(body.in_game_player_id || "").trim();
           const age = body.age === "" || body.age === undefined || body.age === null ? null : Number(body.age);
+        const bio = String(body.bio || "").trim();
           if (!fullName) return json({ error: "Nama lengkap wajib diisi" }, 400, origin);
           if (!inGamePlayerId || inGamePlayerId.length > 80) return json({ error: "Game ID wajib diisi (maksimal 80 karakter)" }, 400, origin);
           if (username.length < 3 || username.length > 32 || !/^[a-zA-Z0-9_.-]+$/.test(username)) return json({ error: "Username 3-32 karakter; gunakan huruf, angka, titik, garis bawah, atau tanda hubung" }, 400, origin);
@@ -955,6 +956,7 @@ export default {
           if (gameRole && !VALID_GAME_ROLES.includes(gameRole)) return json({ error: "Role tidak valid" }, 400, origin);
           if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
           if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
+        if (bio.length > 280) return json({ error: "Bio maksimal 280 karakter" }, 400, origin);
           const existing = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
           if (existing) return json({ error: "Username sudah dipakai" }, 409, origin);
           const passwordHash = await bcrypt.hash(password, 10);
@@ -1024,7 +1026,7 @@ export default {
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
         return json(profile, 200, origin);
       }
@@ -1045,8 +1047,8 @@ export default {
         if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
         if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
         // photo_url/banner_url are changed only by the authenticated Storage upload endpoints.
-        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ? WHERE id = ?")
-          .bind(fullName, ign, gameRole, age, rank, user.id).run();
+        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ?, bio = ? WHERE id = ?")
+          .bind(fullName, ign, gameRole, age, rank, bio || null, user.id).run();
         return json({ message: "Profil diperbarui" }, 200, origin);
       }
 
