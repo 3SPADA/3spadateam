@@ -1,6 +1,7 @@
 /* 3SPADA Team Cards — DOM text is always assigned through textContent */
 (function(){
   function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
+  function countryName(code){try{return new Intl.DisplayNames(["id"],{type:"region"}).of(String(code||"").toUpperCase())||code;}catch{return code||"";}}
   function field(label,value){
     const box=el('div','tc25-field'),cap=el('em','',label),val=el('strong','',value||'Belum diisi');
     if(!value)val.className='tc25-empty';
@@ -12,7 +13,7 @@
     const brand=el('div','tc25-back-brand');brand.append(el('b','','♠'));
     const brandText=el('span','','3SPADA');brandText.append(el('small','','PLAYER PROFILE'));brand.append(brandText);
     const info=el('div','tc25-info');
-    info.append(field('Nama lengkap',p.full_name),field('Username / IGN',p.ign ? '@'+p.ign : ''),field('Negara asal',p.country_name || p.country_code || ''));
+    info.append(field('Nama lengkap',p.full_name),field('Username / IGN',p.ign ? '@'+p.ign : ''),field('Negara asal',p.country_name || countryName(p.country_code) || ''));
     inner.append(corner,brand,info,el('div','tc25-card-hint','3SPADA ESPORTS'));
     face.append(inner);return face;
   }
@@ -25,7 +26,7 @@
       const flag=el('img');flag.src='https://flagcdn.com/w40/'+p.country_code.toLowerCase()+'.png';flag.alt='';
       country.append(flag);
     }
-    country.append(document.createTextNode(p.country_name || (p.country_code||'Negara belum diisi')));
+    country.append(document.createTextNode(p.country_name || (p.country_code ? countryName(p.country_code) : 'Negara belum diisi')));
     const photoArea=el('div','tc25-photo-area');
     if(!p.photo_url){
       const initials=(p.full_name||'3SPADA').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase();
