@@ -152,7 +152,7 @@ function buildMatchFixtureCard(m) {
 
   // ---------- TOP ARRANCAR (leaderboard publik) ----------
   try {
-    const res = await fetch(API_BASE + '/reports/top10');
+    const res = await fetch(API_BASE + '/public-leaderboard');
     const top10 = await res.json();
     const list = document.getElementById('arrancar-list');
 
@@ -168,9 +168,7 @@ function buildMatchFixtureCard(m) {
     const scoreEl = document.getElementById('weekly-player-score');
     const profileLink = document.getElementById('weekly-player-profile-link');
     if (scoreEl) scoreEl.textContent = matchedSpotlight?.overall_score ?? '—';
-    if (profileLink) profileLink.href = matchedSpotlight?.id
-      ? `team/?player=${encodeURIComponent(matchedSpotlight.id)}`
-      : 'team/';
+    if (profileLink) profileLink.href = 'team/';
 
     if (!res.ok || top10.length === 0) {
       list.innerHTML = '<li style="color:var(--muted); font-size:13px;">Belum ada data performa player.</li>';

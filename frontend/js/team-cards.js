@@ -12,7 +12,7 @@
     const brand=el('div','tc25-back-brand');brand.append(el('b','','♠'));
     const brandText=el('span','','3SPADA');brandText.append(el('small','','PLAYER PROFILE'));brand.append(brandText);
     const info=el('div','tc25-info');
-    info.append(field('Nama lengkap',p.full_name),field('Username / IGN',p.ign ? '@'+p.ign : ''),field('Umur',p.age ? p.age+' tahun' : ''),field('Negara asal',p.country_name || p.country_code || ''));
+    info.append(field('Nama lengkap',p.full_name),field('Username / IGN',p.ign ? '@'+p.ign : ''),field('Negara asal',p.country_name || p.country_code || ''));
     inner.append(corner,brand,info,el('div','tc25-card-hint','3SPADA ESPORTS'));
     face.append(inner);return face;
   }
