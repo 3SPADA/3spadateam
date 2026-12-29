@@ -191,18 +191,28 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
       ).bind(currentDate).run();
       holidaysSkipped++;
     } else {
+      // Session D closes at the next local midnight (00:00 WIB = 17:00 UTC on D).
+      // Evaluate the role immediately before that boundary, not the account's current role.
+      const roleCutoffUtc = currentDate + " 17:00:00.000";
       const inserted = await db.prepare(`
         INSERT INTO attendance (user_id, session_date, status, note)
         SELECT u.id, ?, 'alpha', 'Otomatis: tidak ada HADIR atau IZIN sampai sesi ditutup.'
         FROM users u
-        WHERE u.role IN ('player','community')
-          AND date(u.created_at) <= ?
+        WHERE date(u.created_at) <= ?
+          AND EXISTS (
+            SELECT 1
+            FROM user_role_history rh
+            WHERE rh.user_id = u.id
+              AND rh.role IN ('player','community')
+              AND rh.valid_from < ?
+              AND (rh.valid_until IS NULL OR rh.valid_until >= ?)
+          )
           AND NOT EXISTS (
             SELECT 1 FROM attendance a
             WHERE a.user_id = u.id AND a.session_date = ?
           )
         ON CONFLICT(user_id, session_date) DO NOTHING
-      `).bind(currentDate, currentDate, currentDate).run();
+      `).bind(currentDate, currentDate, roleCutoffUtc, roleCutoffUtc, currentDate).run();
       alphaInserted += Number(inserted.meta?.changes || 0);
       await db.prepare(
         "INSERT INTO attendance_session_closures (session_date, result) VALUES (?, 'closed') ON CONFLICT(session_date) DO NOTHING"
@@ -460,7 +470,7 @@ export default {
         if (!user) return json({ error: "Belum login" }, 401, origin);
         const requestedRole = String(url.searchParams.get("role") || "").toUpperCase();
         if (requestedRole && !VALID_GAME_ROLES.includes(requestedRole)) return json({ error: "Role tidak valid" }, 400, origin);
-        const leaders = await all(db, "SELECT u.id, u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating, SUM(m.goals) AS total_goals, SUM(m.assists) AS total_assists, SUM(m.passes) AS total_passes, SUM(m.defense) AS total_defense FROM users u JOIN match_stats m ON m.user_id = u.id WHERE u.role IN ('player','community') AND (? = '' OR u.game_role = ?) GROUP BY u.id, u.full_name, u.ign, u.game_role ORDER BY avg_rating DESC, total_matches DESC, u.id ASC LIMIT 3", requestedRole, requestedRole);
+        const leaders = await all(db, "SELECT u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating, SUM(m.goals) AS total_goals, SUM(m.assists) AS total_assists, SUM(m.passes) AS total_passes, SUM(m.defense) AS total_defense FROM users u JOIN match_stats m ON m.user_id = u.id WHERE u.role IN ('player','community') AND (? = '' OR u.game_role = ?) GROUP BY u.id, u.full_name, u.ign, u.game_role ORDER BY avg_rating DESC, total_matches DESC, u.id ASC LIMIT 3", requestedRole, requestedRole);
         return json(leaders, 200, origin);
       }
 
@@ -706,15 +716,20 @@ export default {
           const division = await db.prepare("SELECT id FROM divisions WHERE id = ? AND status = 'active'").bind(nextId).first();
           if (!division) return json({ error: "Divisi aktif tidak ditemukan" }, 404, origin);
         }
-        if ((member.division_id == null && nextId === null) || Number(member.division_id) === nextId) return json({ message: "Anggota sudah berada pada divisi tersebut" }, 200, origin);
+        if ((member.division_id == null && nextId === null) || Number(member.division_id) === nextId) return json({ message: "Anggota sudah berada pada divisi tersebut", division_id: member.division_id == null ? null : Number(member.division_id) }, 200, origin);
         await db.batch([
           db.prepare("UPDATE users SET division_id = ? WHERE id = ?").bind(nextId, memberId),
           db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, ?, ?, ?)").bind(memberId, member.division_id, nextId, auth.actor.id, String(parsed.body.note || "").trim().slice(0, 300) || null)
         ]);
+        const updatedMember = await db.prepare("SELECT id, division_id FROM users WHERE id = ?").bind(memberId).first();
+        const persistedDivisionId = updatedMember?.division_id == null ? null : Number(updatedMember.division_id);
+        if (!updatedMember || persistedDivisionId !== nextId) {
+          return json({ error: "Penempatan divisi gagal diverifikasi setelah penyimpanan" }, 500, origin);
+        }
         await writeAudit({ actor: auth.actor, action: "member_division_change", entity: "user", entityId: memberId, summary: "Penempatan divisi anggota diubah", details: { from_division_id: member.division_id, to_division_id: nextId } });
-        return json({ message: "Divisi anggota diperbarui" }, 200, origin);
+        return json({ message: "Divisi anggota diperbarui", division_id: persistedDivisionId }, 200, origin);
       }
-
+      
       // Weekly Player Spotlight: public image delivery and admin-only writes via Supabase Storage.
       const weeklyBucket = env.SUPABASE_BUCKET || "weekly-player";
       const weeklyObjectPath = "spotlight.png";
@@ -1079,12 +1094,8 @@ export default {
           const resource = failed === tournamentResponse ? "tournament" : failed === matchesResponse ? "matches" : "participants";
           let detail = "";
           try { detail = (await failed.text()).slice(0, 300); } catch {}
-          return json({
-            error: "Challonge API v1 gagal mengambil " + resource + " (HTTP " + failed.status + ").",
-            failed_resource: resource,
-            upstream_status: failed.status,
-            detail: detail || undefined
-          }, 502, origin);
+          console.error("Challonge upstream request failed:", { resource, status: failed.status, detail });
+          return json({ error: "Data live bracket sementara tidak tersedia." }, 502, origin);
         }
         const [tournamentPayload, matchesPayload, participantsPayload] = await Promise.all([
           tournamentResponse.json(), matchesResponse.json(), participantsResponse.json()
@@ -1128,12 +1139,35 @@ export default {
       }
 
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {
+        // Public website content only. Admin editor may read its full editable set.
+        const publicContentKeys = new Set(["about_eyebrow","about_paragraph_1","about_paragraph_2","community_bracket_intro","community_bracket_section_title","community_directory_intro","community_hero_description","community_hero_title","community_join_button","community_join_description","community_join_title","community_stories_intro","community_stories_title","community_title","contact_discord_url","contact_email_url","contact_instagram_url","contact_intro","contact_tiktok_url","hero_tagline","hero_title_accent","hero_title_line1","hero_title_line2","intro_paragraph_1","intro_paragraph_2","intro_title","mission_text","philosophy_text","team_subtitle","team_title","timeline_2023_desc","timeline_2023_title","timeline_2024_desc","timeline_2024_title","timeline_2025_desc","timeline_2025_title","timeline_2026_desc","timeline_2026_title","values_text","vision_text"]);
+        const requester = await getAuthUser(request, env);
+        const isAdmin = requester?.role === "admin";
         const rows = await all(db, "SELECT key, value FROM site_content ORDER BY key");
-        return json(Object.fromEntries(rows.map(row => [row.key, row.value])), 200, origin);
+        const visibleRows = isAdmin ? rows : rows.filter(row => publicContentKeys.has(row.key));
+        return json(Object.fromEntries(visibleRows.map(row => [row.key, row.value])), 200, origin);
       }
 
 
+      if (request.method === "GET" && url.pathname === "/api/public-leaderboard") {
+        const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community')");
+        const report = await Promise.all(players.map(async player => ({
+          ...player,
+          ...(await buildPerformanceReport(db, player.id))
+        })));
+        report.sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
+        const leaderboard = report.slice(0, 10).map((r, i) => ({
+          rank: i + 1,
+          full_name: r.full_name,
+          ign: r.ign,
+          game_role: r.game_role,
+          overall_score: r.overall_score
+        }));
+        return json(leaderboard, 200, origin);
+      }
+
       if (request.method === "GET" && url.pathname === "/api/reports/top10") {
+        const auth = await requireStaff(); if (auth.error) return auth.error;
         const players = await all(db, "SELECT id, full_name, ign, game_role FROM users WHERE role IN ('player','community')");
         const report = await Promise.all(players.map(async player => ({
           ...player,
@@ -1185,7 +1219,7 @@ export default {
 
       if (request.method === "GET" && url.pathname === "/api/community-stories") {
         const total = await db.prepare("SELECT COUNT(*) AS total FROM community_stories").first();
-        const rows = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured FROM community_stories s JOIN users u ON u.id = s.user_id WHERE s.is_published = 1 ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
+        const rows = await all(db, "SELECT s.id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured FROM community_stories s JOIN users u ON u.id = s.user_id WHERE s.is_published = 1 ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
         return json({ managed: Number(total?.total || 0) > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
       }
 
@@ -1195,8 +1229,8 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.in_game_player_id, u.photo_url, u.age, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/roster": "SELECT u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/community-roster": "SELECT full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
