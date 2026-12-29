@@ -1229,8 +1229,8 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
