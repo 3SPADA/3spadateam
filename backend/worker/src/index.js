@@ -303,6 +303,13 @@ export default {
         try { return { body: await request.json() }; }
         catch { return { error: json({ error: "Format JSON tidak valid" }, 400, origin) }; }
       };
+      // Staff-only player directory for match-stat entry; never expose internal user IDs publicly.
+      if (url.pathname === "/api/stats/players" && request.method === "GET") {
+        const auth = await requireStaff();
+        if (auth.error) return auth.error;
+        const players = await all(db, "SELECT id, full_name, ign, role FROM users WHERE role IN ('player','community') ORDER BY full_name ASC");
+        return json(players, 200, origin);
+      }
       const statsMatch = url.pathname.match(/^\/api\/stats(?:\/(all|\d+))?$/);
       if (statsMatch) {
         const auth = await requireStaff();
