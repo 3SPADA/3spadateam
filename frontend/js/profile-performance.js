@@ -35,6 +35,7 @@
    const topData=topR.ok?await topR.json():[];
    const identityName=$('identity-name'), identityAvatar=$('identity-avatar');
    if(identityName) identityName.textContent=me.full_name||me.username||'Pemain 3SPADA';
+   const identityBio=$('identity-bio'); if(identityBio) identityBio.textContent=me.bio||'Belum ada bio. Tambahkan sedikit cerita tentang dirimu.';
    if($('identity-username')) $('identity-username').textContent='@'+(me.username||'—');
    if($('identity-game-id')) $('identity-game-id').textContent='ID GAME #'+(me.in_game_player_id||'BELUM DIISI');
    if($('identity-division')) $('identity-division').textContent='DIVISI '+(me.division_name||'BELUM DITETAPKAN');

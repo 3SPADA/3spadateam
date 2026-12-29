@@ -1024,7 +1024,7 @@ export default {
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
         return json(profile, 200, origin);
       }
@@ -1039,14 +1039,16 @@ export default {
         const gameRole = body.game_role || null;
         const rank = body.rank || null;
         const age = body.age === "" || body.age === undefined || body.age === null ? null : Number(body.age);
+        const bio = String(body.bio || "").trim();
         if (!fullName || fullName.length > 100) return json({ error: "Nama lengkap wajib diisi (maksimal 100 karakter)" }, 400, origin);
         if (ign && ign.length > 40) return json({ error: "IGN maksimal 40 karakter" }, 400, origin);
         if (gameRole && !VALID_GAME_ROLES.includes(gameRole)) return json({ error: "Role tidak valid" }, 400, origin);
         if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
         if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
+        if (bio.length > 280) return json({ error: "Bio maksimal 280 karakter" }, 400, origin);
         // photo_url/banner_url are changed only by the authenticated Storage upload endpoints.
-        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ? WHERE id = ?")
-          .bind(fullName, ign, gameRole, age, rank, user.id).run();
+        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ?, bio = ? WHERE id = ?")
+          .bind(fullName, ign, gameRole, age, rank, bio || null, user.id).run();
         return json({ message: "Profil diperbarui" }, 200, origin);
       }
 
