@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS users (
   rank_tier TEXT,
   ign TEXT,
   in_game_player_id TEXT,
+  country_code TEXT CHECK (country_code IS NULL OR (length(country_code) = 2 AND country_code GLOB '[A-Z][A-Z]')),
   photo_url TEXT,
   banner_url TEXT,
   division_id INTEGER REFERENCES divisions(id) ON DELETE SET NULL,
