@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Profil Saya — 3SPADA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css"><style>
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css"><style>
 .profile-edit-modal{display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.82);backdrop-filter:blur(7px);padding:24px;overflow-y:auto;align-items:flex-start;justify-content:center}
 .profile-edit-modal.is-open{display:flex}
 .profile-edit-dialog{width:min(100%,680px);margin:auto;background:#111116;border:1px solid #3a3a45;box-shadow:0 24px 90px rgba(0,0,0,.65);padding:24px;position:relative}
@@ -18,6 +18,18 @@
 .profile-edit-dialog #profile-form button[type=submit]{grid-column:1/-1;width:100%}
 .profile-edit-dialog #profile-form input[type=file]{max-width:100%}
 body.profile-modal-open{overflow:hidden}
+.profile-identity-bio{max-width:620px;margin:0 0 10px;color:#d0c8ce;font:12px/1.55 "IBM Plex Sans",sans-serif;overflow-wrap:anywhere;white-space:pre-wrap}
+.profile-identity-bio:empty{display:none}
+.photo-crop-modal{display:none;position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.9);padding:18px;align-items:center;justify-content:center}
+.photo-crop-modal.is-open{display:flex}
+.photo-crop-dialog{width:min(100%,680px);max-height:94vh;overflow:auto;background:#111116;border:1px solid #454550;padding:18px;box-shadow:0 24px 90px #000b}
+.photo-crop-stage{height:min(58vh,520px);min-height:260px;background:#08080b;overflow:hidden}
+.photo-crop-stage img{display:block;max-width:100%;max-height:100%}
+.photo-crop-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.photo-crop-tools,.photo-crop-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.photo-crop-actions button{min-height:38px;padding:8px 13px;border:1px solid #454550;background:#24242c;color:#fff;cursor:pointer;font:600 11px "IBM Plex Mono",monospace}
+.photo-crop-actions .primary{background:#ff3155;border-color:#ff3155}
+@media(max-width:600px){.photo-crop-modal{padding:8px}.photo-crop-dialog{padding:12px}.photo-crop-stage{height:52vh;min-height:220px}}
 @media(max-width:620px){.profile-edit-modal{padding:10px}.profile-edit-dialog{padding:16px}.profile-edit-dialog #profile-form{grid-template-columns:1fr}.profile-edit-dialog #profile-form .field{grid-column:1/-1}}
 .profile-game-id-readonly{background:#202027!important;border-color:#ff3155!important;color:#ffb3c0!important;letter-spacing:.08em;font-family:'IBM Plex Mono',monospace;cursor:not-allowed}.profile-readonly-hint{display:block;color:#858590;font-size:11px;margin-top:6px}
 </style></head><body>
@@ -70,7 +82,7 @@ body.profile-modal-open{overflow:hidden}
 @media(hover:none){.profile-media-edit{opacity:1;transform:none}}
 </style>
 <div class="profile-avatar-wrap"><div class="profile-avatar" id="identity-avatar">3S</div><button type="button" class="profile-media-edit" id="profile-photo-edit" aria-label="Ganti foto profil" title="Ganti foto profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
-<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-meta">
+<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-bio" id="identity-bio"></div><div class="profile-identity-meta">
 <div class="profile-identity-meta-account"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span></div>
 <div class="profile-identity-meta-competitive"><span id="identity-position" data-label="POSISI">—</span><span id="identity-division" data-label="DIVISI">—</span><span id="identity-rank" data-label="RANK">—</span></div>
 </div></div>
@@ -138,6 +150,11 @@ body.profile-modal-open{overflow:hidden}
               <label for="profile-usia">Usia</label>
               <input type="number" id="profile-usia" min="5" max="100">
             </div>
+            <div class="field" style="grid-column:1/-1">
+              <label for="profile-bio">Bio / Tentang Saya <small>(maksimal 280 karakter)</small></label>
+              <textarea id="profile-bio" rows="3" maxlength="280" placeholder="Ceritakan sedikit tentang dirimu, gaya bermain, atau targetmu di 3SPADA."></textarea>
+              <small class="profile-readonly-hint"><span id="profile-bio-count">0</span>/280 karakter. Hindari membagikan nomor telepon, alamat, atau informasi pribadi sensitif.</small>
+            </div>
             <div class="field">
               <label>Role</label>
               <div class="radio-group">
@@ -179,5 +196,6 @@ body.profile-modal-open{overflow:hidden}
   </div>
 <input type="file" id="profile-photo" accept="image/jpeg,image/png,image/webp" hidden><input type="file" id="profile-banner" accept="image/jpeg,image/png,image/webp" hidden>
 </div></div></section></main></div>
+<div class="photo-crop-modal" id="profile-photo-crop-modal" aria-hidden="true"><div class="photo-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="photo-crop-title"><div class="profile-edit-heading"><div><span class="profile-extra-kicker">PHOTO FRAMING</span><h2 id="photo-crop-title">Atur Foto Profil</h2><p style="color:#aaa;font-size:12px;margin:4px 0 0">Geser foto dan gunakan zoom agar subjek pas di dalam frame portrait 4:5.</p></div><button type="button" class="profile-edit-close" id="profile-photo-crop-close" aria-label="Tutup">×</button></div><div class="photo-crop-stage"><img id="profile-photo-crop-image" alt="Pratinjau crop foto"></div><div class="photo-crop-actions"><div class="photo-crop-tools"><button type="button" id="profile-photo-zoom-out">− Zoom</button><button type="button" id="profile-photo-zoom-in">+ Zoom</button><button type="button" id="profile-photo-crop-reset">Reset</button></div><div class="photo-crop-buttons"><button type="button" id="profile-photo-crop-cancel">Batal</button><button type="button" class="primary" id="profile-photo-crop-save">Gunakan Foto</button></div></div><div class="form-msg" id="profile-photo-crop-msg" aria-live="polite"></div></div></div>
 <footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer>
-<script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/auth.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="../js/profile-performance.js"></script></body></html>
+<script src="../js/anti-inspect.js"></script><script src="../js/config.js"></script><script src="../js/main.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script><script src="../js/auth.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="../js/profile-performance.js"></script></body></html>
