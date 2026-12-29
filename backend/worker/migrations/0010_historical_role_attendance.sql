@@ -27,14 +27,13 @@ raw_events AS (
     CAST(a.entity_id AS INTEGER) AS user_id,
     a.actor_id,
     a.created_at,
-    json_extract(a.details, '$.from') AS role_from,
-    json_extract(a.details, '$.to') AS role_to
+    CASE WHEN json_valid(a.details) THEN json_extract(a.details, '$.from') END AS role_from,
+    CASE WHEN json_valid(a.details) THEN json_extract(a.details, '$.to') END AS role_to
   FROM audit_logs a
   WHERE a.action = 'role_change'
     AND a.entity = 'user'
-    AND json_valid(a.details)
-    AND json_extract(a.details, '$.from') IN ('community', 'player', 'staff', 'admin')
-    AND json_extract(a.details, '$.to') IN ('community', 'player', 'staff', 'admin')
+    AND CASE WHEN json_valid(a.details) THEN json_extract(a.details, '$.from') END IN ('community', 'player', 'staff', 'admin')
+    AND CASE WHEN json_valid(a.details) THEN json_extract(a.details, '$.to') END IN ('community', 'player', 'staff', 'admin')
 ),
 event_counts AS (
   SELECT entity_id, COUNT(*) AS total_events
@@ -138,17 +137,23 @@ AFTER UPDATE OF role ON users
 WHEN OLD.role <> NEW.role
 BEGIN
   UPDATE user_role_history
-  SET valid_until = strftime('%Y-%m-%d %H:%M:%f', 'now')
+  SET valid_until = CASE
+    WHEN strftime('%Y-%m-%d %H:%M:%f', 'now') > valid_from
+      THEN strftime('%Y-%m-%d %H:%M:%f', 'now')
+    ELSE strftime('%Y-%m-%d %H:%M:%f', julianday(valid_from) + (1.0 / 86400000.0))
+  END
   WHERE user_id = OLD.id AND valid_until IS NULL;
 
   INSERT INTO user_role_history
     (user_id, role, valid_from, valid_until, source, confidence)
-  VALUES (
+  SELECT
     NEW.id,
     NEW.role,
-    strftime('%Y-%m-%d %H:%M:%f', 'now'),
+    COALESCE(
+      (SELECT valid_until FROM user_role_history WHERE user_id = OLD.id ORDER BY id DESC LIMIT 1),
+      strftime('%Y-%m-%d %H:%M:%f', 'now')
+    ),
     NULL,
     'role_change',
-    'verified'
-  );
+    'verified';
 END;
