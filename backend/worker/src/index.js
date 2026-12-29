@@ -191,18 +191,28 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
       ).bind(currentDate).run();
       holidaysSkipped++;
     } else {
+      // Session D closes at the next local midnight (00:00 WIB = 17:00 UTC on D).
+      // Evaluate the role immediately before that boundary, not the account's current role.
+      const roleCutoffUtc = currentDate + " 17:00:00.000";
       const inserted = await db.prepare(`
         INSERT INTO attendance (user_id, session_date, status, note)
         SELECT u.id, ?, 'alpha', 'Otomatis: tidak ada HADIR atau IZIN sampai sesi ditutup.'
         FROM users u
-        WHERE u.role IN ('player','community')
-          AND date(u.created_at) <= ?
+        WHERE date(u.created_at) <= ?
+          AND EXISTS (
+            SELECT 1
+            FROM user_role_history rh
+            WHERE rh.user_id = u.id
+              AND rh.role IN ('player','community')
+              AND rh.valid_from < ?
+              AND (rh.valid_until IS NULL OR rh.valid_until >= ?)
+          )
           AND NOT EXISTS (
             SELECT 1 FROM attendance a
             WHERE a.user_id = u.id AND a.session_date = ?
           )
         ON CONFLICT(user_id, session_date) DO NOTHING
-      `).bind(currentDate, currentDate, currentDate).run();
+      `).bind(currentDate, currentDate, roleCutoffUtc, roleCutoffUtc, currentDate).run();
       alphaInserted += Number(inserted.meta?.changes || 0);
       await db.prepare(
         "INSERT INTO attendance_session_closures (session_date, result) VALUES (?, 'closed') ON CONFLICT(session_date) DO NOTHING"
