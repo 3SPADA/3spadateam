@@ -76,13 +76,22 @@ if (staffRoot) {
         fetch(API_BASE + '/roster'),
         fetch(API_BASE + '/community-roster')
       ]);
+      if (!rosterRes.ok || !communityRes.ok) {
+        throw new Error('Gagal memuat daftar pemain. Muat ulang halaman atau hubungi Admin.');
+      }
       const roster = await rosterRes.json();
       const community = (await communityRes.json()).map(c => ({ ...c, role: 'community' }));
-      const players = [...roster.filter(r => r.role === 'player'), ...community];
+      if (!Array.isArray(roster) || !Array.isArray(community)) {
+        throw new Error('Format data daftar pemain tidak valid.');
+      }
+      const players = [...roster.filter(r => r.role === 'player'), ...community]
+        .filter(p => Number.isInteger(Number(p.id)) && Number(p.id) > 0);
       const select = document.getElementById('stat-player');
-      select.innerHTML = players.map(p =>
-        `<option value="${p.id}">${escapeHtml(p.full_name)}${p.ign ? ' — ' + escapeHtml(p.ign) : ''}${p.role === 'community' ? ' (Komunitas)' : ''}</option>`
+      select.innerHTML = '<option value="">Pilih pemain</option>' + players.map(p =>
+        `<option value="${Number(p.id)}">${escapeHtml(p.full_name)}${p.ign ? ' — ' + escapeHtml(p.ign) : ''}${p.role === 'community' ? ' (Komunitas)' : ''}</option>`
       ).join('');
+      select.disabled = players.length === 0;
+      document.getElementById('stats-submit-btn').disabled = players.length === 0;
 
       document.getElementById('stat-date').value = new Date().toISOString().slice(0, 10);
 
@@ -105,9 +114,19 @@ async function handleFormSubmit(e) {
   e.preventDefault();
   const editId = document.getElementById('stat-edit-id').value;
   const select = document.getElementById('stat-player');
+  const selectedUserId = Number(select.value);
+  if (!Number.isInteger(selectedUserId) || selectedUserId <= 0) {
+    await showStatsModal({
+      type: 'error',
+      title: 'Pemain Belum Dipilih',
+      message: 'Pilih pemain yang valid sebelum menyimpan statistik.'
+    });
+    select.focus();
+    return;
+  }
 
   const body = {
-    user_id: Number(select.value),
+    user_id: selectedUserId,
     match_date: document.getElementById('stat-date').value,
     opponent: document.getElementById('stat-opponent').value.trim(),
     result: document.getElementById('stat-result').value,
