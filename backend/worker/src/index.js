@@ -37,6 +37,7 @@ async function getAuthUser(request, env) {
 }
 const VALID_GAME_ROLES = ["GK", "CB", "WF", "ST"];
 const VALID_RANKS = ["PRO", "WORLD CLASS"];
+const VALID_COUNTRY_CODES = new Set("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" "));
 async function applyAuthRateLimit(request, env) {
   // Fail closed: auth endpoints must never silently run without the configured limiter.
   if (!env.AUTH_LIMIT || typeof env.AUTH_LIMIT.limit !== "function") return null;
@@ -501,8 +502,41 @@ export default {
         const admin = await getAuthUser(request, env);
         if (!admin) return json({ error: "Belum login" }, 401, origin);
         if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
-        const users = await all(db, "SELECT id, username, full_name, role, staff_level, game_role, rank_tier AS rank, in_game_player_id, age, division_id FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
+        const users = await all(db, "SELECT id, username, full_name, role, staff_level, game_role, rank_tier AS rank, in_game_player_id, country_code, age, division_id FROM users WHERE role <> 'admin' ORDER BY full_name ASC");
         return json(users, 200, origin);
+      }
+
+      const countryMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/country$/);
+      if (countryMatch && request.method === "PUT") {
+        const admin = await getAuthUser(request, env);
+        if (!admin) return json({ error: "Belum login" }, 401, origin);
+        if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
+        const allowed = await applyPromoteRateLimit(request, env);
+        if (allowed === null) return json({ error: "Rate limiter PROMOTE_LIMIT belum dikonfigurasi." }, 503, origin);
+        if (!allowed) return json({ error: "Terlalu banyak perubahan negara. Coba lagi nanti." }, 429, origin);
+        const parsed = await readBody(); if (parsed.error) return parsed.error;
+        const rawCode = parsed.body?.country_code;
+        const countryCode = rawCode == null || String(rawCode).trim() === "" ? null : String(rawCode).trim().toUpperCase();
+        if (countryCode !== null && !VALID_COUNTRY_CODES.has(countryCode)) {
+          return json({ error: "Kode negara tidak valid. Gunakan kode ISO 3166-1 alpha-2." }, 400, origin);
+        }
+        const targetId = Number(countryMatch[1]);
+        const target = await db.prepare("SELECT id, role, country_code FROM users WHERE id = ?").bind(targetId).first();
+        if (!target || target.role === "admin") return json({ error: "Akun anggota tidak ditemukan" }, 404, origin);
+        if ((target.country_code || null) === countryCode) {
+          return json({ message: "Negara asal tidak berubah", country_code: countryCode }, 200, origin);
+        }
+        await db.prepare("UPDATE users SET country_code = ? WHERE id = ?").bind(countryCode, targetId).run();
+        const saved = await db.prepare("SELECT country_code FROM users WHERE id = ?").bind(targetId).first();
+        if ((saved?.country_code || null) !== countryCode) {
+          return json({ error: "Negara asal gagal diverifikasi setelah penyimpanan" }, 500, origin);
+        }
+        await writeAudit({
+          actor: admin, action: "country_origin_update", entity: "user", entityId: targetId,
+          summary: "Negara asal anggota diperbarui",
+          details: { from: target.country_code || null, to: countryCode }
+        });
+        return json({ message: "Negara asal berhasil diperbarui", country_code: countryCode }, 200, origin);
       }
 
       const gameIdMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)\/game-id$/);
@@ -1024,7 +1058,7 @@ export default {
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.country_code, u.photo_url, u.banner_url, u.age, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
         return json(profile, 200, origin);
       }
@@ -1229,8 +1263,8 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT full_name, game_role, rank_tier AS rank, ign, in_game_player_id, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/roster": "SELECT u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.country_code, u.photo_url, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/community-roster": "SELECT full_name, game_role, rank_tier AS rank, ign, in_game_player_id, country_code, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
