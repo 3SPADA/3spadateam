@@ -71,27 +71,24 @@ if (staffRoot) {
 
       staffRoot.style.display = 'block';
 
-      // Player DAN member komunitas sama-sama bisa diinput statistiknya
-      const [rosterRes, communityRes] = await Promise.all([
-        fetch(API_BASE + '/roster'),
-        fetch(API_BASE + '/community-roster')
-      ]);
-      if (!rosterRes.ok || !communityRes.ok) {
-        throw new Error('Gagal memuat daftar pemain. Muat ulang halaman atau hubungi Admin.');
+      // ID pemain hanya diambil dari endpoint khusus Staff/Admin.
+      const playersRes = await fetch(API_BASE + '/stats/players', { headers: _authHeaders });
+      if (!playersRes.ok) {
+        throw new Error('Gagal memuat daftar pemain. Periksa sesi login atau hubungi Admin.');
       }
-      const roster = await rosterRes.json();
-      const community = (await communityRes.json()).map(c => ({ ...c, role: 'community' }));
-      if (!Array.isArray(roster) || !Array.isArray(community)) {
+      const players = await playersRes.json();
+      if (!Array.isArray(players)) {
         throw new Error('Format data daftar pemain tidak valid.');
       }
-      const players = [...roster.filter(r => r.role === 'player'), ...community]
-        .filter(p => Number.isInteger(Number(p.id)) && Number(p.id) > 0);
+      const validPlayers = players.filter(p =>
+        Number.isInteger(Number(p.id)) && Number(p.id) > 0
+      );
       const select = document.getElementById('stat-player');
-      select.innerHTML = '<option value="">Pilih pemain</option>' + players.map(p =>
+      select.innerHTML = '<option value="">Pilih pemain</option>' + validPlayers.map(p =>
         `<option value="${Number(p.id)}">${escapeHtml(p.full_name)}${p.ign ? ' — ' + escapeHtml(p.ign) : ''}${p.role === 'community' ? ' (Komunitas)' : ''}</option>`
       ).join('');
-      select.disabled = players.length === 0;
-      document.getElementById('stats-submit-btn').disabled = players.length === 0;
+      select.disabled = validPlayers.length === 0;
+      document.getElementById('stats-submit-btn').disabled = validPlayers.length === 0;
 
       document.getElementById('stat-date').value = new Date().toISOString().slice(0, 10);
 
