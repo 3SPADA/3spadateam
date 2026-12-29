@@ -511,9 +511,7 @@ export default {
         const admin = await getAuthUser(request, env);
         if (!admin) return json({ error: "Belum login" }, 401, origin);
         if (admin.role !== "admin") return json({ error: "Akses khusus admin" }, 403, origin);
-        const allowed = await applyPromoteRateLimit(request, env);
-        if (allowed === null) return json({ error: "Rate limiter PROMOTE_LIMIT belum dikonfigurasi." }, 503, origin);
-        if (!allowed) return json({ error: "Terlalu banyak perubahan negara. Coba lagi nanti." }, 429, origin);
+        // The shared API_LIMIT middleware already rate-limits this admin endpoint.
         const parsed = await readBody(); if (parsed.error) return parsed.error;
         const rawCode = parsed.body?.country_code;
         const countryCode = rawCode == null || String(rawCode).trim() === "" ? null : String(rawCode).trim().toUpperCase();
