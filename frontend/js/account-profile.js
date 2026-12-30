@@ -90,6 +90,66 @@ document.getElementById('profile-photo-crop-save')?.addEventListener('click', as
 });
 
 
+const PROFILE_LINK_PLATFORMS = [
+  ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'],
+  ['twitch', 'Twitch'], ['discord', 'Discord'], ['x', 'X'],
+  ['facebook', 'Facebook'], ['linkedin', 'LinkedIn'], ['website', 'Website']
+];
+function collectProfileLinks() {
+  return [...document.querySelectorAll('#profile-links-editor .profile-link-row')].map(row => ({
+    platform: row.querySelector('select')?.value || '',
+    url: row.querySelector('input')?.value.trim() || ''
+  })).filter(item => item.url);
+}
+function renderProfileLinks(links) {
+  const container = document.getElementById('identity-links');
+  if (!container) return;
+  container.replaceChildren();
+  for (const item of (Array.isArray(links) ? links : [])) {
+    if (!item || !PROFILE_LINK_PLATFORMS.some(([key]) => key === item.platform)) continue;
+    try {
+      const parsed = new URL(item.url);
+      if (parsed.protocol !== 'https:') continue;
+      const anchor = document.createElement('a');
+      anchor.href = parsed.href; anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer nofollow';
+      anchor.textContent = PROFILE_LINK_PLATFORMS.find(([key]) => key === item.platform)?.[1] || 'Link';
+      anchor.className = 'profile-social-link'; container.append(anchor);
+    } catch {}
+  }
+  container.hidden = container.childElementCount === 0;
+}
+function addProfileLinkRow(link = {}) {
+  const editor = document.getElementById('profile-links-editor');
+  if (!editor || editor.children.length >= 5) return;
+  const row = document.createElement('div'); row.className = 'profile-link-row';
+  const select = document.createElement('select'); select.setAttribute('aria-label', 'Platform tautan');
+  for (const [value, label] of PROFILE_LINK_PLATFORMS) {
+    const option = document.createElement('option'); option.value = value; option.textContent = label; select.append(option);
+  }
+  select.value = PROFILE_LINK_PLATFORMS.some(([key]) => key === link.platform) ? link.platform : 'instagram';
+  const input = document.createElement('input'); input.type = 'url'; input.inputMode = 'url';
+  input.maxLength = 500; input.placeholder = 'https://...'; input.setAttribute('aria-label', 'URL tautan');
+  input.value = typeof link.url === 'string' ? link.url : '';
+  const remove = document.createElement('button'); remove.type = 'button';
+  remove.className = 'profile-link-remove'; remove.textContent = 'Hapus';
+  remove.addEventListener('click', () => { row.remove(); updateProfileLinkControls(); });
+  row.append(select, input, remove); editor.append(row); updateProfileLinkControls();
+}
+function updateProfileLinkControls() {
+  const editor = document.getElementById('profile-links-editor');
+  const add = document.getElementById('profile-link-add');
+  if (add) add.disabled = !editor || editor.children.length >= 5;
+}
+function setProfileLinkEditor(links) {
+  const editor = document.getElementById('profile-links-editor');
+  if (!editor) return;
+  editor.replaceChildren();
+  (Array.isArray(links) ? links : []).slice(0, 5).forEach(link => addProfileLinkRow(link));
+  updateProfileLinkControls();
+}
+document.getElementById('profile-link-add')?.addEventListener('click', () => addProfileLinkRow());
+
 async function handleProfileSubmit(e, authHeaders) {
   e.preventDefault();
   const msg = document.getElementById('profile-form-msg');
@@ -105,7 +165,8 @@ async function handleProfileSubmit(e, authHeaders) {
       game_role: roleRadio ? roleRadio.value : '',
       rank: rankRadio ? rankRadio.value : '',
       age: usia ? Number(usia) : null,
-      bio: document.getElementById('profile-bio')?.value.trim() || ''
+      bio: document.getElementById('profile-bio')?.value.trim() || '',
+      profile_links: collectProfileLinks()
     };
     const res = await fetch(API_BASE + '/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify(body) });
     const data = await res.json();
@@ -122,6 +183,7 @@ async function handleProfileSubmit(e, authHeaders) {
     if (identityName) identityName.textContent = body.full_name;
     const identityBio = document.getElementById('identity-bio');
     if (identityBio) identityBio.textContent = body.bio || 'Belum ada bio. Tambahkan sedikit cerita tentang dirimu.';
+    renderProfileLinks(body.profile_links);
     const identityIgn = document.getElementById('identity-username');
     if (identityIgn) identityIgn.textContent = '@' + (body.ign || '—');
     const dashName = document.getElementById('dash-name');
@@ -173,6 +235,8 @@ if (profileForm) {
         document.getElementById('profile-name').value = me.full_name || '';
         document.getElementById('profile-ign').value = me.ign || '';
         document.getElementById('profile-usia').value = me.age || '';
+        setProfileLinkEditor(me.profile_links || []);
+        renderProfileLinks(me.profile_links || []);
         const bioField = document.getElementById('profile-bio');
         if (bioField) bioField.value = me.bio || '';
         const bioCount = document.getElementById('profile-bio-count');
