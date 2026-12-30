@@ -81,6 +81,24 @@
       <label><input type="checkbox" id="reminder-15" checked> 15 menit sebelumnya</label>
       <label><input type="checkbox" id="reminder-0" checked> Saat latihan dimulai</label>
       <button type="button" class="hero-cta" id="reminder-save" style="justify-self:start">Simpan Pengingat</button><span id="reminder-message" role="status" style="color:var(--muted)"></span>
+      <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:6px;display:grid;gap:9px">
+        <strong>Pengingat WhatsApp</strong>
+        <small id="whatsapp-status" style="color:var(--muted)">Memeriksa status WhatsApp...</small>
+        <label class="field">Nomor WhatsApp (format +62)
+          <input id="whatsapp-phone" type="tel" inputmode="tel" placeholder="+6281234567890" autocomplete="tel">
+        </label>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted)">
+          <input id="whatsapp-consent" type="checkbox">
+          Saya setuju menerima kode verifikasi dan pengingat jadwal latihan 3SPADA melalui WhatsApp. Saya dapat berhenti kapan saja.
+        </label>
+        <button type="button" class="hero-cta" id="whatsapp-send-code" style="justify-self:start">Kirim Kode Verifikasi</button>
+        <label class="field">Kode 6 angka
+          <input id="whatsapp-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Masukkan kode OTP">
+        </label>
+        <button type="button" class="hero-cta" id="whatsapp-verify" style="justify-self:start">Verifikasi & Aktifkan</button>
+        <button type="button" id="whatsapp-optout" style="justify-self:start;background:transparent;border:0;color:var(--muted);text-decoration:underline;cursor:pointer">Nonaktifkan WhatsApp Reminder</button>
+        <small id="whatsapp-message" role="status" style="color:var(--muted)"></small>
+      </div>
     </div></div>
   </div>
   <div style="margin-top:22px"><h4 style="margin-bottom:10px">Notification Center</h4><div id="training-notifications" style="display:grid;gap:9px"><p style="color:var(--muted)">Memuat notifikasi...</p></div></div>
