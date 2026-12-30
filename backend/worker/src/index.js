@@ -1673,14 +1673,14 @@ export default {
           diff |= (candidate.charCodeAt(i) || 0) ^ (String(challenge.code_hash).charCodeAt(i) || 0);
         }
         if (diff !== 0) {
-          await db.prepare("UPDATE whatsapp_verification_challenges SET attempts=attempts+1, used_at=CASE WHEN attempts+1>=5 THEN CURRENT_TIMESTAMP ELSE used_at END WHERE id=?").bind(challenge.id).run();
+          await db.prepare("UPDATE whatsapp_verification_challenges SET attempts=MIN(attempts+1,5), used_at=CASE WHEN attempts+1>=5 THEN CURRENT_TIMESTAMP ELSE used_at END WHERE id=?").bind(challenge.id).run();
           return json({ error: "Kode verifikasi salah" }, 400, origin);
         }
-        await db.batch([
-          db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL").bind(challenge.id),
-          db.prepare("INSERT INTO whatsapp_contacts (user_id, phone_e164, verified_at, opted_in_at, opted_out_at, consent_source, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 'dashboard_explicit_opt_in', CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET phone_e164=excluded.phone_e164, verified_at=CURRENT_TIMESTAMP, opted_in_at=CURRENT_TIMESTAMP, opted_out_at=NULL, consent_source=excluded.consent_source, updated_at=CURRENT_TIMESTAMP")
-            .bind(actor.id, challenge.phone_e164)
-        ]);
+        const consumed = await db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND expires_at>?")
+          .bind(challenge.id, now).run();
+        if (!consumed.meta?.changes) return json({ error: "Kode sudah digunakan atau kedaluwarsa. Minta kode baru." }, 409, origin);
+        await db.prepare("INSERT INTO whatsapp_contacts (user_id, phone_e164, verified_at, opted_in_at, opted_out_at, consent_source, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 'dashboard_explicit_opt_in', CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET phone_e164=excluded.phone_e164, verified_at=CURRENT_TIMESTAMP, opted_in_at=CURRENT_TIMESTAMP, opted_out_at=NULL, consent_source=excluded.consent_source, updated_at=CURRENT_TIMESTAMP")
+          .bind(actor.id, challenge.phone_e164).run();
         return json({ message: "Nomor WhatsApp berhasil diverifikasi. Pengingat WhatsApp aktif." }, 200, origin);
       }
 
