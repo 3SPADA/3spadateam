@@ -1455,7 +1455,8 @@ export default {
         const manager = await requireManager();
         if (manager.error) return manager.error;
         const actor = manager.actor;
-        const rows = actor.role === "admin" || actor.division_id == null
+        if (actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
+        const rows = actor.role === "admin"
           ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') ORDER BY full_name ASC")
           : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND division_id=? ORDER BY full_name ASC", actor.division_id);
         return json(rows, 200, origin);
@@ -1497,6 +1498,7 @@ export default {
         if (!Number.isInteger(playerId) || playerId <= 0) return json({ error: "Pilih pemain/anggota yang valid" }, 400, origin);
         const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community')").bind(playerId).first();
         if (!target) return json({ error: "Pemain/anggota tidak ditemukan" }, 404, origin);
+        if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
         if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id != null && Number(target.division_id) !== Number(actor.division_id)) return json({ error: "Manager hanya dapat menetapkan jadwal untuk anggota dalam divisinya" }, 403, origin);
         if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.staff_level !== "manager") {
           return json({ error: "Hanya Manager/Admin yang dapat menetapkan jadwal" }, 403, origin);
