@@ -14,19 +14,19 @@ window.__3spadaContentPromise = (async () => {
     if (!raw) return '';
     if (key === 'contact_email_url') {
       if (/^mailto:/i.test(raw)) return raw;
-      if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(raw)) return 'mailto:' + raw;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return 'mailto:' + raw;
     }
-    if (/^https?:\\/\\//i.test(raw)) return raw;
-    if (/^\\/\\//.test(raw)) return 'https:' + raw;
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (/^\/\//.test(raw)) return 'https:' + raw;
     // Never allow executable or unsupported schemes from editable content.
     if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return '';
-    return 'https://' + raw.replace(/^\\/+/, '');
+    return 'https://' + raw.replace(/^\/+/, '');
   };
 
   const applyManagedHref = (element, key, value) => {
     const href = normalizeManagedHref(key, value);
     element.setAttribute('href', href || '#');
-    if (/^https?:\\/\\//i.test(href)) {
+    if (/^https?:\/\//i.test(href)) {
       element.setAttribute('target', '_blank');
       element.setAttribute('rel', 'noopener noreferrer');
       element.removeAttribute('aria-disabled');
