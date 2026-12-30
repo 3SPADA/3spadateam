@@ -412,7 +412,7 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
 
 async function deliverWhatsappOutbox(env, scheduledTime) {
   const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
-  if (!/^v\\d+\\.\\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+  if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     return { queued: 0, sent: 0, skipped: "provider_not_configured" };
   }
   const db = env.DB;
@@ -1606,7 +1606,7 @@ export default {
         if (!/^\+[1-9]\d{7,14}$/.test(phone)) return json({ error: "Nomor harus menggunakan format internasional E.164, contoh +6281234567890" }, 400, origin);
         if (!consent) return json({ error: "Persetujuan menerima pengingat WhatsApp wajib diberikan" }, 400, origin);
         const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
-        if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID ||
+  if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
             !env.WHATSAPP_OTP_SECRET || !env.WHATSAPP_OTP_TEMPLATE) {
           return json({ error: "Integrasi WhatsApp staging belum dikonfigurasi oleh Admin" }, 503, origin);
         }
