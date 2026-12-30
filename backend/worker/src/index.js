@@ -1308,6 +1308,128 @@ export default {
         return json({ message: "Gambar berhasil diunggah", url: publicUrl, type: kind }, 201, origin);
       }
 
+      // Personal training: every read/write is scoped to the authenticated owner or manager.
+      if (url.pathname === "/api/training/schedules" && (request.method === "GET" || request.method === "POST")) {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        if (request.method === "GET") {
+          let rows;
+          if (actor.role === "admin") {
+            rows = await all(db, "SELECT s.*, u.full_name AS player_name, u.ign AS player_ign, c.full_name AS creator_name FROM training_schedules s JOIN users u ON u.id=s.player_id JOIN users c ON c.id=s.created_by ORDER BY s.scheduled_at_utc DESC LIMIT 200");
+          } else if (actor.role === "staff" && actor.staff_level === "manager") {
+            rows = await all(db, "SELECT s.*, u.full_name AS player_name, u.ign AS player_ign, c.full_name AS creator_name FROM training_schedules s JOIN users u ON u.id=s.player_id JOIN users c ON c.id=s.created_by WHERE s.created_by=? OR s.player_id IN (SELECT id FROM users WHERE division_id=?) ORDER BY s.scheduled_at_utc DESC LIMIT 200", actor.id, actor.division_id);
+          } else if (actor.role === "player" || actor.role === "community") {
+            rows = await all(db, "SELECT s.*, u.full_name AS player_name, u.ign AS player_ign, c.full_name AS creator_name FROM training_schedules s JOIN users u ON u.id=s.player_id JOIN users c ON c.id=s.created_by WHERE s.player_id=? ORDER BY s.scheduled_at_utc DESC LIMIT 200", actor.id);
+          } else {
+            return json({ error: "Akses jadwal latihan tidak diizinkan" }, 403, origin);
+          }
+          return json(rows, 200, origin);
+        }
+
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const b = parsed.body || {};
+        const scheduleType = String(b.schedule_type || "self_training");
+        let playerId;
+        if (scheduleType === "manager_assigned") {
+          const manager = await requireManager();
+          if (manager.error) return manager.error;
+          playerId = Number(b.player_id);
+        } else if (scheduleType === "self_training") {
+          if (!["player", "community"].includes(actor.role)) return json({ error: "Hanya Player/Community yang dapat membuat jadwal latihan mandiri" }, 403, origin);
+          playerId = actor.id;
+        } else {
+          return json({ error: "Jenis jadwal tidak valid" }, 400, origin);
+        }
+        if (!Number.isInteger(playerId) || playerId <= 0) return json({ error: "Pilih pemain/anggota yang valid" }, 400, origin);
+        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community')").bind(playerId).first();
+        if (!target) return json({ error: "Pemain/anggota tidak ditemukan" }, 404, origin);
+        if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.staff_level !== "manager") {
+          return json({ error: "Hanya Manager/Admin yang dapat menetapkan jadwal" }, 403, origin);
+        }
+        const title = String(b.title || "").trim();
+        const trainingType = String(b.training_type || "").trim();
+        const description = String(b.description || "").trim();
+        const scheduledDate = new Date(String(b.scheduled_at_utc || ""));
+        const timezone = String(b.timezone || "Asia/Jakarta").trim();
+        const duration = Number(b.duration_minutes ?? 60);
+        try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date()); }
+        catch { return json({ error: "Zona waktu tidak valid" }, 400, origin); }
+        if (title.length < 3 || title.length > 100 || !trainingType || trainingType.length > 60 ||
+            description.length > 1000 || !Number.isFinite(scheduledDate.getTime()) ||
+            scheduledDate.getTime() < Date.now() - 60000 || scheduledDate.getTime() > Date.now() + 90 * 86400000 ||
+            !Number.isInteger(duration) || duration < 5 || duration > 480) {
+          return json({ error: "Data jadwal tidak valid. Jadwal harus 1-90 hari ke depan dan durasi 5-480 menit." }, 400, origin);
+        }
+        const scheduledAt = scheduledDate.toISOString();
+        const created = await db.prepare("INSERT INTO training_schedules (created_by, player_id, schedule_type, title, training_type, description, scheduled_at_utc, timezone, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(actor.id, playerId, scheduleType, title, trainingType, description || null, scheduledAt, timezone, duration).run();
+        const scheduleId = Number(created.meta?.last_row_id);
+        const offsets = [1440, 60, 15, 0];
+        const jobs = offsets.map(offset => db.prepare("INSERT OR IGNORE INTO training_reminder_jobs (schedule_id, user_id, reminder_offset_minutes, due_at_utc) VALUES (?, ?, ?, ?)")
+          .bind(scheduleId, playerId, offset, new Date(scheduledDate.getTime() - offset * 60000).toISOString()));
+        await db.batch(jobs);
+        await writeAudit({ actor, action: "training_schedule_create", entity: "training_schedule", entityId: scheduleId, summary: "Jadwal latihan dibuat", details: { player_id: playerId, schedule_type: scheduleType } });
+        return json({ id: scheduleId, message: "Jadwal latihan berhasil dibuat" }, 201, origin);
+      }
+
+      const trainingScheduleMatch = url.pathname.match(/^\\/api\\/training\\/schedules\\/(\\d+)$/);
+      if (trainingScheduleMatch && request.method === "PATCH") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const scheduleId = Number(trainingScheduleMatch[1]);
+        const schedule = await db.prepare("SELECT id, created_by, player_id, schedule_type, status FROM training_schedules WHERE id=?").bind(scheduleId).first();
+        if (!schedule) return json({ error: "Jadwal tidak ditemukan" }, 404, origin);
+        const isOwner = Number(schedule.player_id) === Number(actor.id) && ["player", "community"].includes(actor.role);
+        const isCreator = Number(schedule.created_by) === Number(actor.id) && actor.role === "staff" && actor.staff_level === "manager";
+        const isAdmin = actor.role === "admin";
+        if (!isOwner && !isCreator && !isAdmin) return json({ error: "Tidak memiliki akses ke jadwal ini" }, 403, origin);
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const nextStatus = String(parsed.body?.status || "");
+        if (!["completed", "cancelled"].includes(nextStatus)) return json({ error: "Status hanya dapat diubah menjadi completed atau cancelled" }, 400, origin);
+        await db.batch([
+          db.prepare("UPDATE training_schedules SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(nextStatus, scheduleId),
+          db.prepare("UPDATE training_reminder_jobs SET status='cancelled' WHERE schedule_id=? AND status='pending'").bind(scheduleId),
+          db.prepare("UPDATE whatsapp_message_outbox SET status='cancelled', updated_at=CURRENT_TIMESTAMP WHERE schedule_id=? AND status='pending'").bind(scheduleId)
+        ]);
+        await writeAudit({ actor, action: "training_schedule_status", entity: "training_schedule", entityId: scheduleId, summary: "Status jadwal latihan diperbarui", details: { status: nextStatus } });
+        return json({ message: "Status jadwal diperbarui" }, 200, origin);
+      }
+
+      if (url.pathname === "/api/training/reminder-preferences" && (request.method === "GET" || request.method === "PUT")) {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        if (request.method === "GET") {
+          const prefs = await db.prepare("SELECT enabled, remind_1440, remind_60, remind_15, remind_0 FROM training_reminder_preferences WHERE user_id=?").bind(actor.id).first();
+          return json(prefs || { enabled: 1, remind_1440: 1, remind_60: 1, remind_15: 1, remind_0: 1 }, 200, origin);
+        }
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const b = parsed.body || {};
+        const values = ["enabled", "remind_1440", "remind_60", "remind_15", "remind_0"].map(key => b[key] === undefined ? 1 : (b[key] === true || b[key] === 1 ? 1 : b[key] === false || b[key] === 0 ? 0 : -1));
+        if (values.some(value => value < 0)) return json({ error: "Preferensi pengingat tidak valid" }, 400, origin);
+        await db.prepare("INSERT INTO training_reminder_preferences (user_id, enabled, remind_1440, remind_60, remind_15, remind_0, updated_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled, remind_1440=excluded.remind_1440, remind_60=excluded.remind_60, remind_15=excluded.remind_15, remind_0=excluded.remind_0, updated_at=CURRENT_TIMESTAMP")
+          .bind(actor.id, ...values).run();
+        return json({ message: "Preferensi pengingat disimpan" }, 200, origin);
+      }
+
+      if (url.pathname === "/api/notifications" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const rows = await all(db, "SELECT id, notification_type, title, message, action_url, read_at, created_at FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 50", actor.id);
+        return json(rows, 200, origin);
+      }
+      const notificationReadMatch = url.pathname.match(/^\\/api\\/notifications\\/(\\d+)\\/read$/);
+      if (notificationReadMatch && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const result = await db.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?")
+          .bind(Number(notificationReadMatch[1]), actor.id).run();
+        if (!result.meta?.changes) return json({ error: "Notifikasi tidak ditemukan" }, 404, origin);
+        return json({ message: "Notifikasi ditandai dibaca" }, 200, origin);
+      }
+
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
