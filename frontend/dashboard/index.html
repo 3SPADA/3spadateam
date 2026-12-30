@@ -101,7 +101,16 @@
       </div>
     </div></div>
   </div>
-  <div style="margin-top:22px"><h4 style="margin-bottom:10px">Notification Center</h4><div id="training-notifications" style="display:grid;gap:9px"><p style="color:var(--muted)">Memuat notifikasi...</p></div></div>
+  <div style="margin-top:22px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h4 style="margin:0">Notification Center</h4>
+        <small id="training-notification-count" style="color:var(--muted)">Memuat status...</small>
+      </div>
+      <button type="button" class="hero-cta" id="training-notification-refresh" style="padding:7px 11px;font-size:11px">Muat ulang</button>
+    </div>
+    <div id="training-notifications" style="display:grid;gap:9px"><p style="color:var(--muted)">Memuat notifikasi...</p></div>
+  </div>
 </section>
 <div class="dash-card" style="margin-top:22px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3>Pengumuman Terbaru</h3><a href="../announcements/">Lihat semua</a></div><div id="announcements-list" style="margin-top:14px;display:flex;flex-direction:column;gap:14px"><p style="color:var(--muted)">Memuat pengumuman...</p></div></div>
 <section id="role-dashboard" class="dash-card" style="display:none;margin-top:22px"><div><span class="section-num" id="role-dashboard-kicker">OVERVIEW</span><h3 id="role-dashboard-title">Ringkasan Operasional</h3></div><div id="role-kpi-grid" class="stat-row" style="margin-top:18px"></div><div id="role-chart-grid" class="dash-grid" style="margin-top:18px"><div class="dash-card"><h3 id="role-chart-one-title">Grafik Performa</h3><canvas id="role-chart-one" height="150"></canvas></div><div class="dash-card"><h3 id="role-chart-two-title">Ringkasan Statistik</h3><canvas id="role-chart-two" height="150"></canvas></div></div><div id="staff-dashboard-note" style="display:none;margin-top:16px;color:var(--muted);font-size:13px;line-height:1.7"></div></section>
