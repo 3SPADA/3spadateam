@@ -1509,6 +1509,114 @@ export default {
         return json({ message: "Notifikasi ditandai dibaca" }, 200, origin);
       }
 
+      if (url.pathname === "/api/me/whatsapp" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const contact = await db.prepare("SELECT phone_e164, verified_at, opted_in_at, opted_out_at FROM whatsapp_contacts WHERE user_id=?").bind(actor.id).first();
+        const phone = contact?.phone_e164 || "";
+        const masked = phone ? phone.slice(0, 4) + "••••" + phone.slice(-3) : "";
+        return json({
+          phone_masked: masked,
+          verified: Boolean(contact?.verified_at),
+          opted_in: Boolean(contact?.opted_in_at && (!contact?.opted_out_at || contact.opted_out_at < contact.opted_in_at))
+        }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/whatsapp/verification" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const phone = String(parsed.body?.phone_e164 || "").trim();
+        const consent = parsed.body?.consent === true;
+        if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) return json({ error: "Nomor harus menggunakan format internasional E.164, contoh +6281234567890" }, 400, origin);
+        if (!consent) return json({ error: "Persetujuan menerima pengingat WhatsApp wajib diberikan" }, 400, origin);
+        const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
+        if (!/^v\\d+\\.\\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID ||
+            !env.WHATSAPP_OTP_SECRET || !env.WHATSAPP_OTP_TEMPLATE) {
+          return json({ error: "Integrasi WhatsApp staging belum dikonfigurasi oleh Admin" }, 503, origin);
+        }
+        const existing = await db.prepare("SELECT user_id FROM whatsapp_contacts WHERE phone_e164=? AND user_id<>?").bind(phone, actor.id).first();
+        if (existing) return json({ error: "Nomor WhatsApp tersebut sudah terhubung ke akun lain" }, 409, origin);
+        const rate = await db.prepare("SELECT COUNT(*) AS total, MAX(created_at) AS last_created FROM whatsapp_verification_challenges WHERE user_id=? AND created_at >= datetime('now','-1 hour')").bind(actor.id).first();
+        if (Number(rate?.total || 0) >= 5) return json({ error: "Batas permintaan kode tercapai. Coba lagi satu jam lagi." }, 429, origin);
+        if (rate?.last_created && Date.now() - new Date(String(rate.last_created).replace(" ", "T") + "Z").getTime() < 60000) {
+          return json({ error: "Tunggu satu menit sebelum meminta kode baru." }, 429, origin);
+        }
+        const random = new Uint32Array(1);
+        crypto.getRandomValues(random);
+        const otp = String(random[0] % 1000000).padStart(6, "0");
+        const key = await crypto.subtle.importKey("raw", encoder.encode(env.WHATSAPP_OTP_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(String(actor.id) + ":" + phone + ":" + otp));
+        const codeHash = b64url(digest);
+        const expiresAt = new Date(Date.now() + 5 * 60000).toISOString();
+        await db.batch([
+          db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND used_at IS NULL").bind(actor.id),
+          db.prepare("INSERT INTO whatsapp_verification_challenges (user_id, phone_e164, code_hash, expires_at) VALUES (?, ?, ?, ?)").bind(actor.id, phone, codeHash, expiresAt)
+        ]);
+        const sendResponse = await fetch("https://graph.facebook.com/" + apiVersion + "/" + encodeURIComponent(env.WHATSAPP_PHONE_NUMBER_ID) + "/messages", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: phone.slice(1),
+            type: "template",
+            template: {
+              name: env.WHATSAPP_OTP_TEMPLATE,
+              language: { code: env.WHATSAPP_OTP_TEMPLATE_LANGUAGE || "id" },
+              components: [{ type: "body", parameters: [{ type: "text", text: otp }] }]
+            }
+          })
+        });
+        const sendData = await sendResponse.json().catch(() => ({}));
+        if (!sendResponse.ok || !sendData.messages?.[0]?.id) {
+          await db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND code_hash=?").bind(actor.id, codeHash).run();
+          console.error("WhatsApp OTP send rejected:", Number(sendData?.error?.code || sendResponse.status));
+          return json({ error: "Meta belum menerima pesan verifikasi. Periksa template OTP dan konfigurasi WhatsApp Business." }, 502, origin);
+        }
+        return json({ message: "Kode verifikasi dikirim melalui WhatsApp. Kode berlaku 5 menit." }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/whatsapp/verify" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const otp = String(parsed.body?.code || "").trim();
+        if (!/^\\d{6}$/.test(otp)) return json({ error: "Kode verifikasi harus terdiri dari 6 angka" }, 400, origin);
+        if (!env.WHATSAPP_OTP_SECRET) return json({ error: "Verifikasi WhatsApp belum dikonfigurasi" }, 503, origin);
+        const now = new Date().toISOString();
+        const challenge = await db.prepare("SELECT id, phone_e164, code_hash, attempts FROM whatsapp_verification_challenges WHERE user_id=? AND used_at IS NULL AND expires_at>? ORDER BY id DESC LIMIT 1").bind(actor.id, now).first();
+        if (!challenge || Number(challenge.attempts) >= 5) return json({ error: "Kode tidak tersedia atau sudah kedaluwarsa. Minta kode baru." }, 400, origin);
+        const key = await crypto.subtle.importKey("raw", encoder.encode(env.WHATSAPP_OTP_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(String(actor.id) + ":" + challenge.phone_e164 + ":" + otp));
+        const candidate = b64url(digest);
+        let diff = candidate.length ^ String(challenge.code_hash).length;
+        for (let i = 0; i < Math.max(candidate.length, String(challenge.code_hash).length); i++) {
+          diff |= (candidate.charCodeAt(i) || 0) ^ (String(challenge.code_hash).charCodeAt(i) || 0);
+        }
+        if (diff !== 0) {
+          await db.prepare("UPDATE whatsapp_verification_challenges SET attempts=attempts+1, used_at=CASE WHEN attempts+1>=5 THEN CURRENT_TIMESTAMP ELSE used_at END WHERE id=?").bind(challenge.id).run();
+          return json({ error: "Kode verifikasi salah" }, 400, origin);
+        }
+        await db.batch([
+          db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL").bind(challenge.id),
+          db.prepare("INSERT INTO whatsapp_contacts (user_id, phone_e164, verified_at, opted_in_at, opted_out_at, consent_source, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 'dashboard_explicit_opt_in', CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET phone_e164=excluded.phone_e164, verified_at=CURRENT_TIMESTAMP, opted_in_at=CURRENT_TIMESTAMP, opted_out_at=NULL, consent_source=excluded.consent_source, updated_at=CURRENT_TIMESTAMP")
+            .bind(actor.id, challenge.phone_e164)
+        ]);
+        return json({ message: "Nomor WhatsApp berhasil diverifikasi. Pengingat WhatsApp aktif." }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/whatsapp/opt-out" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        await db.batch([
+          db.prepare("UPDATE whatsapp_contacts SET opted_out_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(actor.id),
+          db.prepare("UPDATE whatsapp_message_outbox SET status='cancelled', updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND status IN ('pending','failed')").bind(actor.id)
+        ]);
+        return json({ message: "Pengingat WhatsApp dinonaktifkan" }, 200, origin);
+      }
+
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
