@@ -412,7 +412,7 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
 
 async function deliverWhatsappOutbox(env, scheduledTime) {
   const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
-        if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID ||
+  if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     return { queued: 0, sent: 0, skipped: "provider_not_configured" };
   }
   const db = env.DB;
