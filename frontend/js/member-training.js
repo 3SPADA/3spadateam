@@ -123,6 +123,9 @@ window.initMemberTraining = async function(authHeaders, me) {
       const target = $('training-notifications');
       target.replaceChildren();
       if (!rows.length) { target.append(make('p', 'Belum ada notifikasi.', 'muted')); return; }
+      const unreadCount = rows.filter(item => !item.read_at).length;
+      const unreadLabel = $('training-notification-count');
+      if (unreadLabel) unreadLabel.textContent = unreadCount + ' belum dibaca';
       rows.forEach(item => {
         const card = make('div');
         card.style.cssText = 'padding:11px 13px;border:1px solid var(--line);background:#17171d;display:flex;justify-content:space-between;align-items:flex-start;gap:12px';
@@ -236,6 +239,13 @@ window.initMemberTraining = async function(authHeaders, me) {
       message('whatsapp-message', 'Pengingat WhatsApp dinonaktifkan.');
       await loadWhatsappStatus();
     } catch (error) { message('whatsapp-message', error.message, true); }
+    finally { button.disabled = false; }
+  });
+
+  $('training-notification-refresh')?.addEventListener('click', async () => {
+    const button = $('training-notification-refresh');
+    button.disabled = true;
+    try { await loadNotifications(); }
     finally { button.disabled = false; }
   });
 
