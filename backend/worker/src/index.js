@@ -1697,8 +1697,9 @@ export default {
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.profile_links, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
+        try { profile.profile_links = JSON.parse(profile.profile_links || "[]"); } catch { profile.profile_links = []; }
         return json(profile, 200, origin);
       }
 
@@ -1719,9 +1720,32 @@ export default {
         if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
         if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
         if (bio.length > 280) return json({ error: "Bio maksimal 280 karakter" }, 400, origin);
+        let profileLinksJson = null;
+        if (body.profile_links !== undefined) {
+          const allowedPlatforms = new Set(["instagram", "tiktok", "youtube", "twitch", "discord", "x", "facebook", "linkedin", "website"]);
+          if (!Array.isArray(body.profile_links) || body.profile_links.length > 5) return json({ error: "Maksimal 5 tautan profil" }, 400, origin);
+          const normalized = [];
+          const seenUrls = new Set();
+          for (const item of body.profile_links) {
+            if (!item || typeof item !== "object" || !allowedPlatforms.has(String(item.platform || ""))) return json({ error: "Platform tautan tidak valid" }, 400, origin);
+            const rawUrl = String(item.url || "").trim();
+            if (rawUrl.length > 500) return json({ error: "URL tautan terlalu panjang" }, 400, origin);
+            let parsedUrl;
+            try { parsedUrl = new URL(rawUrl); } catch { return json({ error: "Format URL tautan tidak valid" }, 400, origin); }
+            if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname || parsedUrl.username || parsedUrl.password ||
+                parsedUrl.hostname === "localhost" || !parsedUrl.hostname.includes(".")) {
+              return json({ error: "Tautan harus berupa alamat HTTPS publik yang valid" }, 400, origin);
+            }
+            const safeUrl = parsedUrl.toString();
+            if (seenUrls.has(safeUrl)) return json({ error: "Tautan yang sama tidak boleh ditambahkan dua kali" }, 400, origin);
+            seenUrls.add(safeUrl);
+            normalized.push({ platform: String(item.platform), url: safeUrl });
+          }
+          profileLinksJson = JSON.stringify(normalized);
+        }
         // photo_url/banner_url are changed only by the authenticated Storage upload endpoints.
-        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ?, bio = ? WHERE id = ?")
-          .bind(fullName, ign, gameRole, age, rank, bio || null, user.id).run();
+        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ?, bio = ?, profile_links = COALESCE(?, profile_links) WHERE id = ?")
+          .bind(fullName, ign, gameRole, age, rank, bio || null, profileLinksJson, user.id).run();
         return json({ message: "Profil diperbarui" }, 200, origin);
       }
 
