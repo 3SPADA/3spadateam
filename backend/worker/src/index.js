@@ -410,6 +410,70 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
   };
 }
 
+async function deliverWhatsappOutbox(env, scheduledTime) {
+  if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_API_VERSION) {
+    return { queued: 0, sent: 0, skipped: "provider_not_configured" };
+  }
+  const db = env.DB;
+  const now = new Date(scheduledTime || Date.now()).toISOString();
+  const rows = await all(db, `
+    SELECT o.id, o.user_id, o.schedule_id, o.template_name, o.language_code,
+      o.template_parameters, o.attempts, c.phone_e164
+    FROM whatsapp_message_outbox o
+    JOIN whatsapp_contacts c ON c.user_id=o.user_id
+    JOIN training_schedules s ON s.id=o.schedule_id
+    WHERE o.status='pending' AND o.next_attempt_at<=?
+      AND c.verified_at IS NOT NULL AND c.opted_in_at IS NOT NULL
+      AND (c.opted_out_at IS NULL OR c.opted_out_at<c.opted_in_at)
+      AND s.status='scheduled'
+    ORDER BY o.next_attempt_at ASC, o.id ASC
+    LIMIT 20
+  `, now);
+  let sent = 0;
+  for (const row of rows) {
+    const claim = await db.prepare("UPDATE whatsapp_message_outbox SET status='sending', attempts=attempts+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'")
+      .bind(row.id).run();
+    if (!claim.meta?.changes) continue;
+    try {
+      const params = JSON.parse(row.template_parameters || "[]");
+      if (!Array.isArray(params) || params.length > 5) throw new Error("invalid_template_parameters");
+      const response = await fetch("https://graph.facebook.com/" + env.WHATSAPP_API_VERSION + "/" + encodeURIComponent(env.WHATSAPP_PHONE_NUMBER_ID) + "/messages", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: String(row.phone_e164).replace(/^\\+/, ""),
+          type: "template",
+          template: {
+            name: row.template_name,
+            language: { code: row.language_code || "id" },
+            components: [{ type: "body", parameters: params.map(value => ({ type: "text", text: String(value).slice(0, 500) })) }]
+          }
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.messages?.[0]?.id) {
+        const errorCode = Number(data?.error?.code || response.status);
+        const attempts = Number(row.attempts || 0) + 1;
+        const retry = attempts >= 5 ? null : new Date(Date.now() + Math.min(60, 2 ** attempts) * 60000).toISOString();
+        await db.prepare("UPDATE whatsapp_message_outbox SET status=?, next_attempt_at=COALESCE(?, next_attempt_at), last_error_code=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'")
+          .bind(retry ? "pending" : "failed", retry, String(errorCode), row.id).run();
+        continue;
+      }
+      await db.prepare("UPDATE whatsapp_message_outbox SET status='sent', provider_message_id=?, sent_at=CURRENT_TIMESTAMP, last_error_code=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'")
+        .bind(String(data.messages[0].id), row.id).run();
+      sent++;
+    } catch (error) {
+      const attempts = Number(row.attempts || 0) + 1;
+      const retry = attempts >= 5 ? null : new Date(Date.now() + Math.min(60, 2 ** attempts) * 60000).toISOString();
+      await db.prepare("UPDATE whatsapp_message_outbox SET status=?, next_attempt_at=COALESCE(?, next_attempt_at), last_error_code='delivery_exception', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'")
+        .bind(retry ? "pending" : "failed", retry, row.id).run();
+      console.error("WhatsApp reminder delivery failed:", String(error?.message || error).slice(0, 120));
+    }
+  }
+  return { queued: rows.length, sent };
+}
+
 async function processTrainingReminders(env, scheduledTime) {
   const db = env.DB;
   const now = new Date(scheduledTime || Date.now()).toISOString();
@@ -475,7 +539,8 @@ async function processTrainingReminders(env, scheduledTime) {
     await db.batch(statements);
     processed++;
   }
-  return { due: dueJobs.length, processed };
+  const whatsapp = await deliverWhatsappOutbox(env, scheduledTime);
+  return { due: dueJobs.length, processed, whatsapp };
 }
 
 export default {
@@ -1529,10 +1594,10 @@ export default {
         if (parsed.error) return parsed.error;
         const phone = String(parsed.body?.phone_e164 || "").trim();
         const consent = parsed.body?.consent === true;
-        if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) return json({ error: "Nomor harus menggunakan format internasional E.164, contoh +6281234567890" }, 400, origin);
+        if (!/^\+[1-9]\d{7,14}$/.test(phone)) return json({ error: "Nomor harus menggunakan format internasional E.164, contoh +6281234567890" }, 400, origin);
         if (!consent) return json({ error: "Persetujuan menerima pengingat WhatsApp wajib diberikan" }, 400, origin);
         const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
-        if (!/^v\\d+\\.\\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID ||
+        if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID ||
             !env.WHATSAPP_OTP_SECRET || !env.WHATSAPP_OTP_TEMPLATE) {
           return json({ error: "Integrasi WhatsApp staging belum dikonfigurasi oleh Admin" }, 503, origin);
         }
@@ -1583,7 +1648,7 @@ export default {
         const parsed = await readBody();
         if (parsed.error) return parsed.error;
         const otp = String(parsed.body?.code || "").trim();
-        if (!/^\\d{6}$/.test(otp)) return json({ error: "Kode verifikasi harus terdiri dari 6 angka" }, 400, origin);
+        if (!/^\d{6}$/.test(otp)) return json({ error: "Kode verifikasi harus terdiri dari 6 angka" }, 400, origin);
         if (!env.WHATSAPP_OTP_SECRET) return json({ error: "Verifikasi WhatsApp belum dikonfigurasi" }, 503, origin);
         const now = new Date().toISOString();
         const challenge = await db.prepare("SELECT id, phone_e164, code_hash, attempts FROM whatsapp_verification_challenges WHERE user_id=? AND used_at IS NULL AND expires_at>? ORDER BY id DESC LIMIT 1").bind(actor.id, now).first();
