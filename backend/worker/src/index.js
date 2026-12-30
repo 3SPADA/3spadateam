@@ -527,7 +527,7 @@ async function processTrainingReminders(env, scheduledTime) {
         statements.push(db.prepare(`
           INSERT OR IGNORE INTO whatsapp_message_outbox
             (user_id, schedule_id, template_name, language_code, template_parameters, dedupe_key)
-          SELECT c.user_id, ?, ?, 'id',
+          SELECT c.user_id, ?, ?, ?,
             ?, ?
           FROM whatsapp_contacts c
           WHERE c.user_id = ?
@@ -537,6 +537,7 @@ async function processTrainingReminders(env, scheduledTime) {
         `).bind(
           job.schedule_id,
           env.WHATSAPP_TRAINING_TEMPLATE,
+          env.WHATSAPP_TRAINING_TEMPLATE_LANGUAGE || "id",
           JSON.stringify([job.title, formatted]),
           "training:" + job.schedule_id + ":" + job.reminder_offset_minutes + ":whatsapp",
           job.user_id
@@ -1518,7 +1519,7 @@ export default {
         const created = await db.prepare("INSERT INTO training_schedules (created_by, player_id, schedule_type, title, training_type, description, scheduled_at_utc, timezone, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
           .bind(actor.id, playerId, scheduleType, title, trainingType, description || null, scheduledAt, timezone, duration).run();
         const scheduleId = Number(created.meta?.last_row_id);
-        const offsets = [1440, 60, 15, 0];
+        const offsets = [1440, 60, 15, 0].filter(offset => scheduledDate.getTime() - offset * 60000 > Date.now());
         const jobs = offsets.map(offset => db.prepare("INSERT OR IGNORE INTO training_reminder_jobs (schedule_id, user_id, reminder_offset_minutes, due_at_utc) VALUES (?, ?, ?, ?)")
           .bind(scheduleId, playerId, offset, new Date(scheduledDate.getTime() - offset * 60000).toISOString()));
         await db.batch(jobs);
