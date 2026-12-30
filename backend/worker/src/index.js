@@ -410,6 +410,149 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
   };
 }
 
+async function deliverWhatsappOutbox(env, scheduledTime) {
+  const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
+  if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    return { queued: 0, sent: 0, skipped: "provider_not_configured" };
+  }
+  const db = env.DB;
+  await db.prepare(`UPDATE whatsapp_message_outbox
+    SET status='cancelled', updated_at=CURRENT_TIMESTAMP
+    WHERE status IN ('pending','failed')
+      AND (
+        EXISTS (SELECT 1 FROM whatsapp_contacts c WHERE c.user_id=whatsapp_message_outbox.user_id
+          AND (c.verified_at IS NULL OR c.opted_in_at IS NULL OR (c.opted_out_at IS NOT NULL AND c.opted_out_at>=c.opted_in_at)))
+        OR EXISTS (SELECT 1 FROM training_schedules s WHERE s.id=whatsapp_message_outbox.schedule_id AND s.status<>'scheduled')
+      )`).run();
+  const now = new Date(scheduledTime || Date.now()).toISOString();
+  const rows = await all(db, `
+    SELECT o.id, o.user_id, o.schedule_id, o.template_name, o.language_code,
+      o.template_parameters, o.attempts, c.phone_e164
+    FROM whatsapp_message_outbox o
+    JOIN whatsapp_contacts c ON c.user_id=o.user_id
+    JOIN training_schedules s ON s.id=o.schedule_id
+    WHERE o.status='pending' AND o.next_attempt_at<=?
+      AND c.verified_at IS NOT NULL AND c.opted_in_at IS NOT NULL
+      AND (c.opted_out_at IS NULL OR c.opted_out_at<c.opted_in_at)
+      AND s.status='scheduled'
+    ORDER BY o.next_attempt_at ASC, o.id ASC
+    LIMIT 20
+  `, now);
+  let sent = 0;
+  for (const row of rows) {
+    const claim = await db.prepare("UPDATE whatsapp_message_outbox SET status='sending', attempts=attempts+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'")
+      .bind(row.id).run();
+    if (!claim.meta?.changes) continue;
+    try {
+      const params = JSON.parse(row.template_parameters || "[]");
+      if (!Array.isArray(params) || params.length > 5) throw new Error("invalid_template_parameters");
+      const response = await fetch("https://graph.facebook.com/" + apiVersion + "/" + encodeURIComponent(env.WHATSAPP_PHONE_NUMBER_ID) + "/messages", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: String(row.phone_e164).replace(/^\+/, ""),
+          type: "template",
+          template: {
+            name: row.template_name,
+            language: { code: row.language_code || "id" },
+            components: [{ type: "body", parameters: params.map(value => ({ type: "text", text: String(value).slice(0, 500) })) }]
+          }
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.messages?.[0]?.id) {
+        const errorCode = Number(data?.error?.code || response.status);
+        const attempts = Number(row.attempts || 0) + 1;
+        const retry = attempts >= 5 ? null : new Date(Date.now() + Math.min(60, 2 ** attempts) * 60000).toISOString();
+        await db.prepare("UPDATE whatsapp_message_outbox SET status=?, next_attempt_at=COALESCE(?, next_attempt_at), last_error_code=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'")
+          .bind(retry ? "pending" : "failed", retry, String(errorCode), row.id).run();
+        continue;
+      }
+      await db.prepare("UPDATE whatsapp_message_outbox SET status='sent', provider_message_id=?, sent_at=CURRENT_TIMESTAMP, last_error_code=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'")
+        .bind(String(data.messages[0].id), row.id).run();
+      sent++;
+    } catch (error) {
+      const attempts = Number(row.attempts || 0) + 1;
+      const retry = attempts >= 5 ? null : new Date(Date.now() + Math.min(60, 2 ** attempts) * 60000).toISOString();
+      await db.prepare("UPDATE whatsapp_message_outbox SET status=?, next_attempt_at=COALESCE(?, next_attempt_at), last_error_code='delivery_exception', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'")
+        .bind(retry ? "pending" : "failed", retry, row.id).run();
+      console.error("WhatsApp reminder delivery failed:", String(error?.message || error).slice(0, 120));
+    }
+  }
+  return { queued: rows.length, sent };
+}
+
+async function processTrainingReminders(env, scheduledTime) {
+  const db = env.DB;
+  const now = new Date(scheduledTime || Date.now()).toISOString();
+  const dueJobs = await all(db, `
+    SELECT j.id, j.schedule_id, j.user_id, j.reminder_offset_minutes,
+      s.title, s.scheduled_at_utc, s.timezone
+    FROM training_reminder_jobs j
+    JOIN training_schedules s ON s.id = j.schedule_id
+    WHERE j.status = 'pending' AND j.due_at_utc <= ? AND s.status = 'scheduled'
+    ORDER BY j.due_at_utc ASC, j.id ASC
+    LIMIT 100
+  `, now);
+  let processed = 0;
+  for (const job of dueJobs) {
+    const prefs = await db.prepare("SELECT enabled, remind_1440, remind_60, remind_15, remind_0 FROM training_reminder_preferences WHERE user_id=?").bind(job.user_id).first();
+    const prefKey = ({ 1440: "remind_1440", 60: "remind_60", 15: "remind_15", 0: "remind_0" })[Number(job.reminder_offset_minutes)];
+    const enabled = (!prefs || Number(prefs.enabled) === 1) && (!prefs || Number(prefs[prefKey]) === 1);
+    const statements = [];
+    if (enabled) {
+      const when = new Date(job.scheduled_at_utc);
+      const formatted = new Intl.DateTimeFormat("id-ID", {
+        timeZone: job.timezone || "Asia/Jakarta",
+        dateStyle: "full", timeStyle: "short"
+      }).format(when);
+      const lead = Number(job.reminder_offset_minutes) === 0 ? "dimulai sekarang" :
+        Number(job.reminder_offset_minutes) === 1440 ? "dalam 24 jam" :
+        "dalam " + Number(job.reminder_offset_minutes) + " menit";
+      statements.push(db.prepare(`
+        INSERT OR IGNORE INTO notifications
+          (user_id, notification_type, title, message, action_url, dedupe_key)
+        VALUES (?, 'training_reminder', ?, ?, ?, ?)
+      `).bind(
+        job.user_id,
+        "Pengingat latihan",
+        "Jadwal " + job.title + " " + lead + " (" + formatted + ").",
+        "/dashboard/#training",
+        "training:" + job.schedule_id + ":" + job.reminder_offset_minutes + ":inapp"
+      ));
+      // Queue WhatsApp only for verified, explicitly opted-in numbers and when a
+      // reviewed template name is configured. The provider sender is a separate step.
+      if (env.WHATSAPP_TRAINING_TEMPLATE) {
+        statements.push(db.prepare(`
+          INSERT OR IGNORE INTO whatsapp_message_outbox
+            (user_id, schedule_id, template_name, language_code, template_parameters, dedupe_key)
+          SELECT c.user_id, ?, ?, ?,
+            ?, ?
+          FROM whatsapp_contacts c
+          WHERE c.user_id = ?
+            AND c.verified_at IS NOT NULL
+            AND c.opted_in_at IS NOT NULL
+            AND (c.opted_out_at IS NULL OR c.opted_out_at < c.opted_in_at)
+        `).bind(
+          job.schedule_id,
+          env.WHATSAPP_TRAINING_TEMPLATE,
+          env.WHATSAPP_TRAINING_TEMPLATE_LANGUAGE || "id",
+          JSON.stringify([job.title, formatted]),
+          "training:" + job.schedule_id + ":" + job.reminder_offset_minutes + ":whatsapp",
+          job.user_id
+        ));
+      }
+    }
+    statements.push(db.prepare("UPDATE training_reminder_jobs SET status=?, sent_at=? WHERE id=? AND status='pending'")
+      .bind(enabled ? "sent" : "cancelled", now, job.id));
+    await db.batch(statements);
+    processed++;
+  }
+  const whatsapp = await deliverWhatsappOutbox(env, scheduledTime);
+  return { due: dueJobs.length, processed, whatsapp };
+}
+
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
@@ -1308,11 +1451,255 @@ export default {
         return json({ message: "Gambar berhasil diunggah", url: publicUrl, type: kind }, 201, origin);
       }
 
+      if (url.pathname === "/api/training/players" && request.method === "GET") {
+        const manager = await requireManager();
+        if (manager.error) return manager.error;
+        const actor = manager.actor;
+        if (actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
+        const rows = actor.role === "admin"
+          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') ORDER BY full_name ASC")
+          : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND division_id=? ORDER BY full_name ASC", actor.division_id);
+        return json(rows, 200, origin);
+      }
+
+      // Personal training: every read/write is scoped to the authenticated owner or manager.
+      if (url.pathname === "/api/training/schedules" && (request.method === "GET" || request.method === "POST")) {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        if (request.method === "GET") {
+          let rows;
+          if (actor.role === "admin") {
+            rows = await all(db, "SELECT s.*, u.full_name AS player_name, u.ign AS player_ign, c.full_name AS creator_name FROM training_schedules s JOIN users u ON u.id=s.player_id JOIN users c ON c.id=s.created_by ORDER BY s.scheduled_at_utc DESC LIMIT 200");
+          } else if (actor.role === "staff" && actor.staff_level === "manager") {
+            rows = await all(db, "SELECT s.*, u.full_name AS player_name, u.ign AS player_ign, c.full_name AS creator_name FROM training_schedules s JOIN users u ON u.id=s.player_id JOIN users c ON c.id=s.created_by WHERE s.created_by=? OR s.player_id IN (SELECT id FROM users WHERE division_id=?) ORDER BY s.scheduled_at_utc DESC LIMIT 200", actor.id, actor.division_id);
+          } else if (actor.role === "player" || actor.role === "community") {
+            rows = await all(db, "SELECT s.*, u.full_name AS player_name, u.ign AS player_ign, c.full_name AS creator_name FROM training_schedules s JOIN users u ON u.id=s.player_id JOIN users c ON c.id=s.created_by WHERE s.player_id=? ORDER BY s.scheduled_at_utc DESC LIMIT 200", actor.id);
+          } else {
+            return json({ error: "Akses jadwal latihan tidak diizinkan" }, 403, origin);
+          }
+          return json(rows, 200, origin);
+        }
+
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const b = parsed.body || {};
+        const scheduleType = String(b.schedule_type || "self_training");
+        let playerId;
+        if (scheduleType === "manager_assigned") {
+          const manager = await requireManager();
+          if (manager.error) return manager.error;
+          playerId = Number(b.player_id);
+        } else if (scheduleType === "self_training") {
+          if (!["player", "community"].includes(actor.role)) return json({ error: "Hanya Player/Community yang dapat membuat jadwal latihan mandiri" }, 403, origin);
+          playerId = actor.id;
+        } else {
+          return json({ error: "Jenis jadwal tidak valid" }, 400, origin);
+        }
+        if (!Number.isInteger(playerId) || playerId <= 0) return json({ error: "Pilih pemain/anggota yang valid" }, 400, origin);
+        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community')").bind(playerId).first();
+        if (!target) return json({ error: "Pemain/anggota tidak ditemukan" }, 404, origin);
+        if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
+        if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id != null && Number(target.division_id) !== Number(actor.division_id)) return json({ error: "Manager hanya dapat menetapkan jadwal untuk anggota dalam divisinya" }, 403, origin);
+        if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.staff_level !== "manager") {
+          return json({ error: "Hanya Manager/Admin yang dapat menetapkan jadwal" }, 403, origin);
+        }
+        const title = String(b.title || "").trim();
+        const trainingType = String(b.training_type || "").trim();
+        const description = String(b.description || "").trim();
+        const scheduledDate = new Date(String(b.scheduled_at_utc || ""));
+        const timezone = String(b.timezone || "Asia/Jakarta").trim();
+        const duration = Number(b.duration_minutes ?? 60);
+        try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date()); }
+        catch { return json({ error: "Zona waktu tidak valid" }, 400, origin); }
+        if (title.length < 3 || title.length > 100 || !trainingType || trainingType.length > 60 ||
+            description.length > 1000 || !Number.isFinite(scheduledDate.getTime()) ||
+            scheduledDate.getTime() < Date.now() - 60000 || scheduledDate.getTime() > Date.now() + 90 * 86400000 ||
+            !Number.isInteger(duration) || duration < 5 || duration > 480) {
+          return json({ error: "Data jadwal tidak valid. Jadwal harus 1-90 hari ke depan dan durasi 5-480 menit." }, 400, origin);
+        }
+        const scheduledAt = scheduledDate.toISOString();
+        const created = await db.prepare("INSERT INTO training_schedules (created_by, player_id, schedule_type, title, training_type, description, scheduled_at_utc, timezone, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(actor.id, playerId, scheduleType, title, trainingType, description || null, scheduledAt, timezone, duration).run();
+        const scheduleId = Number(created.meta?.last_row_id);
+        const offsets = [1440, 60, 15, 0].filter(offset => scheduledDate.getTime() - offset * 60000 > Date.now());
+        const jobs = offsets.map(offset => db.prepare("INSERT OR IGNORE INTO training_reminder_jobs (schedule_id, user_id, reminder_offset_minutes, due_at_utc) VALUES (?, ?, ?, ?)")
+          .bind(scheduleId, playerId, offset, new Date(scheduledDate.getTime() - offset * 60000).toISOString()));
+        await db.batch(jobs);
+        await writeAudit({ actor, action: "training_schedule_create", entity: "training_schedule", entityId: scheduleId, summary: "Jadwal latihan dibuat", details: { player_id: playerId, schedule_type: scheduleType } });
+        return json({ id: scheduleId, message: "Jadwal latihan berhasil dibuat" }, 201, origin);
+      }
+
+      const trainingScheduleMatch = url.pathname.match(/^\/api\/training\/schedules\/(\d+)$/);
+      if (trainingScheduleMatch && request.method === "PATCH") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const scheduleId = Number(trainingScheduleMatch[1]);
+        const schedule = await db.prepare("SELECT id, created_by, player_id, schedule_type, status FROM training_schedules WHERE id=?").bind(scheduleId).first();
+        if (!schedule) return json({ error: "Jadwal tidak ditemukan" }, 404, origin);
+        const isOwner = Number(schedule.player_id) === Number(actor.id) && ["player", "community"].includes(actor.role);
+        const isCreator = Number(schedule.created_by) === Number(actor.id) && actor.role === "staff" && actor.staff_level === "manager";
+        const isAdmin = actor.role === "admin";
+        if (!isOwner && !isCreator && !isAdmin) return json({ error: "Tidak memiliki akses ke jadwal ini" }, 403, origin);
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const nextStatus = String(parsed.body?.status || "");
+        if (!["completed", "cancelled"].includes(nextStatus)) return json({ error: "Status hanya dapat diubah menjadi completed atau cancelled" }, 400, origin);
+        await db.batch([
+          db.prepare("UPDATE training_schedules SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(nextStatus, scheduleId),
+          db.prepare("UPDATE training_reminder_jobs SET status='cancelled' WHERE schedule_id=? AND status='pending'").bind(scheduleId),
+          db.prepare("UPDATE whatsapp_message_outbox SET status='cancelled', updated_at=CURRENT_TIMESTAMP WHERE schedule_id=? AND status='pending'").bind(scheduleId)
+        ]);
+        await writeAudit({ actor, action: "training_schedule_status", entity: "training_schedule", entityId: scheduleId, summary: "Status jadwal latihan diperbarui", details: { status: nextStatus } });
+        return json({ message: "Status jadwal diperbarui" }, 200, origin);
+      }
+
+      if (url.pathname === "/api/training/reminder-preferences" && (request.method === "GET" || request.method === "PUT")) {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        if (request.method === "GET") {
+          const prefs = await db.prepare("SELECT enabled, remind_1440, remind_60, remind_15, remind_0 FROM training_reminder_preferences WHERE user_id=?").bind(actor.id).first();
+          return json(prefs || { enabled: 1, remind_1440: 1, remind_60: 1, remind_15: 1, remind_0: 1 }, 200, origin);
+        }
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const b = parsed.body || {};
+        const values = ["enabled", "remind_1440", "remind_60", "remind_15", "remind_0"].map(key => b[key] === undefined ? 1 : (b[key] === true || b[key] === 1 ? 1 : b[key] === false || b[key] === 0 ? 0 : -1));
+        if (values.some(value => value < 0)) return json({ error: "Preferensi pengingat tidak valid" }, 400, origin);
+        await db.prepare("INSERT INTO training_reminder_preferences (user_id, enabled, remind_1440, remind_60, remind_15, remind_0, updated_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled, remind_1440=excluded.remind_1440, remind_60=excluded.remind_60, remind_15=excluded.remind_15, remind_0=excluded.remind_0, updated_at=CURRENT_TIMESTAMP")
+          .bind(actor.id, ...values).run();
+        return json({ message: "Preferensi pengingat disimpan" }, 200, origin);
+      }
+
+      if (url.pathname === "/api/notifications" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const rows = await all(db, "SELECT id, notification_type, title, message, action_url, read_at, created_at FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 50", actor.id);
+        return json(rows, 200, origin);
+      }
+      const notificationReadMatch = url.pathname.match(/^\/api\/notifications\/(\d+)\/read$/);
+      if (notificationReadMatch && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const result = await db.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?")
+          .bind(Number(notificationReadMatch[1]), actor.id).run();
+        if (!result.meta?.changes) return json({ error: "Notifikasi tidak ditemukan" }, 404, origin);
+        return json({ message: "Notifikasi ditandai dibaca" }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/whatsapp" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const contact = await db.prepare("SELECT phone_e164, verified_at, opted_in_at, opted_out_at FROM whatsapp_contacts WHERE user_id=?").bind(actor.id).first();
+        const phone = contact?.phone_e164 || "";
+        const masked = phone ? phone.slice(0, 4) + "••••" + phone.slice(-3) : "";
+        return json({
+          phone_masked: masked,
+          verified: Boolean(contact?.verified_at),
+          opted_in: Boolean(contact?.opted_in_at && (!contact?.opted_out_at || contact.opted_out_at < contact.opted_in_at))
+        }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/whatsapp/verification" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const phone = String(parsed.body?.phone_e164 || "").trim();
+        const consent = parsed.body?.consent === true;
+        if (!/^\+[1-9]\d{7,14}$/.test(phone)) return json({ error: "Nomor harus menggunakan format internasional E.164, contoh +6281234567890" }, 400, origin);
+        if (!consent) return json({ error: "Persetujuan menerima pengingat WhatsApp wajib diberikan" }, 400, origin);
+        const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
+        if (!/^v\d+\.\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID ||
+            !env.WHATSAPP_OTP_SECRET || !env.WHATSAPP_OTP_TEMPLATE) {
+          return json({ error: "Integrasi WhatsApp staging belum dikonfigurasi oleh Admin" }, 503, origin);
+        }
+        const existing = await db.prepare("SELECT user_id FROM whatsapp_contacts WHERE phone_e164=? AND user_id<>?").bind(phone, actor.id).first();
+        if (existing) return json({ error: "Nomor WhatsApp tersebut sudah terhubung ke akun lain" }, 409, origin);
+        const rate = await db.prepare("SELECT COUNT(*) AS total, MAX(created_at) AS last_created FROM whatsapp_verification_challenges WHERE user_id=? AND created_at >= datetime('now','-1 hour')").bind(actor.id).first();
+        if (Number(rate?.total || 0) >= 5) return json({ error: "Batas permintaan kode tercapai. Coba lagi satu jam lagi." }, 429, origin);
+        if (rate?.last_created && Date.now() - new Date(String(rate.last_created).replace(" ", "T") + "Z").getTime() < 60000) {
+          return json({ error: "Tunggu satu menit sebelum meminta kode baru." }, 429, origin);
+        }
+        const random = new Uint32Array(1);
+        crypto.getRandomValues(random);
+        const otp = String(random[0] % 1000000).padStart(6, "0");
+        const key = await crypto.subtle.importKey("raw", encoder.encode(env.WHATSAPP_OTP_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(String(actor.id) + ":" + phone + ":" + otp));
+        const codeHash = b64url(digest);
+        const expiresAt = new Date(Date.now() + 5 * 60000).toISOString();
+        await db.batch([
+          db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND used_at IS NULL").bind(actor.id),
+          db.prepare("INSERT INTO whatsapp_verification_challenges (user_id, phone_e164, code_hash, expires_at) VALUES (?, ?, ?, ?)").bind(actor.id, phone, codeHash, expiresAt)
+        ]);
+        const sendResponse = await fetch("https://graph.facebook.com/" + apiVersion + "/" + encodeURIComponent(env.WHATSAPP_PHONE_NUMBER_ID) + "/messages", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: phone.slice(1),
+            type: "template",
+            template: {
+              name: env.WHATSAPP_OTP_TEMPLATE,
+              language: { code: env.WHATSAPP_OTP_TEMPLATE_LANGUAGE || "id" },
+              components: [{ type: "body", parameters: [{ type: "text", text: otp }] }]
+            }
+          })
+        });
+        const sendData = await sendResponse.json().catch(() => ({}));
+        if (!sendResponse.ok || !sendData.messages?.[0]?.id) {
+          await db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND code_hash=?").bind(actor.id, codeHash).run();
+          console.error("WhatsApp OTP send rejected:", Number(sendData?.error?.code || sendResponse.status));
+          return json({ error: "Meta belum menerima pesan verifikasi. Periksa template OTP dan konfigurasi WhatsApp Business." }, 502, origin);
+        }
+        return json({ message: "Kode verifikasi dikirim melalui WhatsApp. Kode berlaku 5 menit." }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/whatsapp/verify" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        const parsed = await readBody();
+        if (parsed.error) return parsed.error;
+        const otp = String(parsed.body?.code || "").trim();
+        if (!/^\d{6}$/.test(otp)) return json({ error: "Kode verifikasi harus terdiri dari 6 angka" }, 400, origin);
+        if (!env.WHATSAPP_OTP_SECRET) return json({ error: "Verifikasi WhatsApp belum dikonfigurasi" }, 503, origin);
+        const now = new Date().toISOString();
+        const challenge = await db.prepare("SELECT id, phone_e164, code_hash, attempts FROM whatsapp_verification_challenges WHERE user_id=? AND used_at IS NULL AND expires_at>? ORDER BY id DESC LIMIT 1").bind(actor.id, now).first();
+        if (!challenge || Number(challenge.attempts) >= 5) return json({ error: "Kode tidak tersedia atau sudah kedaluwarsa. Minta kode baru." }, 400, origin);
+        const key = await crypto.subtle.importKey("raw", encoder.encode(env.WHATSAPP_OTP_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(String(actor.id) + ":" + challenge.phone_e164 + ":" + otp));
+        const candidate = b64url(digest);
+        let diff = candidate.length ^ String(challenge.code_hash).length;
+        for (let i = 0; i < Math.max(candidate.length, String(challenge.code_hash).length); i++) {
+          diff |= (candidate.charCodeAt(i) || 0) ^ (String(challenge.code_hash).charCodeAt(i) || 0);
+        }
+        if (diff !== 0) {
+          await db.prepare("UPDATE whatsapp_verification_challenges SET attempts=MIN(attempts+1,5), used_at=CASE WHEN attempts+1>=5 THEN CURRENT_TIMESTAMP ELSE used_at END WHERE id=?").bind(challenge.id).run();
+          return json({ error: "Kode verifikasi salah" }, 400, origin);
+        }
+        const consumed = await db.prepare("UPDATE whatsapp_verification_challenges SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND expires_at>?")
+          .bind(challenge.id, now).run();
+        if (!consumed.meta?.changes) return json({ error: "Kode sudah digunakan atau kedaluwarsa. Minta kode baru." }, 409, origin);
+        await db.prepare("INSERT INTO whatsapp_contacts (user_id, phone_e164, verified_at, opted_in_at, opted_out_at, consent_source, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL, 'dashboard_explicit_opt_in', CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET phone_e164=excluded.phone_e164, verified_at=CURRENT_TIMESTAMP, opted_in_at=CURRENT_TIMESTAMP, opted_out_at=NULL, consent_source=excluded.consent_source, updated_at=CURRENT_TIMESTAMP")
+          .bind(actor.id, challenge.phone_e164).run();
+        return json({ message: "Nomor WhatsApp berhasil diverifikasi. Pengingat WhatsApp aktif." }, 200, origin);
+      }
+
+      if (url.pathname === "/api/me/whatsapp/opt-out" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        await db.batch([
+          db.prepare("UPDATE whatsapp_contacts SET opted_out_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(actor.id),
+          db.prepare("UPDATE whatsapp_message_outbox SET status='cancelled', updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND status IN ('pending','failed')").bind(actor.id)
+        ]);
+        return json({ message: "Pengingat WhatsApp dinonaktifkan" }, 200, origin);
+      }
+
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.profile_links, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
+        try { profile.profile_links = JSON.parse(profile.profile_links || "[]"); } catch { profile.profile_links = []; }
         return json(profile, 200, origin);
       }
 
@@ -1333,9 +1720,32 @@ export default {
         if (rank && !VALID_RANKS.includes(rank)) return json({ error: "Rank tidak valid" }, 400, origin);
         if (age !== null && (!Number.isInteger(age) || age < 5 || age > 100)) return json({ error: "Usia tidak valid" }, 400, origin);
         if (bio.length > 280) return json({ error: "Bio maksimal 280 karakter" }, 400, origin);
+        let profileLinksJson = null;
+        if (body.profile_links !== undefined) {
+          const allowedPlatforms = new Set(["instagram", "tiktok", "youtube", "twitch", "discord", "x", "facebook", "linkedin", "website"]);
+          if (!Array.isArray(body.profile_links) || body.profile_links.length > 5) return json({ error: "Maksimal 5 tautan profil" }, 400, origin);
+          const normalized = [];
+          const seenUrls = new Set();
+          for (const item of body.profile_links) {
+            if (!item || typeof item !== "object" || !allowedPlatforms.has(String(item.platform || ""))) return json({ error: "Platform tautan tidak valid" }, 400, origin);
+            const rawUrl = String(item.url || "").trim();
+            if (rawUrl.length > 500) return json({ error: "URL tautan terlalu panjang" }, 400, origin);
+            let parsedUrl;
+            try { parsedUrl = new URL(rawUrl); } catch { return json({ error: "Format URL tautan tidak valid" }, 400, origin); }
+            if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname || parsedUrl.username || parsedUrl.password ||
+                parsedUrl.hostname === "localhost" || /\.(local|localhost|internal)$/i.test(parsedUrl.hostname) || !parsedUrl.hostname.includes(".") || /^[0-9.]+$/.test(parsedUrl.hostname) || parsedUrl.hostname.startsWith("[")) {
+              return json({ error: "Tautan harus berupa alamat HTTPS publik yang valid" }, 400, origin);
+            }
+            const safeUrl = parsedUrl.toString();
+            if (seenUrls.has(safeUrl)) return json({ error: "Tautan yang sama tidak boleh ditambahkan dua kali" }, 400, origin);
+            seenUrls.add(safeUrl);
+            normalized.push({ platform: String(item.platform), url: safeUrl });
+          }
+          profileLinksJson = JSON.stringify(normalized);
+        }
         // photo_url/banner_url are changed only by the authenticated Storage upload endpoints.
-        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ?, bio = ? WHERE id = ?")
-          .bind(fullName, ign, gameRole, age, rank, bio || null, user.id).run();
+        await db.prepare("UPDATE users SET full_name = ?, ign = ?, game_role = ?, age = ?, rank_tier = ?, bio = ?, profile_links = COALESCE(?, profile_links) WHERE id = ?")
+          .bind(fullName, ign, gameRole, age, rank, bio || null, profileLinksJson, user.id).run();
         return json({ message: "Profil diperbarui" }, 200, origin);
       }
 
@@ -1520,8 +1930,8 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, photo_url FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.profile_links, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, photo_url, profile_links FROM users WHERE role = 'community' ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
@@ -1535,12 +1945,14 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    try {
-      const result = await closeAttendanceThroughDate(env, controller.scheduledTime);
-      console.log("Attendance auto-close:", JSON.stringify(result));
-    } catch (error) {
-      console.error("Attendance auto-close failed:", error);
-      throw error;
-    }
+    const tasks = [
+      closeAttendanceThroughDate(env, controller.scheduledTime)
+        .then(result => console.log("Attendance auto-close:", JSON.stringify(result)))
+        .catch(error => { console.error("Attendance auto-close failed:", error); throw error; }),
+      processTrainingReminders(env, controller.scheduledTime)
+        .then(result => console.log("Training reminders:", JSON.stringify(result)))
+        .catch(error => { console.error("Training reminders failed:", error); throw error; })
+    ];
+    await Promise.all(tasks);
   }
 };

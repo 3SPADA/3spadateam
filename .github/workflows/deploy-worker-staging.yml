@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   deploy-staging:
-    if: github.ref == 'refs/heads/chore/clean-code-optimization' || github.ref == 'refs/heads/staging/integrate-profile-crop-bio'
+    if: github.ref == 'refs/heads/chore/clean-code-optimization' || github.ref == 'refs/heads/staging/integrate-profile-crop-bio' || github.ref == 'refs/heads/feat/personal-training-reminders'
     runs-on: ubuntu-latest
     environment:
       name: staging

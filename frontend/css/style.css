@@ -1142,3 +1142,6 @@ footer p{ font-size:13px; margin:0; }
 .roster-division-cards>.tc25-card-wrap{width:100%;max-width:320px;margin:0;}
 @media(max-width:700px){.roster-division-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),280px));gap:20px 14px;}}
 @media(max-width:480px){.roster-division-cards{grid-template-columns:minmax(0,1fr);}.roster-division-cards>.tc25-card-wrap{max-width:300px;margin-inline:auto;}}
+
+/* Personal training dashboard responsive layout */
+@media(max-width:680px){#training-form{grid-template-columns:1fr!important}#training-form .field{grid-column:1/-1}#training-panel .dash-grid{grid-template-columns:1fr}}

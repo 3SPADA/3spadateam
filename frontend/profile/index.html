@@ -20,6 +20,19 @@
 body.profile-modal-open,body.profile-crop-modal-open{overflow:hidden}
 .profile-identity-bio{max-width:620px;margin:0 0 10px;color:#d0c8ce;font:12px/1.55 "IBM Plex Sans",sans-serif;overflow-wrap:anywhere;white-space:pre-wrap}
 .profile-identity-bio:empty{display:none}
+.profile-identity-links{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.profile-identity-links[hidden]{display:none}
+.profile-social-link{display:inline-flex;align-items:center;min-height:29px;padding:6px 10px;border:1px solid #5a3540;border-radius:999px;background:#19141a;color:#ffd7df;text-decoration:none;font:600 10px 'IBM Plex Mono',monospace;transition:background .15s,border-color .15s}
+.profile-social-link:hover{background:#38202a;border-color:#ff3155}
+.profile-links-field{grid-column:1/-1!important}
+.profile-links-editor{display:grid;gap:8px}
+.profile-link-row{display:grid;grid-template-columns:145px minmax(0,1fr) 62px;gap:8px;align-items:center}
+.profile-link-row select,.profile-link-row input{width:100%;min-width:0;min-height:40px;padding:9px 10px;background:#202027;border:1px solid #454550;color:#fff;border-radius:6px;font:12px 'IBM Plex Sans',sans-serif}
+.profile-link-remove,.profile-link-add{min-height:38px;padding:8px 10px;border:1px solid #454550;background:#24242c;color:#fff;border-radius:6px;font:600 10px 'IBM Plex Mono',monospace;cursor:pointer}
+.profile-link-remove{color:#ff9cac}
+.profile-link-add{margin-top:8px;border-color:#7b2638;color:#ffd7df}
+.profile-link-add:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:480px){.profile-link-row{grid-template-columns:1fr 1fr 58px}.profile-link-row select,.profile-link-row input{font-size:11px}}
+
 .photo-crop-modal{display:none;position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.9);padding:18px;align-items:center;justify-content:center}
 .photo-crop-modal.is-open{display:flex}
 .photo-crop-dialog{width:min(100%,680px);max-height:94vh;overflow:auto;background:#111116;border:1px solid #454550;padding:18px;box-shadow:0 24px 90px #000b}
@@ -82,7 +95,7 @@ body.profile-modal-open,body.profile-crop-modal-open{overflow:hidden}
 @media(hover:none){.profile-media-edit{opacity:1;transform:none}}
 </style>
 <div class="profile-avatar-wrap"><div class="profile-avatar" id="identity-avatar">3S</div><button type="button" class="profile-media-edit" id="profile-photo-edit" aria-label="Ganti foto profil" title="Ganti foto profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
-<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-bio" id="identity-bio"></div><div class="profile-identity-meta">
+<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">Memuat profil...</div><div class="profile-identity-bio" id="identity-bio"></div><div class="profile-identity-links" id="identity-links" hidden></div><div class="profile-identity-meta">
 <div class="profile-identity-meta-account"><span id="identity-username">@—</span><span id="identity-game-id">ID GAME —</span></div>
 <div class="profile-identity-meta-competitive"><span id="identity-position" data-label="POSISI">—</span><span id="identity-division" data-label="DIVISI">—</span><span id="identity-rank" data-label="RANK">—</span></div>
 </div></div>
@@ -155,6 +168,12 @@ body.profile-modal-open,body.profile-crop-modal-open{overflow:hidden}
               <textarea id="profile-bio" rows="3" maxlength="280" placeholder="Ceritakan sedikit tentang dirimu, gaya bermain, atau targetmu di 3SPADA."></textarea>
               <small class="profile-readonly-hint"><span id="profile-bio-count">0</span>/280 karakter. Hindari membagikan nomor telepon, alamat, atau informasi pribadi sensitif.</small>
             </div>
+            <div class="field profile-links-field">
+              <label>Tautan Profil <small>(maksimal 5 tautan)</small></label>
+              <div id="profile-links-editor" class="profile-links-editor"></div>
+              <button type="button" id="profile-link-add" class="profile-link-add">+ Tambah Tautan</button>
+              <small class="profile-readonly-hint">Tambahkan akun sosial atau website yang ingin kamu tampilkan di profil. Gunakan URL HTTPS.</small>
+            </div>
             <div class="field">
               <label>Role</label>
               <div class="radio-group">
@@ -199,4 +218,4 @@ body.profile-modal-open,body.profile-crop-modal-open{overflow:hidden}
 <div class="photo-crop-modal" id="profile-photo-crop-modal" aria-hidden="true"><div class="photo-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="photo-crop-title"><div class="profile-edit-heading"><div><span class="profile-extra-kicker">PHOTO FRAMING</span><h2 id="photo-crop-title">Atur Foto Profil</h2><p style="color:#aaa;font-size:12px;margin:4px 0 0">Geser foto dan gunakan zoom agar subjek pas di dalam frame portrait 4:5.</p></div><button type="button" class="profile-edit-close" id="profile-photo-crop-close" aria-label="Tutup">×</button></div><div class="photo-crop-stage"><img id="profile-photo-crop-image" alt="Pratinjau crop foto"></div><div class="photo-crop-actions"><div class="photo-crop-tools"><button type="button" id="profile-photo-zoom-out">− Zoom</button><button type="button" id="profile-photo-zoom-in">+ Zoom</button><button type="button" id="profile-photo-crop-reset">Reset</button></div><div class="photo-crop-buttons"><button type="button" id="profile-photo-crop-cancel">Batal</button><button type="button" class="primary" id="profile-photo-crop-save">Gunakan Foto</button></div></div><div class="form-msg" id="profile-photo-crop-msg" aria-live="polite"></div></div></div>
 <footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer>
 <script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/auth-core.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script><script src="../js/account-profile.js"></script><script src="../js/chart-loader.js"></script><script src="../js/profile-performance.js"></script></body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script><script src="../js/account-profile.js?v=20261230-2"></script><script src="../js/chart-loader.js"></script><script src="../js/profile-performance.js"></script></body></html>

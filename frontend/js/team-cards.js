@@ -13,6 +13,21 @@
     const brandText=el('span','','3SPADA');brandText.append(el('small','','PLAYER PROFILE'));brand.append(brandText);
     const info=el('div','tc25-info');
     info.append(field('Nama lengkap',p.full_name),field('Username / IGN',p.ign ? '@'+p.ign : ''),field('Umur',p.age ? p.age+' tahun' : ''),field('Negara asal',p.country_name || p.country_code || ''));
+    const social=el('div','tc25-social-links');
+    let links=[];try{links=Array.isArray(p.profile_links)?p.profile_links:JSON.parse(p.profile_links||'[]')}catch{}
+    const labels={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',twitch:'Twitch',discord:'Discord',x:'X',facebook:'Facebook',linkedin:'LinkedIn',website:'Website'};
+    links.slice(0,5).forEach(item=>{
+      if(!item||!labels[item.platform])return;
+      try{
+        const target=new URL(item.url);
+        if(target.protocol!=='https:')return;
+        const a=el('a','tc25-social-link',labels[item.platform]);
+        a.href=target.href;a.target='_blank';a.rel='noopener noreferrer nofollow';
+        a.addEventListener('click',event=>event.stopPropagation());
+        social.append(a);
+      }catch{}
+    });
+    if(social.childElementCount)info.append(social);
     inner.append(corner,brand,info,el('div','tc25-card-hint','3SPADA ESPORTS'));
     face.append(inner);return face;
   }
