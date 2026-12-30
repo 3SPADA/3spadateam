@@ -49,3 +49,8 @@
 .roster-division-cards .tc25-card-wrap{width:100%;max-width:320px;margin:0;}
 @media(max-width:700px){.roster-division-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),280px));gap:20px 14px;}}
 @media(max-width:480px){.roster-division-cards{grid-template-columns:minmax(0,1fr);}.roster-division-cards .tc25-card-wrap{max-width:300px;margin-inline:auto;}}
+
+/* Member profile links */
+.tc25-social-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tc25-social-link{display:inline-flex;align-items:center;min-height:25px;padding:5px 8px;border:1px solid #7b2638;border-radius:999px;background:#21151b;color:#ffd7df;text-decoration:none;font:600 9px 'IBM Plex Mono',monospace;position:relative;z-index:5}
+.tc25-social-link:hover{background:#43202c;border-color:#ff3155;color:#fff}
