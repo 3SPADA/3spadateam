@@ -1376,6 +1376,16 @@ export default {
         return json({ message: "Gambar berhasil diunggah", url: publicUrl, type: kind }, 201, origin);
       }
 
+      if (url.pathname === "/api/training/players" && request.method === "GET") {
+        const manager = await requireManager();
+        if (manager.error) return manager.error;
+        const actor = manager.actor;
+        const rows = actor.role === "admin" || actor.division_id == null
+          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') ORDER BY full_name ASC")
+          : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND division_id=? ORDER BY full_name ASC", actor.division_id);
+        return json(rows, 200, origin);
+      }
+
       // Personal training: every read/write is scoped to the authenticated owner or manager.
       if (url.pathname === "/api/training/schedules" && (request.method === "GET" || request.method === "POST")) {
         const actor = await getAuthUser(request, env);
@@ -1412,6 +1422,7 @@ export default {
         if (!Number.isInteger(playerId) || playerId <= 0) return json({ error: "Pilih pemain/anggota yang valid" }, 400, origin);
         const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community')").bind(playerId).first();
         if (!target) return json({ error: "Pemain/anggota tidak ditemukan" }, 404, origin);
+        if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id != null && Number(target.division_id) !== Number(actor.division_id)) return json({ error: "Manager hanya dapat menetapkan jadwal untuk anggota dalam divisinya" }, 403, origin);
         if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.staff_level !== "manager") {
           return json({ error: "Hanya Manager/Admin yang dapat menetapkan jadwal" }, 403, origin);
         }
