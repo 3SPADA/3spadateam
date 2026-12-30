@@ -56,6 +56,35 @@
 <a class="dashboard-menu-card staff-only" id="card-announcements" href="../announcements/" style="display:none"><b>▤</b><strong>Kelola Pengumuman</strong><small>Publikasikan informasi</small></a>
 <a class="dashboard-menu-card staff-only" id="card-reports" href="../reports/" style="display:none"><b>▥</b><strong>Laporan Performa Tim</strong><small>Pantau performa anggota</small></a>
 </div>
+<section id="training-panel" class="dash-card" style="margin-top:22px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
+    <div><span class="section-num">PERSONAL TRAINING</span><h3>Jadwal Latihan</h3><p style="color:var(--muted);font-size:13px">Atur latihan mandiri atau pantau jadwal yang diberikan Manager.</p></div>
+    <div id="training-role-note" style="font-size:12px;color:var(--muted)"></div>
+  </div>
+  <form id="training-form" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px">
+    <label class="field" id="training-target-wrap" style="display:none;grid-column:1/-1">Pilih pemain/anggota
+      <select id="training-target" required><option value="">Memuat anggota...</option></select>
+    </label>
+    <label class="field">Nama latihan<input id="training-title" maxlength="100" required placeholder="Contoh: Finishing & positioning"></label>
+    <label class="field">Jenis latihan<select id="training-type"><option value="Teknik">Teknik</option><option value="Taktik">Taktik</option><option value="Fisik">Fisik</option><option value="Mental">Mental</option><option value="Review">Review pertandingan</option><option value="Lainnya">Lainnya</option></select></label>
+    <label class="field">Tanggal & waktu<input id="training-time" type="datetime-local" required></label>
+    <label class="field">Durasi (menit)<input id="training-duration" type="number" min="5" max="480" value="60" required></label>
+    <label class="field" style="grid-column:1/-1">Catatan / instruksi<textarea id="training-description" rows="2" maxlength="1000" placeholder="Target latihan, materi, atau instruksi tambahan"></textarea></label>
+    <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="hero-cta" type="submit" id="training-submit">Simpan Jadwal</button><span id="training-form-message" role="status" style="font-size:13px;color:var(--muted)"></span></div>
+  </form>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:24px">
+    <div><h4 style="margin-bottom:10px">Jadwal Saya / Tim</h4><div id="training-list" style="display:grid;gap:10px"><p style="color:var(--muted)">Memuat jadwal...</p></div></div>
+    <div><h4 style="margin-bottom:10px">Pengingat Latihan</h4><div id="training-preferences" style="display:grid;gap:9px;font-size:13px">
+      <label><input type="checkbox" id="reminder-enabled" checked> Aktifkan pengingat</label>
+      <label><input type="checkbox" id="reminder-1440" checked> 24 jam sebelumnya</label>
+      <label><input type="checkbox" id="reminder-60" checked> 60 menit sebelumnya</label>
+      <label><input type="checkbox" id="reminder-15" checked> 15 menit sebelumnya</label>
+      <label><input type="checkbox" id="reminder-0" checked> Saat latihan dimulai</label>
+      <button type="button" class="hero-cta" id="reminder-save" style="justify-self:start">Simpan Pengingat</button><span id="reminder-message" role="status" style="color:var(--muted)"></span>
+    </div></div>
+  </div>
+  <div style="margin-top:22px"><h4 style="margin-bottom:10px">Notification Center</h4><div id="training-notifications" style="display:grid;gap:9px"><p style="color:var(--muted)">Memuat notifikasi...</p></div></div>
+</section>
 <div class="dash-card" style="margin-top:22px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3>Pengumuman Terbaru</h3><a href="../announcements/">Lihat semua</a></div><div id="announcements-list" style="margin-top:14px;display:flex;flex-direction:column;gap:14px"><p style="color:var(--muted)">Memuat pengumuman...</p></div></div>
 <section id="role-dashboard" class="dash-card" style="display:none;margin-top:22px"><div><span class="section-num" id="role-dashboard-kicker">OVERVIEW</span><h3 id="role-dashboard-title">Ringkasan Operasional</h3></div><div id="role-kpi-grid" class="stat-row" style="margin-top:18px"></div><div id="role-chart-grid" class="dash-grid" style="margin-top:18px"><div class="dash-card"><h3 id="role-chart-one-title">Grafik Performa</h3><canvas id="role-chart-one" height="150"></canvas></div><div class="dash-card"><h3 id="role-chart-two-title">Ringkasan Statistik</h3><canvas id="role-chart-two" height="150"></canvas></div></div><div id="staff-dashboard-note" style="display:none;margin-top:16px;color:var(--muted);font-size:13px;line-height:1.7"></div></section>
 </div></section></main></div>
@@ -74,6 +103,7 @@
 <script src="../js/member-announcements.js"></script>
 <script src="../js/chart-loader.js"></script>
 <script src="../js/member-role-dashboard.js"></script>
+<script src="../js/member-training.js?v=20261230-1"></script>
 <script src="../js/member-core.js?v=20261228-split1"></script>
 </body>
 </html>
