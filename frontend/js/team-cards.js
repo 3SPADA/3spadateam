@@ -27,7 +27,12 @@
     }
     country.append(document.createTextNode(p.country_name || (p.country_code||'Negara belum diisi')));
     const photoArea=el('div','tc25-photo-area');
-    if(!p.photo_url){
+    if(p.photo_url){
+      const pop=el('div','tc25-popout');
+      const img=el('img','tc25-popout-image');
+      img.src=p.photo_url;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;
+      pop.append(img);photoArea.append(pop);
+    }else{
       const initials=(p.full_name||'3SPADA').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase();
       photoArea.append(el('div','tc25-avatar',initials));
     }
@@ -40,12 +45,6 @@
     create(p){
       const wrap=el('div','tc25-card-wrap');wrap.tabIndex=0;wrap.dataset.playerName=p.full_name||'pemain';wrap.setAttribute('role','button');wrap.setAttribute('aria-label','Buka profil '+(p.full_name||'pemain'));wrap.setAttribute('aria-pressed','false');
       const card=el('div','tc25-card');card.append(faceFront(p),faceBack(p));
-      if(p.photo_url){
-        const pop=el('div','tc25-popout');
-        const img=el('img','tc25-popout-image');
-        img.src=p.photo_url;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;
-        pop.append(img);card.append(pop);
-      }
       wrap.append(card);
       return wrap;
     }
