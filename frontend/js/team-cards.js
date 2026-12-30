@@ -27,18 +27,21 @@
     }
     country.append(document.createTextNode(p.country_name || (p.country_code||'Negara belum diisi')));
     const photoArea=el('div','tc25-photo-area');
+    let pop=null;
     if(p.photo_url){
-      const pop=el('div','tc25-popout');
+      pop=el('div','tc25-popout');
       const img=el('img','tc25-popout-image');
       img.src=p.photo_url;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;
-      pop.append(img);photoArea.append(pop);
+      pop.append(img);
     }else{
       const initials=(p.full_name||'3SPADA').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase();
       photoArea.append(el('div','tc25-avatar',initials));
     }
     const plate=el('div','tc25-plate',p.ign||p.full_name||'3SPADA Member');
     plate.append(el('small','',((p.game_role||(p.role==='staff'?'STAFF':'PLAYER'))+'').toUpperCase()));
-    inner.append(corner,brand,country,photoArea,plate,el('div','tc25-card-hint','CLICK TO REVEAL PROFILE'));
+    inner.append(corner,brand,country);
+    if(pop) inner.append(pop);
+    inner.append(photoArea,plate,el('div','tc25-card-hint','CLICK TO REVEAL PROFILE'));
     face.append(inner);return face;
   }
   window.TeamCards={
