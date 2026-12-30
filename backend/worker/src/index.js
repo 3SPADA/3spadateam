@@ -410,6 +410,74 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
   };
 }
 
+async function processTrainingReminders(env, scheduledTime) {
+  const db = env.DB;
+  const now = new Date(scheduledTime || Date.now()).toISOString();
+  const dueJobs = await all(db, `
+    SELECT j.id, j.schedule_id, j.user_id, j.reminder_offset_minutes,
+      s.title, s.scheduled_at_utc, s.timezone
+    FROM training_reminder_jobs j
+    JOIN training_schedules s ON s.id = j.schedule_id
+    WHERE j.status = 'pending' AND j.due_at_utc <= ? AND s.status = 'scheduled'
+    ORDER BY j.due_at_utc ASC, j.id ASC
+    LIMIT 100
+  `, now);
+  let processed = 0;
+  for (const job of dueJobs) {
+    const prefs = await db.prepare("SELECT enabled, remind_1440, remind_60, remind_15, remind_0 FROM training_reminder_preferences WHERE user_id=?").bind(job.user_id).first();
+    const prefKey = ({ 1440: "remind_1440", 60: "remind_60", 15: "remind_15", 0: "remind_0" })[Number(job.reminder_offset_minutes)];
+    const enabled = (!prefs || Number(prefs.enabled) === 1) && (!prefs || Number(prefs[prefKey]) === 1);
+    const statements = [];
+    if (enabled) {
+      const when = new Date(job.scheduled_at_utc);
+      const formatted = new Intl.DateTimeFormat("id-ID", {
+        timeZone: job.timezone || "Asia/Jakarta",
+        dateStyle: "full", timeStyle: "short"
+      }).format(when);
+      const lead = Number(job.reminder_offset_minutes) === 0 ? "dimulai sekarang" :
+        Number(job.reminder_offset_minutes) === 1440 ? "dalam 24 jam" :
+        "dalam " + Number(job.reminder_offset_minutes) + " menit";
+      statements.push(db.prepare(`
+        INSERT OR IGNORE INTO notifications
+          (user_id, notification_type, title, message, action_url, dedupe_key)
+        VALUES (?, 'training_reminder', ?, ?, ?, ?)
+      `).bind(
+        job.user_id,
+        "Pengingat latihan",
+        "Jadwal " + job.title + " " + lead + " (" + formatted + ").",
+        "/dashboard/#training",
+        "training:" + job.schedule_id + ":" + job.reminder_offset_minutes + ":inapp"
+      ));
+      // Queue WhatsApp only for verified, explicitly opted-in numbers and when a
+      // reviewed template name is configured. The provider sender is a separate step.
+      if (env.WHATSAPP_TRAINING_TEMPLATE) {
+        statements.push(db.prepare(`
+          INSERT OR IGNORE INTO whatsapp_message_outbox
+            (user_id, schedule_id, template_name, language_code, template_parameters, dedupe_key)
+          SELECT c.user_id, ?, ?, 'id',
+            ?, ?
+          FROM whatsapp_contacts c
+          WHERE c.user_id = ?
+            AND c.verified_at IS NOT NULL
+            AND c.opted_in_at IS NOT NULL
+            AND (c.opted_out_at IS NULL OR c.opted_out_at < c.opted_in_at)
+        `).bind(
+          job.schedule_id,
+          env.WHATSAPP_TRAINING_TEMPLATE,
+          JSON.stringify([job.title, formatted]),
+          "training:" + job.schedule_id + ":" + job.reminder_offset_minutes + ":whatsapp",
+          job.user_id
+        ));
+      }
+    }
+    statements.push(db.prepare("UPDATE training_reminder_jobs SET status=?, sent_at=? WHERE id=? AND status='pending'")
+      .bind(enabled ? "sent" : "cancelled", now, job.id));
+    await db.batch(statements);
+    processed++;
+  }
+  return { due: dueJobs.length, processed };
+}
+
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
@@ -1657,12 +1725,14 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    try {
-      const result = await closeAttendanceThroughDate(env, controller.scheduledTime);
-      console.log("Attendance auto-close:", JSON.stringify(result));
-    } catch (error) {
-      console.error("Attendance auto-close failed:", error);
-      throw error;
-    }
+    const tasks = [
+      closeAttendanceThroughDate(env, controller.scheduledTime)
+        .then(result => console.log("Attendance auto-close:", JSON.stringify(result)))
+        .catch(error => { console.error("Attendance auto-close failed:", error); throw error; }),
+      processTrainingReminders(env, controller.scheduledTime)
+        .then(result => console.log("Training reminders:", JSON.stringify(result)))
+        .catch(error => { console.error("Training reminders failed:", error); throw error; })
+    ];
+    await Promise.all(tasks);
   }
 };
