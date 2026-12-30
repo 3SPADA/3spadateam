@@ -1733,7 +1733,7 @@ export default {
             let parsedUrl;
             try { parsedUrl = new URL(rawUrl); } catch { return json({ error: "Format URL tautan tidak valid" }, 400, origin); }
             if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname || parsedUrl.username || parsedUrl.password ||
-                parsedUrl.hostname === "localhost" || !parsedUrl.hostname.includes(".")) {
+                parsedUrl.hostname === "localhost" || /\.(local|localhost|internal)$/i.test(parsedUrl.hostname) || !parsedUrl.hostname.includes(".") || /^[0-9.]+$/.test(parsedUrl.hostname) || parsedUrl.hostname.startsWith("[")) {
               return json({ error: "Tautan harus berupa alamat HTTPS publik yang valid" }, 400, origin);
             }
             const safeUrl = parsedUrl.toString();
