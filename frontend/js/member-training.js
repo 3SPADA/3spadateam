@@ -132,6 +132,12 @@ window.initMemberTraining = async function(authHeaders, me) {
         const copy = make('div');
         copy.append(make('strong', item.title), make('p', item.message));
         copy.lastChild.style.cssText = 'font-size:12px;color:var(--muted);margin-top:4px';
+        if (typeof item.action_url === 'string' && item.action_url.startsWith('/') && !item.action_url.startsWith('//')) {
+          const action = make('a', 'Lihat jadwal latihan');
+          action.href = item.action_url;
+          action.style.cssText = 'display:inline-block;margin-top:7px;font-size:12px;color:var(--accent,#f0c45c);text-decoration:underline';
+          copy.append(action);
+        }
         const date = make('small', new Date(item.created_at.replace(' ', 'T') + (item.created_at.endsWith('Z') ? '' : 'Z')).toLocaleString('id-ID'));
         date.style.color = 'var(--muted)';
         copy.append(date);
