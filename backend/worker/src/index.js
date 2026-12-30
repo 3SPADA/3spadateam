@@ -411,10 +411,19 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
 }
 
 async function deliverWhatsappOutbox(env, scheduledTime) {
-  if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_API_VERSION) {
+  const apiVersion = String(env.WHATSAPP_API_VERSION || "v27.0");
+  if (!/^v\\d+\\.\\d+$/.test(apiVersion) || !env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     return { queued: 0, sent: 0, skipped: "provider_not_configured" };
   }
   const db = env.DB;
+  await db.prepare(`UPDATE whatsapp_message_outbox
+    SET status='cancelled', updated_at=CURRENT_TIMESTAMP
+    WHERE status IN ('pending','failed')
+      AND (
+        EXISTS (SELECT 1 FROM whatsapp_contacts c WHERE c.user_id=whatsapp_message_outbox.user_id
+          AND (c.verified_at IS NULL OR c.opted_in_at IS NULL OR (c.opted_out_at IS NOT NULL AND c.opted_out_at>=c.opted_in_at)))
+        OR EXISTS (SELECT 1 FROM training_schedules s WHERE s.id=whatsapp_message_outbox.schedule_id AND s.status<>'scheduled')
+      )`).run();
   const now = new Date(scheduledTime || Date.now()).toISOString();
   const rows = await all(db, `
     SELECT o.id, o.user_id, o.schedule_id, o.template_name, o.language_code,
@@ -437,12 +446,12 @@ async function deliverWhatsappOutbox(env, scheduledTime) {
     try {
       const params = JSON.parse(row.template_parameters || "[]");
       if (!Array.isArray(params) || params.length > 5) throw new Error("invalid_template_parameters");
-      const response = await fetch("https://graph.facebook.com/" + env.WHATSAPP_API_VERSION + "/" + encodeURIComponent(env.WHATSAPP_PHONE_NUMBER_ID) + "/messages", {
+      const response = await fetch("https://graph.facebook.com/" + apiVersion + "/" + encodeURIComponent(env.WHATSAPP_PHONE_NUMBER_ID) + "/messages", {
         method: "POST",
         headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
         body: JSON.stringify({
           messaging_product: "whatsapp",
-          to: String(row.phone_e164).replace(/^\\+/, ""),
+          to: String(row.phone_e164).replace(/^\+/, ""),
           type: "template",
           template: {
             name: row.template_name,
