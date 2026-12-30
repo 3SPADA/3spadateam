@@ -1441,7 +1441,7 @@ export default {
         return json({ id: scheduleId, message: "Jadwal latihan berhasil dibuat" }, 201, origin);
       }
 
-      const trainingScheduleMatch = url.pathname.match(/^\\/api\\/training\\/schedules\\/(\\d+)$/);
+      const trainingScheduleMatch = url.pathname.match(/^\/api\/training\/schedules\/(\d+)$/);
       if (trainingScheduleMatch && request.method === "PATCH") {
         const actor = await getAuthUser(request, env);
         if (!actor) return json({ error: "Belum login" }, 401, origin);
@@ -1488,7 +1488,7 @@ export default {
         const rows = await all(db, "SELECT id, notification_type, title, message, action_url, read_at, created_at FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 50", actor.id);
         return json(rows, 200, origin);
       }
-      const notificationReadMatch = url.pathname.match(/^\\/api\\/notifications\\/(\\d+)\\/read$/);
+      const notificationReadMatch = url.pathname.match(/^\/api\/notifications\/(\d+)\/read$/);
       if (notificationReadMatch && request.method === "POST") {
         const actor = await getAuthUser(request, env);
         if (!actor) return json({ error: "Belum login" }, 401, origin);
