@@ -193,5 +193,51 @@ window.initMemberTraining = async function(authHeaders, me) {
     finally { button.disabled = false; }
   });
 
-  await Promise.all([loadSchedules(), loadPreferences(), loadNotifications()]);
+  const loadWhatsappStatus = async () => {
+    try {
+      const status = await api('/me/whatsapp');
+      $('whatsapp-status').textContent = status.verified && status.opted_in
+        ? 'Aktif dan terverifikasi: ' + status.phone_masked
+        : status.verified ? 'Nomor terverifikasi, pengingat sedang nonaktif.' : 'Belum terhubung. Verifikasi nomor untuk mengaktifkan pengingat.';
+    } catch (error) { message('whatsapp-status', error.message, true); }
+  };
+
+  $('whatsapp-send-code').addEventListener('click', async () => {
+    const button = $('whatsapp-send-code');
+    button.disabled = true;
+    try {
+      const phone = $('whatsapp-phone').value.trim();
+      await api('/me/whatsapp/verification', { method:'POST', body:JSON.stringify({
+        phone_e164:phone,
+        consent:$('whatsapp-consent').checked
+      })});
+      message('whatsapp-message', 'Kode OTP dikirim. Periksa WhatsApp dan masukkan kode dalam 5 menit.');
+    } catch (error) { message('whatsapp-message', error.message, true); }
+    finally { button.disabled = false; }
+  });
+
+  $('whatsapp-verify').addEventListener('click', async () => {
+    const button = $('whatsapp-verify');
+    button.disabled = true;
+    try {
+      await api('/me/whatsapp/verify', { method:'POST', body:JSON.stringify({ code:$('whatsapp-code').value.trim() })});
+      message('whatsapp-message', 'Nomor berhasil diverifikasi. Pengingat WhatsApp aktif.');
+      $('whatsapp-code').value = '';
+      await loadWhatsappStatus();
+    } catch (error) { message('whatsapp-message', error.message, true); }
+    finally { button.disabled = false; }
+  });
+
+  $('whatsapp-optout').addEventListener('click', async () => {
+    const button = $('whatsapp-optout');
+    button.disabled = true;
+    try {
+      await api('/me/whatsapp/opt-out', { method:'POST', body:JSON.stringify({})});
+      message('whatsapp-message', 'Pengingat WhatsApp dinonaktifkan.');
+      await loadWhatsappStatus();
+    } catch (error) { message('whatsapp-message', error.message, true); }
+    finally { button.disabled = false; }
+  });
+
+  await Promise.all([loadSchedules(), loadPreferences(), loadNotifications(), loadWhatsappStatus()]);
 };
