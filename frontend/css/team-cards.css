@@ -32,9 +32,8 @@
 @media(max-width:430px){.tc25-card-wrap{max-width:300px}.tc25-info{top:27%;gap:7px}.tc25-field{min-height:47px}.tc25-field strong{font-size:17px}}
 
 
-/* Portrait stays inside the clipped front-face photo viewport.
-   It is nested inside .tc25-inner so the face and inner overflow masks always contain it. */
-.tc25-photo-area{overflow:hidden;clip-path:polygon(9% 0,91% 0,100% 6%,100% 94%,91% 100%,9% 100%,0 94%,0 6%);isolation:isolate}
+/* Portrait is a child of .tc25-inner, whose overflow and inherited clip-path
+   enforce the actual card-frame boundary without 3D clipping leaks. */
 .tc25-popout{position:absolute;z-index:5;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;overflow:hidden;transform:none;transform-style:flat;backface-visibility:hidden}
 .tc25-popout-image{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center bottom;transform:none;filter:none;backface-visibility:hidden}
 
