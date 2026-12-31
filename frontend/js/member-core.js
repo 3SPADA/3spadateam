@@ -22,6 +22,7 @@ if (dashRoot) {
       if (!meRes.ok) throw new Error('Gagal memuat profil akun');
 
       const me = await meRes.json();
+      if (me.role === 'journalist') { window.location.replace('../journalist/'); return; }
       if ($('dash-name')) $('dash-name').textContent = me.full_name || me.username || 'Player';
       if ($('welcome-name')) $('welcome-name').textContent = me.full_name || me.username;
 
