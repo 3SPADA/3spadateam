@@ -404,7 +404,7 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
         INSERT INTO attendance (user_id, session_date, status, note)
         SELECT u.id, ?, 'alpha', 'Otomatis: tidak ada HADIR atau IZIN sampai sesi ditutup.'
         FROM users u
-        WHERE u.role IN ('player','community')
+        WHERE u.role IN ('player','community') AND u.is_journalist=0
           AND date(u.created_at) <= ?
           AND NOT EXISTS (
             SELECT 1 FROM attendance a
@@ -1577,7 +1577,7 @@ export default {
         const actor = manager.actor;
         if (actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
         const rows = actor.role === "admin"
-          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') ORDER BY full_name ASC")
+          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND is_journalist=0 AND is_journalist=0 ORDER BY full_name ASC")
           : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND division_id=? ORDER BY full_name ASC", actor.division_id);
         return json(rows, 200, origin);
       }
@@ -1616,7 +1616,7 @@ export default {
           return json({ error: "Jenis jadwal tidak valid" }, 400, origin);
         }
         if (!Number.isInteger(playerId) || playerId <= 0) return json({ error: "Pilih pemain/anggota yang valid" }, 400, origin);
-        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community')").bind(playerId).first();
+        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community') AND is_journalist=0").bind(playerId).first();
         if (!target) return json({ error: "Pemain/anggota tidak ditemukan" }, 404, origin);
         if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
         if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id != null && Number(target.division_id) !== Number(actor.division_id)) return json({ error: "Manager hanya dapat menetapkan jadwal untuk anggota dalam divisinya" }, 403, origin);
@@ -2161,7 +2161,7 @@ export default {
       if (careerAdminMatch && ["GET","POST","DELETE"].includes(request.method)) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const memberId = Number(careerAdminMatch[1]), kind = careerAdminMatch[2], recordId = careerAdminMatch[3] ? Number(careerAdminMatch[3]) : null;
-        const member = await db.prepare("SELECT id, role FROM users WHERE id=? AND role IN ('player','community')").bind(memberId).first();
+        const member = await db.prepare("SELECT id, role FROM users WHERE id=? AND role IN ('player','community') AND is_journalist=0").bind(memberId).first();
         if (!member) return json({ error: "Anggota tidak ditemukan" }, 404, origin);
         const table = kind === "competitions" ? "member_competition_history" : "member_achievements";
         if (request.method === "GET") {
