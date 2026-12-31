@@ -1032,6 +1032,46 @@ export default {
           return json({ message: "Cerita komunitas dihapus" }, 200, origin);
         }
       }
+      // News CMS: only admins may create or change articles; public reads are published-only.
+      const newsAdminPath = url.pathname.match(/^\/api\/admin\/news(?:\/(\d+))?$/);
+      if (newsAdminPath) {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const articleId = newsAdminPath[1] ? Number(newsAdminPath[1]) : null;
+        if (request.method === "GET" && !articleId) {
+          const articles = await all(db, "SELECT id, title, slug, summary, body, cover_url, category, status, published_at, created_at, updated_at FROM news_articles ORDER BY updated_at DESC, id DESC");
+          return json({ articles }, 200, origin);
+        }
+        if (request.method === "POST" || request.method === "PUT") {
+          if ((request.method === "POST" && articleId) || (request.method === "PUT" && !articleId)) return json({ error: "Rute artikel tidak valid" }, 400, origin);
+          const parsed = await readBody(); if (parsed.error) return parsed.error;
+          const b = parsed.body || {};
+          const title = String(b.title || "").trim(), slug = String(b.slug || "").trim().toLowerCase();
+          const summary = String(b.summary || "").trim(), body = String(b.body || "").trim();
+          const cover = String(b.cover_url || "").trim(), category = String(b.category || "Berita").trim();
+          const status = String(b.status || "draft").trim();
+          const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+          const validCover = !cover || (/^https:\/\//i.test(cover) && cover.length <= 1000);
+          if (!title || title.length > 180 || !validSlug || summary.length > 500 || !body || body.length > 20000 || category.length > 60 || !["draft","published","archived"].includes(status) || !validCover) return json({ error: "Artikel tidak valid. Periksa judul, slug, ringkasan, isi, kategori, status, dan URL cover HTTPS." }, 400, origin);
+          const duplicate = await db.prepare("SELECT id FROM news_articles WHERE slug = ? AND id != ?").bind(slug, articleId || 0).first();
+          if (duplicate) return json({ error: "Slug artikel sudah digunakan." }, 409, origin);
+          const publishedAt = status === "published" ? (b.published_at || new Date().toISOString()) : null;
+          if (request.method === "POST") {
+            const result = await db.prepare("INSERT INTO news_articles (title, slug, summary, body, cover_url, category, status, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(title, slug, summary || null, body, cover || null, category, status, publishedAt).run();
+            await writeAudit({ actor: auth.actor, action: "news_article_create", entity: "news_article", entityId: result.meta.last_row_id, summary: "Artikel berita dibuat" });
+            return json({ id: result.meta.last_row_id, message: "Artikel berhasil dibuat." }, 201, origin);
+          }
+          const result = await db.prepare("UPDATE news_articles SET title=?, slug=?, summary=?, body=?, cover_url=?, category=?, status=?, published_at=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(title, slug, summary || null, body, cover || null, category, status, publishedAt, articleId).run();
+          if (!result.meta.changes) return json({ error: "Artikel tidak ditemukan." }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "news_article_update", entity: "news_article", entityId: articleId, summary: "Artikel berita diperbarui" });
+          return json({ message: "Artikel berhasil diperbarui." }, 200, origin);
+        }
+        if (request.method === "DELETE" && articleId) {
+          const result = await db.prepare("DELETE FROM news_articles WHERE id=?").bind(articleId).run();
+          if (!result.meta.changes) return json({ error: "Artikel tidak ditemukan." }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "news_article_delete", entity: "news_article", entityId: articleId, summary: "Artikel berita dihapus" });
+          return json({ message: "Artikel berhasil dihapus." }, 200, origin);
+        }
+      }
       // Division management API. Each user has one division_id at most.
       if (url.pathname === "/api/divisions" && request.method === "GET") {
         const rows = await all(db, "SELECT d.id, d.name, d.slug, d.description, d.logo_url, d.color, d.sort_order, COUNT(u.id) AS member_count FROM divisions d LEFT JOIN users u ON u.division_id = d.id WHERE d.status = 'active' GROUP BY d.id ORDER BY d.sort_order, d.name");
@@ -1959,6 +1999,11 @@ export default {
           growth,
           period_months: months
         }, 200, origin);
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/news") {
+        const rows = await all(db, "SELECT id, title, slug, summary, body, cover_url, category, published_at FROM news_articles WHERE status='published' AND published_at IS NOT NULL ORDER BY published_at DESC, id DESC LIMIT 50");
+        return json(rows, 200, origin);
       }
 
       if (request.method === "GET" && url.pathname === "/api/community-stories") {
