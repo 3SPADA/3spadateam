@@ -30,3 +30,14 @@ body{background:radial-gradient(ellipse at 72% 0%,rgba(116,18,38,.16),transparen
  .arena-card{padding:15px}
  .arena-chart{height:185px}
 }
+
+/* Profile hub: mobile bottom navigation */
+@media(max-width:680px){
+ body{padding-bottom:76px}
+ .dashboard-shell .dashboard-sidebar{position:fixed!important;z-index:9000;left:0;right:0;bottom:0;top:auto!important;width:100%!important;height:auto!important;padding:7px 8px calc(7px + env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;background:rgba(14,14,19,.97)!important;border:0!important;border-top:1px solid #39313a!important;box-shadow:0 -10px 30px #0008;backdrop-filter:blur(14px)}
+ .dashboard-sidebar .sidebar-brand,.dashboard-sidebar .sidebar-label,.dashboard-sidebar .sidebar-spacer,.dashboard-sidebar .side-link[href*="attendance-section"],.dashboard-sidebar .side-link[href*="performance-section"]{display:none!important}
+ .dashboard-sidebar .side-link{justify-content:center;min-height:48px;padding:8px 3px!important;border:0!important;border-radius:7px;font-size:10px!important;white-space:nowrap}
+ .profile-identity{padding-bottom:62px!important}
+ .profile-identity-actions{left:14px;right:14px;top:auto;bottom:12px;justify-content:flex-start}
+ .profile-edit-cta,.profile-public-cta{min-height:36px;padding:8px 10px;font-size:9px}
+}

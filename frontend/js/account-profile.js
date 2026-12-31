@@ -253,6 +253,9 @@ if (profileForm) {
       const me = await res.json();
       if (!res.ok) throw new Error(me.error || 'Gagal memuat akun');
       _currentPhotoUrl = me.photo_url || null;
+      const publicProfileLink = document.getElementById("profile-public-open");
+      if (publicProfileLink && me.username) publicProfileLink.href = "../u/?username=" + encodeURIComponent(me.username);
+      else if (publicProfileLink) publicProfileLink.hidden = true;
       if (profileForm) {
         document.getElementById('profile-name').value = me.full_name || '';
         document.getElementById('profile-ign').value = me.ign || '';
