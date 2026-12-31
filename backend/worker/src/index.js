@@ -1924,6 +1924,85 @@ export default {
         return json({ managed: rows.length > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
       }
 
+      // Public member profile: explicit allowlist only; never expose account/security fields.
+      const publicProfileMatch = url.pathname.match(/^\\/api\\/public\\/profile\\/([a-zA-Z0-9._-]{2,40})(?:\\/(followers|following|follow|visit))?$/);
+      if (publicProfileMatch) {
+        const profileUsername = publicProfileMatch[1].toLowerCase();
+        const action = publicProfileMatch[2] || "";
+        const target = await db.prepare(
+          "SELECT u.id, u.username, u.full_name, u.role, u.game_role, u.rank_tier, u.ign, u.photo_url, u.banner_url, u.bio, u.profile_links, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id=u.division_id WHERE lower(u.username)=? AND u.role IN ('player','community')"
+        ).bind(profileUsername).first();
+        // Uniform 404 for unavailable, ineligible, or non-public account types.
+        if (!target) return json({ error: "Profil tidak ditemukan" }, 404, origin);
+
+        if (action === "visit" && request.method === "POST") {
+          const parsed = await readBody();
+          if (parsed.error) return parsed.error;
+          const visitKey = String(parsed.body?.visit_key || "");
+          if (!/^[a-zA-Z0-9_-]{20,120}$/.test(visitKey)) return json({ error: "Visitor key tidak valid" }, 400, origin);
+          const digest = await crypto.subtle.digest("SHA-256", encoder.encode("3spada-profile-visitor:" + visitKey));
+          const visitorHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+          await db.prepare("INSERT INTO profile_visits (profile_user_id, visitor_hash, first_seen_at, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(profile_user_id, visitor_hash) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP")
+            .bind(target.id, visitorHash).run();
+          return json({ message: "Kunjungan tercatat" }, 200, origin);
+        }
+
+        if (action === "follow" && (request.method === "POST" || request.method === "DELETE")) {
+          const actor = await getAuthUser(request, env);
+          if (!actor) return json({ error: "Login diperlukan untuk mengikuti profil" }, 401, origin);
+          if (actor.id === target.id) return json({ error: "Kamu tidak dapat mengikuti profil sendiri" }, 400, origin);
+          if (!["player", "community"].includes(actor.role)) return json({ error: "Akun ini tidak dapat menggunakan Follow" }, 403, origin);
+          if (request.method === "POST") {
+            await db.prepare("INSERT INTO profile_follows (follower_user_id, followed_user_id) VALUES (?, ?) ON CONFLICT(follower_user_id, followed_user_id) DO NOTHING")
+              .bind(actor.id, target.id).run();
+          } else {
+            await db.prepare("DELETE FROM profile_follows WHERE follower_user_id=? AND followed_user_id=?")
+              .bind(actor.id, target.id).run();
+          }
+          const counts = await db.prepare("SELECT (SELECT COUNT(*) FROM profile_follows WHERE followed_user_id=?) AS followers_count, (SELECT COUNT(*) FROM profile_follows WHERE follower_user_id=?) AS following_count")
+            .bind(target.id, target.id).first();
+          return json({ following: request.method === "POST", ...counts }, 200, origin);
+        }
+
+        if ((action === "followers" || action === "following") && request.method === "GET") {
+          const actor = await getAuthUser(request, env);
+          const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 30));
+          const cursor = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+          const relation = action === "followers" ? "follower_user_id" : "followed_user_id";
+          const join = action === "followers" ? "followed_user_id" : "follower_user_id";
+          const rows = await all(db,
+            "SELECT u.username, u.ign, u.full_name, u.photo_url FROM profile_follows f JOIN users u ON u.id=f." + relation +
+            " WHERE f." + join + "=? AND u.role IN ('player','community') ORDER BY f.created_at DESC LIMIT ? OFFSET ?",
+            target.id, limit, cursor);
+          return json({ users: rows, limit, offset: cursor }, 200, origin);
+        }
+
+        if (!action && request.method === "GET") {
+          const actor = await getAuthUser(request, env);
+          const counts = await db.prepare(
+            "SELECT (SELECT COUNT(*) FROM profile_visits WHERE profile_user_id=?) AS visitors_count, (SELECT COUNT(*) FROM profile_follows WHERE followed_user_id=?) AS followers_count, (SELECT COUNT(*) FROM profile_follows WHERE follower_user_id=?) AS following_count"
+          ).bind(target.id, target.id, target.id).first();
+          const following = actor && actor.id !== target.id
+            ? Boolean(await db.prepare("SELECT 1 AS yes FROM profile_follows WHERE follower_user_id=? AND followed_user_id=?").bind(actor.id, target.id).first())
+            : false;
+          let links = [];
+          try { links = JSON.parse(target.profile_links || "[]"); } catch { links = []; }
+          return json({
+            profile: {
+              username: target.username, full_name: target.full_name, ign: target.ign,
+              role: target.role, game_role: target.game_role, rank: target.rank_tier,
+              photo_url: target.photo_url, banner_url: target.banner_url, bio: target.bio,
+              profile_links: Array.isArray(links) ? links : [], division_name: target.division_name,
+              joined_at: target.joined_at, visitors_count: counts?.visitors_count || 0,
+              followers_count: counts?.followers_count || 0, following_count: counts?.following_count || 0,
+              is_following: following,
+              team_history: [], competition_history: [], achievements: [], last_tournament: null
+            }
+          }, 200, origin);
+        }
+        return json({ error: "Metode tidak diizinkan" }, 405, origin);
+      }
+
       const publicQueries = {
         "/api/events": "SELECT id, event_date, name, location, tag FROM events ORDER BY event_date ASC",
         "/api/team-matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
