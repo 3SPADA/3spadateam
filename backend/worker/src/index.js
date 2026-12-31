@@ -653,7 +653,7 @@ export default {
         if (request.method === "GET" && target === "all") {
           const managerAuth = await requireManager();
           if (managerAuth.error) return managerAuth.error;
-          return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.defense, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
+          return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.defense, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') AND u.is_journalist=0 ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
         }
         if (request.method === "POST" && !target) {
           const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
@@ -666,7 +666,7 @@ export default {
           }
           const defense = Number(b.defense);
           if (!Number.isInteger(defense) || defense < 0 || defense > 9999) return json({ error: "Jumlah aksi defense tidak valid" }, 400, origin);
-          const targetUser = await db.prepare("SELECT id, game_role, division_id FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          const targetUser = await db.prepare("SELECT id, game_role, division_id FROM users WHERE id = ? AND role IN ('player','community') AND is_journalist=0").bind(userId).first();
           if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
           if (auth.actor.role === "staff" && auth.actor.staff_level !== "manager" &&
               (auth.actor.division_id == null || Number(targetUser.division_id) !== Number(auth.actor.division_id))) {
@@ -1577,8 +1577,8 @@ export default {
         const actor = manager.actor;
         if (actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
         const rows = actor.role === "admin"
-          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND is_journalist=0 AND is_journalist=0 ORDER BY full_name ASC")
-          : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND division_id=? ORDER BY full_name ASC", actor.division_id);
+          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND is_journalist=0 ORDER BY full_name ASC")
+          : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND is_journalist=0 AND division_id=? ORDER BY full_name ASC", actor.division_id);
         return json(rows, 200, origin);
       }
 
