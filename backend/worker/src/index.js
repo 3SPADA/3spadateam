@@ -1943,7 +1943,7 @@ export default {
             const prefix = "/storage/v1/object/public/" + bucket + "/";
             const path = old.pathname.startsWith(prefix) ? decodeURIComponent(old.pathname.slice(prefix.length)) : "";
             if (old.origin === new URL(env.SUPABASE_URL).origin && !old.search && !old.hash &&
-                new RegExp("^users/" + actor.id + "/tournaments/last-[0-9]+-[0-9a-f-]+\\\\.(jpg|png|webp)$","i").test(path)) {
+                new RegExp("^users/" + actor.id + "/tournaments/last-[0-9]+-[0-9a-f-]+\\.(jpg|png|webp)$","i").test(path)) {
               const encoded = path.split("/").map(encodeURIComponent).join("/");
               await fetch(env.SUPABASE_URL.replace(/\\/$/,"") + "/storage/v1/object/" + bucket + "/" + encoded,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
             }
@@ -1998,7 +1998,7 @@ export default {
           try{
             const old=new URL(previous.image_url),expected=new URL(env.SUPABASE_URL).origin,prefix="/storage/v1/object/public/"+bucket+"/";
             const oldPath=old.pathname.startsWith(prefix)?decodeURIComponent(old.pathname.slice(prefix.length)):"";
-            if(old.origin===expected&&!old.search&&!old.hash&&new RegExp("^users/"+actor.id+"/tournaments/last-[0-9]+-[0-9a-f-]+\\\\.(jpg|png|webp)$","i").test(oldPath)){
+            if(old.origin===expected&&!old.search&&!old.hash&&new RegExp("^users/"+actor.id+"/tournaments/last-[0-9]+-[0-9a-f-]+\\.(jpg|png|webp)$","i").test(oldPath)){
               const encodedOld=oldPath.split("/").map(encodeURIComponent).join("/");
               await fetch(env.SUPABASE_URL.replace(/\\/$/,"")+"/storage/v1/object/"+bucket+"/"+encodedOld,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
             }
