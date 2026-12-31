@@ -84,6 +84,26 @@ function allowedOrigin(request, env) {
   return !origin || allowed.includes(origin) ? (origin || "*") : null;
 }
 
+function normalizeChallongeUrl(value, { allowLegacyHttp = false } = {}) {
+  try {
+    const parsed = new URL(String(value || "").trim());
+    const secureProtocol = parsed.protocol === "https:" || (allowLegacyHttp && parsed.protocol === "http:");
+    if (!secureProtocol || !/(^|\.)challonge\.com$/i.test(parsed.hostname) ||
+        parsed.username || parsed.password || !parsed.pathname.split("/").filter(Boolean).length) {
+      return "";
+    }
+    const slug = parsed.pathname.split("/").filter(Boolean).pop();
+    if (!slug || slug.toLowerCase() === "id") return "";
+    // Strip query strings and fragments so credentials cannot leak to public clients.
+    parsed.protocol = "https:";
+    parsed.search = "";
+    parsed.hash = "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
+}
+
 async function readLimitedBody(request, maxBytes) {
   const declaredLength = request.headers.get("Content-Length");
   if (declaredLength !== null) {
@@ -1252,13 +1272,12 @@ export default {
         try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const bracketUrl = String(body.url || "").trim();
         if (bracketUrl.length > 2048) return json({ error: "URL bracket terlalu panjang" }, 400, origin);
-        if (bracketUrl) {
-          let parsed;
-          try { parsed = new URL(bracketUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
-          if (!["http:", "https:"].includes(parsed.protocol)) return json({ error: "URL bracket harus menggunakan HTTP atau HTTPS" }, 400, origin);
+        const normalizedBracketUrl = bracketUrl ? normalizeChallongeUrl(bracketUrl) : "";
+        if (bracketUrl && !normalizedBracketUrl) {
+          return json({ error: "Gunakan URL HTTPS turnamen Challonge yang valid tanpa parameter tambahan." }, 400, origin);
         }
         await db.prepare("INSERT INTO site_content (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-          .bind("community_bracket_url", bracketUrl).run();
+          .bind("community_bracket_url", normalizedBracketUrl).run();
         await writeAudit({
           actor: auth.actor,
           action: "community_bracket_update",
@@ -1792,11 +1811,9 @@ export default {
 
       if (request.method === "GET" && url.pathname === "/api/community-bracket/data") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = ?").bind("community_bracket_url").first();
-        const sourceUrl = String(row?.value || "").trim();
+        const sourceUrl = normalizeChallongeUrl(row?.value, { allowLegacyHttp: true });
         if (!sourceUrl) return json({ url: "" }, 200, origin);
-        let source;
-        try { source = new URL(sourceUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
-        if (!/(^|\.)challonge\.com$/i.test(source.hostname)) return json({ error: "Saat ini native bracket 3SPADA mendukung sumber Challonge." }, 422, origin);
+        const source = new URL(sourceUrl);
         if (!env.CHALLONGE_API_KEY) return json({ error: "Challonge API v1 key belum dikonfigurasi" }, 503, origin);
         const slug = source.pathname.split("/").filter(Boolean).pop();
         if (!slug || slug.toLowerCase() === "id") return json({ error: "ID turnamen Challonge tidak ditemukan" }, 400, origin);
@@ -1850,7 +1867,7 @@ export default {
           order: item.suggested_play_order || item.match_number || 0
         }));
         return json({
-          url: sourceUrl,
+          url: source.toString(),
           tournament: {
             name: tournament.name || "Community Tournament",
             state: tournament.state || "",
@@ -1864,7 +1881,7 @@ export default {
 
       if (request.method === "GET" && url.pathname === "/api/community-bracket") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = ?").bind("community_bracket_url").first();
-        return json({ url: row?.value || "" }, 200, origin);
+        return json({ url: normalizeChallongeUrl(row?.value, { allowLegacyHttp: true }) }, 200, origin);
       }
 
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {

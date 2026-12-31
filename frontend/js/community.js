@@ -317,7 +317,7 @@ async function commLoadBracket() {
     }
     let parsed;
     try { parsed = new URL(rawUrl); } catch { throw new Error('URL bracket tidak valid'); }
-    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('URL bracket harus menggunakan HTTPS atau HTTP');
+    if (parsed.protocol !== 'https:' || !/(^|\.)challonge\.com$/i.test(parsed.hostname)) throw new Error('Sumber bracket harus berupa URL HTTPS dari Challonge.');
     title.textContent = String(config.title || 'COMMUNITY TOURNAMENT').slice(0, 80);
     open.href = parsed.href;
     open.hidden = false;
