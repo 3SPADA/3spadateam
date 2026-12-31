@@ -1945,7 +1945,7 @@ export default {
             if (old.origin === new URL(env.SUPABASE_URL).origin && !old.search && !old.hash &&
                 new RegExp("^users/" + actor.id + "/tournaments/last-[0-9]+-[0-9a-f-]+\\.(jpg|png|webp)$","i").test(path)) {
               const encoded = path.split("/").map(encodeURIComponent).join("/");
-              await fetch(env.SUPABASE_URL.replace(/\\/$/,"") + "/storage/v1/object/" + bucket + "/" + encoded,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
+              await fetch(env.SUPABASE_URL.replace(/\/$/,"") + "/storage/v1/object/" + bucket + "/" + encoded,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
             }
           } catch (error) { console.warn("Last Tournament image cleanup skipped:", String(error?.message||error).slice(0,120)); }
         }
@@ -1982,10 +1982,10 @@ export default {
         const bucket=env.SUPABASE_PROFILE_BUCKET||"profile-staging";
         const objectPath="users/"+actor.id+"/tournaments/last-"+Date.now()+"-"+crypto.randomUUID()+"."+extension;
         const encoded=objectPath.split("/").map(encodeURIComponent).join("/");
-        const uploadUrl=env.SUPABASE_URL.replace(/\\/$/,"")+"/storage/v1/object/"+bucket+"/"+encoded;
+        const uploadUrl=env.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+encoded;
         const uploaded=await fetch(uploadUrl,{method:"POST",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,"Content-Type":mime,"Cache-Control":"public, max-age=31536000"},body:bytes});
         if(!uploaded.ok){console.error("Last Tournament upload failed:",uploaded.status);return json({error:"Supabase Storage gagal menerima dokumentasi"},502,origin);}
-        const imageUrl=env.SUPABASE_URL.replace(/\\/$/,"")+"/storage/v1/object/public/"+bucket+"/"+encoded;
+        const imageUrl=env.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/public/"+bucket+"/"+encoded;
         const previous=await db.prepare("SELECT image_url FROM member_last_tournaments WHERE user_id=?").bind(actor.id).first();
         try {
           await db.prepare("INSERT INTO member_last_tournaments (user_id,name,organizer,event_date,game_title,team_name,result,caption,image_url,updated_at) VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,organizer=excluded.organizer,event_date=excluded.event_date,game_title=excluded.game_title,team_name=excluded.team_name,result=excluded.result,caption=excluded.caption,image_url=excluded.image_url,updated_at=CURRENT_TIMESTAMP")
@@ -2000,7 +2000,7 @@ export default {
             const oldPath=old.pathname.startsWith(prefix)?decodeURIComponent(old.pathname.slice(prefix.length)):"";
             if(old.origin===expected&&!old.search&&!old.hash&&new RegExp("^users/"+actor.id+"/tournaments/last-[0-9]+-[0-9a-f-]+\\.(jpg|png|webp)$","i").test(oldPath)){
               const encodedOld=oldPath.split("/").map(encodeURIComponent).join("/");
-              await fetch(env.SUPABASE_URL.replace(/\\/$/,"")+"/storage/v1/object/"+bucket+"/"+encodedOld,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
+              await fetch(env.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+encodedOld,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
             }
           }catch(error){console.warn("Previous Last Tournament cleanup skipped:",String(error?.message||error).slice(0,120));}
         }
@@ -2009,12 +2009,18 @@ export default {
 
       // Admin-managed official career records. Members cannot self-assign verified history.
       const careerAdminMatch = url.pathname.match(/^\/api\/admin\/member-career\/(\d+)\/(competitions|achievements)(?:\/(\d+))?$/);
-      if (careerAdminMatch && ["POST","DELETE"].includes(request.method)) {
+      if (careerAdminMatch && ["GET","POST","DELETE"].includes(request.method)) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const memberId = Number(careerAdminMatch[1]), kind = careerAdminMatch[2], recordId = careerAdminMatch[3] ? Number(careerAdminMatch[3]) : null;
         const member = await db.prepare("SELECT id, role FROM users WHERE id=? AND role IN ('player','community')").bind(memberId).first();
         if (!member) return json({ error: "Anggota tidak ditemukan" }, 404, origin);
         const table = kind === "competitions" ? "member_competition_history" : "member_achievements";
+        if (request.method === "GET") {
+          const rows = kind === "competitions"
+            ? await all(db, "SELECT id, name, event_type, event_date AS date, team_name, result, description FROM member_competition_history WHERE user_id=? ORDER BY event_date DESC, id DESC LIMIT 100", memberId)
+            : await all(db, "SELECT id, title, achievement_date AS date, description FROM member_achievements WHERE user_id=? ORDER BY achievement_date DESC, id DESC LIMIT 100", memberId);
+          return json({ rows }, 200, origin);
+        }
         if (request.method === "DELETE") {
           if (!recordId) return json({ error: "ID catatan wajib diisi" }, 400, origin);
           const deleted = await db.prepare("DELETE FROM " + table + " WHERE id=? AND user_id=?").bind(recordId,memberId).run();
