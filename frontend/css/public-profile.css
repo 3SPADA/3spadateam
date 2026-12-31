@@ -159,3 +159,42 @@
 #public-profile .pp-showcase-empty h3{margin:0;color:#fff;font:700 23px 'Big Shoulders Display',sans-serif;text-transform:uppercase}
 #public-profile .pp-showcase-empty p{max-width:680px;margin:0;color:#aaa4ae;font:12px/1.7 'IBM Plex Sans',sans-serif}
 @media(max-width:700px){#public-profile .pp-showcase-tabs{gap:6px}#public-profile .pp-showcase-tabs button{font-size:8px;padding:8px 9px}#public-profile .pp-showcase-empty{padding:18px;min-height:130px}}
+
+/* Match Public Profile social-stat placement to the private Profile Saya card. */
+#public-profile .pp-profile-identity{
+ grid-template-columns:112px minmax(0,1fr) auto!important;
+ grid-template-areas:"avatar main actions"!important;
+}
+#public-profile .pp-profile-identity>.profile-identity-main{
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+ gap:0;min-width:0;
+}
+#public-profile .pp-profile-identity .profile-social-stats{
+ position:relative!important;inset:auto!important;grid-area:auto!important;
+ display:flex!important;align-items:baseline;justify-content:flex-start;
+ flex-basis:auto!important;width:100%;max-width:100%;
+ flex-wrap:wrap;gap:clamp(18px,3vw,34px);
+ padding:0!important;margin:4px 0 12px!important;
+}
+#public-profile .pp-profile-identity .profile-social-stats span{
+ display:inline-flex;align-items:baseline;gap:7px;
+ font:600 12px "IBM Plex Sans",sans-serif;color:#d6d3da;
+}
+#public-profile .pp-profile-identity .profile-social-stats strong{
+ font:800 clamp(21px,2.4vw,27px) "IBM Plex Sans",sans-serif;
+ color:#fff;font-variant-numeric:tabular-nums;
+}
+@media(max-width:700px){
+ #public-profile .pp-profile-identity{
+  grid-template-columns:76px minmax(0,1fr)!important;
+  grid-template-areas:"avatar main" "actions actions"!important;
+ }
+ #public-profile .pp-profile-identity>.profile-identity-main{grid-area:main;min-width:0}
+ #public-profile .pp-profile-identity .profile-social-stats{
+  grid-column:auto!important;gap:clamp(16px,5vw,24px);
+  margin:4px 0 8px!important;padding:0!important;
+ }
+ #public-profile .pp-profile-identity .profile-social-stats span{font-size:11px}
+ #public-profile .pp-profile-identity .profile-social-stats strong{font-size:22px}
+ #public-profile .pp-profile-identity>.profile-identity-actions{grid-area:actions}
+}
