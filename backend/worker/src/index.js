@@ -1694,6 +1694,32 @@ export default {
         return json({ message: "Pengingat WhatsApp dinonaktifkan" }, 200, origin);
       }
 
+
+      // Strategy Hub access policy: authenticated Admin, Staff, Player, and Community only.
+      // Each future Strategy Hub data endpoint must enforce the same role/ownership policy server-side.
+      if (url.pathname === "/api/strategy/access" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Login diperlukan untuk mengakses Strategy Hub" }, 401, origin);
+        const allowedRoles = ["admin", "staff", "player", "community"];
+        if (!allowedRoles.includes(actor.role)) {
+          await writeAudit({ actor, action: "strategy_hub_access_denied", entity: "authorization", summary: "Akses Strategy Hub ditolak", status: "failed", details: { role: actor.role } });
+          return json({ error: "Role akun tidak memiliki akses ke Strategy Hub" }, 403, origin);
+        }
+        const isAdmin = actor.role === "admin";
+        return json({
+          role: actor.role,
+          capabilities: {
+            enter_strategy_hub: true,
+            view_character_database: isAdmin,
+            manage_character_database: isAdmin,
+            use_published_characters_in_builder: true,
+            create_strategy_board: true,
+            view_shared_boards: true,
+            create_team_plans: true
+          }
+        }, 200, origin);
+      }
+
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);

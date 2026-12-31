@@ -15,7 +15,8 @@
 <nav class="menu" id="menu" aria-label="Navigasi utama"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="./" class="active" aria-current="page">Strategy Hub</a><a href="../login/" class="cta-link">Login</a></nav>
 <button class="burger" id="burger" aria-label="Buka menu" aria-expanded="false"><span></span><span></span><span></span></button>
 </div></header>
-<main class="strategy-page">
+<div class="strategy-access-gate" id="strategy-access-gate" role="status" aria-live="polite"><div class="strategy-access-gate-card"><strong>MEMERIKSA AKSES</strong><p>Memvalidasi sesi dan hak akses akun 3SPADA...</p></div></div>
+<main class="strategy-page" id="strategy-page" hidden>
 <section class="strategy-hero"><div class="wrap strategy-hero-inner">
 <div class="strategy-eyebrow"><span></span>3SPADA / COMMUNITY INTELLIGENCE</div>
 <div class="strategy-hero-grid"><div class="strategy-copy"><p class="strategy-kicker">PLAN TOGETHER. PLAY SMARTER.</p><h1>STRATEGY<br><em>HUB.</em></h1><p class="strategy-lead">Satu ruang untuk mengenal karakter, merancang komposisi tim, dan berbagi strategi bersama komunitas 3SPADA.</p><div class="strategy-actions"><a class="strategy-primary" href="#hub-modules">JELAJAHI HUB <span aria-hidden="true">↓</span></a><a class="strategy-secondary" href="../community/">KEMBALI KE KOMUNITAS <span aria-hidden="true">↗</span></a></div></div>
@@ -24,7 +25,7 @@
 </div></section>
 <section class="strategy-section" id="hub-modules"><div class="wrap"><div class="strategy-section-head"><div><div class="strategy-section-label">THE ECOSYSTEM / 01</div><h2>ONE HUB.<br>SHARED KNOWLEDGE.</h2></div><p>Semua fitur strategi akan menggunakan satu sumber data karakter yang dikelola terpusat. Tidak bergantung pada API game eksternal.</p></div>
 <div class="strategy-module-grid">
-<article class="strategy-module"><div class="module-index">01 / DATABASE</div><div class="module-icon" aria-hidden="true">▦</div><h3>CHARACTER<br>DATABASE</h3><p>Katalog karakter berisi gambar, role, statistik, skill, kelebihan, dan kelemahan yang dikelola Admin.</p><span class="module-state">ADMIN MANAGED</span></article>
+<article class="strategy-module" data-admin-only><div class="module-index">01 / DATABASE · ADMIN</div><div class="module-icon" aria-hidden="true">▦</div><h3>CHARACTER<br>DATABASE</h3><p>Katalog karakter berisi gambar, role, statistik, skill, kelebihan, dan kelemahan yang dikelola Admin.</p><span class="module-state">ADMIN MANAGED</span></article>
 <article class="strategy-module"><div class="module-index">02 / BUILDER</div><div class="module-icon" aria-hidden="true">⌘</div><h3>STRATEGY<br>BUILDER</h3><p>Ruang drag-and-drop untuk menyusun karakter, komposisi, posisi, dan catatan strategi.</p><span class="module-state">PLANNED</span></article>
 <article class="strategy-module"><div class="module-index">03 / COMMUNITY</div><div class="module-icon" aria-hidden="true">◎</div><h3>COMMUNITY<br>BOARD</h3><p>Publikasikan strategi, diskusikan pendekatan, simpan referensi, dan kembangkan ide bersama.</p><span class="module-state">PLANNED</span></article>
 <article class="strategy-module"><div class="module-index">04 / TEAM</div><div class="module-icon" aria-hidden="true">◇</div><h3>TEAM<br>PLANNER</h3><p>Susun komposisi untuk kebutuhan tim, scrim, dan persiapan turnamen dengan akses privat.</p><span class="module-state">PLANNED</span></article>
@@ -32,4 +33,4 @@
 <section class="strategy-flow-section"><div class="wrap strategy-flow"><div><div class="strategy-section-label">HOW IT CONNECTS / 02</div><h2>ONE SOURCE.<br>MANY STRATEGIES.</h2></div><ol class="strategy-flow-list"><li><span>01</span><div><strong>ADMIN CURATES</strong><p>Admin menambahkan dan memvalidasi data karakter.</p></div></li><li><span>02</span><div><strong>COMMUNITY BUILDS</strong><p>Pengguna menyusun strategi menggunakan katalog yang sama.</p></div></li><li><span>03</span><div><strong>IDEAS ARE SHARED</strong><p>Board publik dibagikan ke komunitas; board privat tetap dibatasi izin.</p></div></li></ol></div></section>
 </main>
 <footer><div class="wrap strategy-footer"><p>&copy; 2026 3SPADA Esport Community.</p><a href="../">KEMBALI KE 3SPADA ↗</a></div></footer>
-<script src="../js/main.js"></script></body></html>
+<script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/strategy-access.js?v=20261231-1"></script></body></html>
