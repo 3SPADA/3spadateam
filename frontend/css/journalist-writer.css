@@ -97,3 +97,66 @@ body{min-height:100vh}
 .rich-editor i,.rich-editor em{font-style:italic}
 .rich-editor u{text-decoration:underline}
 @media(max-width:560px){.rich-tools{gap:4px;padding:6px}.rich-tools select{min-width:58px;max-width:112px;font-size:10px!important}.rich-tools button{min-width:28px;height:28px;padding:3px 7px!important}}
+
+
+/* Writer canvas v2 — a real page, not a stack of form fields */
+html,body{background:#e8eaed!important}
+.wrap{width:100%!important;max-width:none!important;padding:28px 18px 80px!important}
+.layout>section.card{width:min(816px,100%)!important;max-width:816px!important;min-height:1056px;margin:0 auto!important;padding:76px 82px 110px!important;border:0!important;border-radius:2px!important;box-shadow:0 2px 8px #20212424,0 0 1px #20212422!important}
+#form-title{display:none!important}
+#article-form{max-width:none!important;width:100%;margin:0!important}
+#article-form>.field{margin:0!important}
+#article-form>.field label{display:none!important}
+#article-form>.field:has(#slug){display:none!important}
+#title{display:block;width:100%;height:auto;min-height:72px;padding:0 0 14px!important;margin:0 0 12px!important;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;font:700 32px/1.2 Arial,sans-serif!important;letter-spacing:-.8px!important;color:#202124!important}
+#title::placeholder{color:#9aa0a6}
+#article-form>.row:first-of-type{display:flex!important;gap:8px!important;align-items:center!important;margin:0 0 24px!important;padding:0 0 12px!important;border-bottom:1px solid #e8eaed}
+#article-form>.row:first-of-type .field{margin:0!important;flex:0 1 auto!important}
+#article-form>.row:first-of-type .field select{width:auto!important;min-width:120px!important;padding:6px 9px!important;border:0!important;background:#f1f3f4!important;font:12px Arial,sans-serif!important}
+#summary{width:100%;min-height:44px!important;max-height:120px;resize:vertical!important;margin:0 0 20px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#5f6368!important;font:italic 17px/1.55 Georgia,serif!important}
+#summary::placeholder{color:#aeb4ba}
+#article-form>.field:has(#cover){margin:0 0 18px!important;padding:0 0 14px!important;border-bottom:1px solid #e8eaed}
+#article-form>.field:has(#cover) .upload-line{display:flex;align-items:center;gap:10px}
+#article-form>.field:has(#cover) .upload-line input{max-width:240px;font-size:11px!important}
+#cover{max-width:100%;margin-top:8px;padding:7px 9px!important;font-size:11px!important}
+#cover-preview{max-height:280px!important}
+#article-form>.field:has(#blocks){margin:0!important}
+#article-form>.field:has(#blocks)>label{display:block!important;margin:0 0 8px!important;color:#9aa0a6!important;font:10px Arial,sans-serif!important;letter-spacing:.1em!important}
+.block-tools{position:sticky;top:58px;z-index:20;margin:0 -12px 20px!important;padding:7px 9px!important;background:#fff!important;border:1px solid #dadce0!important;border-radius:8px!important;box-shadow:0 2px 6px #20212412!important}
+.block-tools:before{content:"+"!important;font:20px Arial,sans-serif!important;color:#5f6368!important;padding:0 8px!important}
+.block-tools .btn{padding:7px 10px!important;font-size:12px!important}
+.blocks{min-height:580px!important;padding:0!important;display:block!important}
+.block-card{display:block!important;padding:0!important;margin:0 0 18px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.block-card:before{display:none!important}
+.block-top{height:0!important;min-height:0!important;overflow:visible!important;position:relative!important;z-index:2!important;justify-content:flex-end!important}
+.block-kind{display:none!important}
+.drag-handle{display:none!important}
+.block-actions{position:absolute!important;right:0!important;top:-28px!important;opacity:0!important;background:#fff!important;border-radius:6px!important;padding:2px!important;box-shadow:0 1px 5px #0002}
+.block-card:hover .block-actions,.block-card:focus-within .block-actions{opacity:1!important}
+.block-actions button{padding:5px 8px!important;font-size:10px!important}
+.rich-tools{position:sticky;top:108px;z-index:15;display:flex!important;width:max-content;max-width:100%;margin:0 0 8px!important;padding:5px!important;background:#f8f9fa!important;border:1px solid #e0e2e5!important;border-radius:6px!important;box-shadow:none!important}
+.rich-tools select{padding:5px 7px!important}
+.rich-tools button{height:27px!important;min-width:27px!important}
+.rich-editor{min-height:44px!important;padding:2px 0 8px!important;border:0!important;background:transparent!important;font:17px/1.75 Georgia,'Times New Roman',serif!important;white-space:pre-wrap!important}
+.rich-editor:focus{outline:0!important;border:0!important;box-shadow:none!important}
+.rich-editor:empty:before{content:"Mulai mengetik di sini…";color:#aeb4ba}
+.block-card:has(.rich-editor [data-placeholder*="subjudul"]) .rich-editor{font:600 25px/1.35 Arial,sans-serif!important}
+.block-card:has(.rich-editor [data-placeholder*="kutipan"]) .rich-editor{font:italic 20px/1.6 Georgia,serif!important}
+.block-card:has([data-field="url"]){padding:14px!important;margin:18px 0!important;background:#f8f9fa!important;border:1px dashed #dadce0!important;border-radius:8px!important}
+.block-card .row{margin-top:8px!important}
+.block-card .row .field label{display:block!important}
+#article-form>.row:last-of-type{margin-top:32px!important;padding-top:18px!important;border-top:1px solid #e8eaed!important}
+#article-form>.row:last-of-type .field label{display:block!important}
+.actions{margin-top:12px!important}
+.note{margin-top:20px!important}
+@media(max-width:700px){
+ .wrap{padding:10px 0 40px!important}
+ .layout>section.card{width:100%!important;min-height:calc(100vh - 68px)!important;padding:30px 20px 64px!important;box-shadow:none!important}
+ #title{font-size:28px!important}
+ #article-form>.row:first-of-type{flex-wrap:wrap!important}
+ .block-tools{top:58px!important;margin-left:-5px!important;margin-right:-5px!important;overflow-x:auto!important;flex-wrap:nowrap!important}
+ .block-tools .btn{white-space:nowrap!important}
+ .rich-tools{top:108px!important;max-width:100%;overflow-x:auto;flex-wrap:nowrap!important}
+ .rich-tools select{min-width:55px!important}
+ .rich-editor{font-size:16px!important}
+}
