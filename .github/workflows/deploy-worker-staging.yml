@@ -1,6 +1,9 @@
 name: Deploy Worker to Staging
 
 on:
+  push:
+    branches:
+      - feat/premium-public-profile-ui
   workflow_dispatch:
 
 permissions:
