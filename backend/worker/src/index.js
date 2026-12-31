@@ -1206,7 +1206,7 @@ export default {
         return json({ message: "Weekly Player Spotlight dipublikasikan", ...metadata }, 200, origin);
       }
 
-      function validDate(value) { return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")); }
+      function validDate(value) { if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const parsed = new Date(value + "T00:00:00Z"); return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value; }
       const adminCollections = {
         events: {
           table: "events", list: "SELECT id, event_date, name, location, tag FROM events ORDER BY event_date ASC",
@@ -2080,7 +2080,8 @@ export default {
         const description=String(b.description||"").trim().slice(0,1000);
         if(name.length<2||!validDate(date))return json({error:"Nama dan tanggal yang valid wajib diisi"},400,origin);
         if(kind==="competitions"){
-          const eventType=String(b.event_type||"Tournament").trim().slice(0,60);
+          const eventType=String(b.event_type||"Tournament").trim();
+          if (!["Tournament","League","Qualifier","Showmatch","Other"].includes(eventType)) return json({error:"Jenis event tidak valid"},400,origin);
           await db.prepare("INSERT INTO member_competition_history (user_id,name,event_type,event_date,team_name,result,description,created_by) VALUES (?,?,?,?,?,?,?,?)")
             .bind(memberId,name,eventType,date,team||null,result||null,description||null,auth.actor.id).run();
         } else {
