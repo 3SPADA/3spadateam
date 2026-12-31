@@ -2007,6 +2007,41 @@ export default {
         return json({message:"Last Tournament berhasil disimpan",tournament:{name,organizer,event_date:eventDate,game_title:gameTitle,team_name:teamName,result,caption,image_url:imageUrl}},200,origin);
       }
 
+      // Admin-managed official career records. Members cannot self-assign verified history.
+      const careerAdminMatch = url.pathname.match(/^\/api\/admin\/member-career\/(\d+)\/(competitions|achievements)(?:\/(\d+))?$/);
+      if (careerAdminMatch && ["POST","DELETE"].includes(request.method)) {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const memberId = Number(careerAdminMatch[1]), kind = careerAdminMatch[2], recordId = careerAdminMatch[3] ? Number(careerAdminMatch[3]) : null;
+        const member = await db.prepare("SELECT id, role FROM users WHERE id=? AND role IN ('player','community')").bind(memberId).first();
+        if (!member) return json({ error: "Anggota tidak ditemukan" }, 404, origin);
+        const table = kind === "competitions" ? "member_competition_history" : "member_achievements";
+        if (request.method === "DELETE") {
+          if (!recordId) return json({ error: "ID catatan wajib diisi" }, 400, origin);
+          const deleted = await db.prepare("DELETE FROM " + table + " WHERE id=? AND user_id=?").bind(recordId,memberId).run();
+          if (!Number(deleted.meta?.changes || 0)) return json({ error: "Catatan tidak ditemukan" }, 404, origin);
+          await writeAudit({actor:auth.actor,action:"member_career_record_delete",entity:kind,entityId:String(recordId),summary:"Riwayat karier resmi anggota dihapus",details:{member_id:memberId}});
+          return json({message:"Catatan riwayat dihapus"},200,origin);
+        }
+        const parsed = await readBody(); if(parsed.error)return parsed.error;
+        const b=parsed.body||{};
+        const name=String(kind==="competitions"?(b.name||""):(b.title||"")).trim().slice(0,160);
+        const date=String(b.date||"");
+        const team=String(b.team_name||"").trim().slice(0,120);
+        const result=String(b.result||"").trim().slice(0,120);
+        const description=String(b.description||"").trim().slice(0,1000);
+        if(name.length<2||!validDate(date))return json({error:"Nama dan tanggal yang valid wajib diisi"},400,origin);
+        if(kind==="competitions"){
+          const eventType=String(b.event_type||"Tournament").trim().slice(0,60);
+          await db.prepare("INSERT INTO member_competition_history (user_id,name,event_type,event_date,team_name,result,description,created_by) VALUES (?,?,?,?,?,?,?,?)")
+            .bind(memberId,name,eventType,date,team||null,result||null,description||null,auth.actor.id).run();
+        } else {
+          await db.prepare("INSERT INTO member_achievements (user_id,title,achievement_date,description,created_by) VALUES (?,?,?,?,?)")
+            .bind(memberId,name,date,description||null,auth.actor.id).run();
+        }
+        await writeAudit({actor:auth.actor,action:"member_career_record_create",entity:kind,summary:"Riwayat karier resmi anggota ditambahkan",details:{member_id:memberId,name,date}});
+        return json({message:"Riwayat resmi anggota berhasil ditambahkan"},201,origin);
+      }
+
       // Public member profile: explicit allowlist only; never expose account/security fields.
       const publicProfileMatch = url.pathname.match(/^\/api\/public\/profile\/([a-zA-Z0-9._-]{2,40})(?:\/(followers|following|follow|visit))?$/);
       if (publicProfileMatch) {
@@ -2078,8 +2113,10 @@ export default {
               profile_links: Array.isArray(links) ? links : [], division_name: target.division_name,
               joined_at: target.joined_at, visitors_count: counts?.visitors_count || 0,
               followers_count: counts?.followers_count || 0, following_count: counts?.following_count || 0,
-              is_following: following,
-              team_history: [], competition_history: [], achievements: [],
+              is_following: following, is_owner: Boolean(actor && actor.id === target.id),
+              team_history: await all(db, "SELECT CASE WHEN h.to_division_id IS NULL THEN old_div.name ELSE new_div.name END AS team_name, old_div.name AS from_team, new_div.name AS to_team, h.changed_at AS date, h.note FROM division_membership_history h LEFT JOIN divisions old_div ON old_div.id=h.from_division_id LEFT JOIN divisions new_div ON new_div.id=h.to_division_id WHERE h.member_id=? ORDER BY h.changed_at DESC, h.id DESC LIMIT 50", target.id),
+              competition_history: await all(db, "SELECT name, event_type, event_date AS date, team_name, result, description FROM member_competition_history WHERE user_id=? ORDER BY event_date DESC, id DESC LIMIT 50", target.id),
+              achievements: await all(db, "SELECT title, achievement_date AS date, description FROM member_achievements WHERE user_id=? ORDER BY achievement_date DESC, id DESC LIMIT 50", target.id),
               last_tournament: await db.prepare("SELECT name, organizer, event_date AS date, game_title, team_name, result, caption, image_url, updated_at FROM member_last_tournaments WHERE user_id=?").bind(target.id).first()
             }
           }, 200, origin);
