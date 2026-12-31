@@ -36,7 +36,7 @@ async function getAuthUser(request, env) {
   if (!header.startsWith("Bearer ") || !env.JWT_SECRET) return null;
   try {
     const payload = await verifyToken(header.slice(7), env.JWT_SECRET);
-    const user = await env.DB.prepare("SELECT id, username, role, staff_level, token_version, division_id FROM users WHERE id = ?").bind(payload.id).first();
+    const user = await env.DB.prepare("SELECT id, username, CASE WHEN is_journalist = 1 THEN 'journalist' ELSE role END AS role, is_journalist, staff_level, token_version, division_id FROM users WHERE id = ?").bind(payload.id).first();
     if (!user || Number(user.token_version || 0) !== Number(payload.ver || 0)) return null;
     return user;
   } catch { return null; }
@@ -896,7 +896,7 @@ export default {
         }
         const count = await db.prepare("SELECT COUNT(*) AS total FROM users WHERE role <> 'admin'").first();
         const total = Number(count?.total || 0);
-        const users = await all(db, "SELECT id, username, full_name, role, ign, staff_level, in_game_player_id, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name COLLATE NOCASE ASC, id ASC LIMIT ? OFFSET ?", limit, offset);
+        const users = await all(db, "SELECT id, username, full_name, CASE WHEN is_journalist = 1 THEN 'journalist' ELSE role END AS role, is_journalist, ign, staff_level, in_game_player_id, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name COLLATE NOCASE ASC, id ASC LIMIT ? OFFSET ?", limit, offset);
         return json({ rows: users, total, limit, offset, has_more: offset + users.length < total }, 200, origin);
       }
 
@@ -947,23 +947,35 @@ export default {
         if (!promotionAllowed) return json({ error: "Terlalu banyak perubahan role. Coba lagi nanti." }, 429, origin);
         let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const nextRole = String(body.role || "");
-        if (!["community", "player", "staff"].includes(nextRole)) return json({ error: "Role tujuan tidak valid" }, 400, origin);
+        if (!["community", "player", "staff", "journalist"].includes(nextRole)) return json({ error: "Role tujuan tidak valid" }, 400, origin);
         const targetId = Number(roleMatch[1]);
-        const target = await db.prepare("SELECT id, role, staff_level, division_id FROM users WHERE id = ?").bind(targetId).first();
+        const target = await db.prepare("SELECT id, role, is_journalist, staff_level, division_id FROM users WHERE id = ?").bind(targetId).first();
         if (!target) return json({ error: "Akun tidak ditemukan" }, 404, origin);
         if (target.role === "admin") return json({ error: "Role admin tidak dapat diubah melalui endpoint ini" }, 403, origin);
-        // A manager level must never survive a transition out of the staff role.
-        // Re-entering staff is always staff-level unless Admin explicitly promotes it later.
-        const nextStaffLevel = target.role === "staff" && nextRole === "staff" ? target.staff_level : "staff";
-        if (nextRole === "community" && target.division_id != null) {
-          await db.batch([
-            db.prepare("UPDATE users SET role = ?, staff_level = ?, division_id = NULL, token_version = token_version + 1 WHERE id = ?").bind(nextRole, nextStaffLevel, targetId),
-            db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi community")
-          ]);
+        // Jurnalis uses a dedicated role overlay to preserve the existing users.role
+        // CHECK constraint and the dependent foreign-key graph.
+        const previousEffectiveRole = target.is_journalist ? "journalist" : target.role;
+        if (nextRole === "journalist") {
+          if (!target.is_journalist && target.division_id != null) {
+            await db.batch([
+              db.prepare("UPDATE users SET role='community', is_journalist=1, staff_level='staff', division_id=NULL, token_version=token_version+1 WHERE id=?").bind(targetId),
+              db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi journalist")
+            ]);
+          } else {
+            await db.prepare("UPDATE users SET is_journalist=1, role='community', staff_level='staff', token_version=token_version+1 WHERE id=?").bind(targetId).run();
+          }
         } else {
-          await db.prepare("UPDATE users SET role = ?, staff_level = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, nextStaffLevel, targetId).run();
+          const nextStaffLevel = target.role === "staff" && nextRole === "staff" && !target.is_journalist ? target.staff_level : "staff";
+          if (nextRole === "community" && target.division_id != null) {
+            await db.batch([
+              db.prepare("UPDATE users SET role=?, is_journalist=0, staff_level=?, division_id=NULL, token_version=token_version+1 WHERE id=?").bind(nextRole, nextStaffLevel, targetId),
+              db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi community")
+            ]);
+          } else {
+            await db.prepare("UPDATE users SET role=?, is_journalist=0, staff_level=?, token_version=token_version+1 WHERE id=?").bind(nextRole, nextStaffLevel, targetId).run();
+          }
         }
-        await writeAudit({ actor: admin, action: "role_change", entity: "user", entityId: targetId, summary: "Role anggota diubah", details: { from: target.role, to: nextRole, previous_staff_level: target.staff_level, next_staff_level: nextStaffLevel } });
+        await writeAudit({ actor: admin, action: "role_change", entity: "user", entityId: targetId, summary: "Role anggota diubah", details: { from: previousEffectiveRole, to: nextRole, previous_staff_level: target.staff_level, next_staff_level: nextRole === "staff" ? target.staff_level : "staff" } });
         return json({ message: "Role akun diperbarui" }, 200, origin);
       }
 
@@ -1782,7 +1794,7 @@ export default {
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.profile_links, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, CASE WHEN u.is_journalist = 1 THEN 'journalist' ELSE u.role END AS role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.profile_links, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
         try { profile.profile_links = JSON.parse(profile.profile_links || "[]"); } catch { profile.profile_links = []; }
         return json(profile, 200, origin);
@@ -2143,7 +2155,7 @@ export default {
         const profileUsername = publicProfileMatch[1].toLowerCase();
         const action = publicProfileMatch[2] || "";
         const target = await db.prepare(
-          "SELECT u.id, u.username, u.full_name, u.role, u.game_role, u.rank_tier, u.ign, u.photo_url, u.banner_url, u.bio, u.profile_links, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id=u.division_id WHERE lower(u.username)=? AND u.role IN ('player','community')"
+          "SELECT u.id, u.username, u.full_name, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS role, u.game_role, u.rank_tier, u.ign, u.photo_url, u.banner_url, u.bio, u.profile_links, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id=u.division_id WHERE lower(u.username)=? AND (u.role IN ('player','community') OR u.is_journalist=1)"
         ).bind(profileUsername).first();
         // Uniform 404 for unavailable, ineligible, or non-public account types.
         if (!target) return json({ error: "Profil tidak ditemukan" }, 404, origin);
@@ -2204,7 +2216,7 @@ export default {
           if (!actor || actor.id !== target.id) return json({ error: "Daftar pengunjung hanya dapat dilihat pemilik profil" }, 403, origin);
           const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 30));
           const rows = await all(db,
-            "SELECT u.username, u.ign, u.full_name, u.photo_url, u.role, v.last_seen_at FROM profile_recent_visitors v JOIN users u ON u.id=v.visitor_user_id WHERE v.profile_user_id=? ORDER BY v.last_seen_at DESC LIMIT ?",
+            "SELECT u.username, u.ign, u.full_name, u.photo_url, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS role, v.last_seen_at FROM profile_recent_visitors v JOIN users u ON u.id=v.visitor_user_id WHERE v.profile_user_id=? ORDER BY v.last_seen_at DESC LIMIT ?",
             target.id, limit);
           return json({ users: rows, limit }, 200, origin);
         }
@@ -2216,7 +2228,7 @@ export default {
           const relation = action === "followers" ? "follower_user_id" : "followed_user_id";
           const join = action === "followers" ? "followed_user_id" : "follower_user_id";
           const rows = await all(db,
-            "SELECT u.username, u.ign, u.full_name, u.photo_url FROM profile_follows f JOIN users u ON u.id=f." + relation +
+            "SELECT u.username, u.ign, u.full_name, u.photo_url, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS role FROM profile_follows f JOIN users u ON u.id=f." + relation +
             " WHERE f." + join + "=? ORDER BY f.created_at DESC LIMIT ? OFFSET ?",
             target.id, limit, cursor);
           return json({ users: rows, limit, offset: cursor }, 200, origin);
@@ -2257,8 +2269,8 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.id, u.username, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.profile_links, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT id, username, full_name, game_role, rank_tier AS rank, ign, photo_url, profile_links FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/roster": "SELECT u.id, u.username, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.profile_links, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') AND u.is_journalist=0 ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/community-roster": "SELECT id, username, full_name, game_role, rank_tier AS rank, ign, photo_url, profile_links FROM users WHERE role = 'community' AND is_journalist=0 ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
