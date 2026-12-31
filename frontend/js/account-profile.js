@@ -34,10 +34,10 @@ async function initLastTournamentEditor(authHeaders) {
     e.preventDefault();const file=form.elements.namedItem('file').files[0];if(!file){show('Pilih dokumentasi gambar terlebih dahulu','error');return;}
     if(file.size>2*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){show('Gunakan JPG, PNG, atau WebP maksimal 2 MB','error');return;}
     const button=form.querySelector('[type=submit]');button.disabled=true;show('Mengunggah dokumentasi...');
-    try{const body=new FormData(form);const r=await fetch(API_BASE+'/me/last-tournament',{method:'POST',headers:authHeaders,body});const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload gagal');render(d.tournament);form.elements.namedItem('file').value='';show('Last Tournament berhasil disimpan','success');}
+    try{const body=new FormData(form);const r=await fetch(API_BASE+'/me/last-tournament',{method:'POST',headers:authHeaders,body});const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload gagal');render(d.tournament);form.elements.namedItem('file').value='';show('Last Tournament berhasil disimpan','success');window.dispatchEvent(new Event('3spada:profile-refresh'));}
     catch(error){show(error.message||'Upload gagal','error');}finally{button.disabled=false;}
   });
-  del.addEventListener('click',async()=>{if(!confirm('Hapus dokumentasi Last Tournament?'))return;del.disabled=true;try{const r=await fetch(API_BASE+'/me/last-tournament',{method:'DELETE',headers:authHeaders});const d=await r.json();if(!r.ok)throw new Error(d.error||'Gagal menghapus');form.reset();render(null);show('Dokumentasi dihapus','success');}catch(error){show(error.message,'error');}finally{del.disabled=false;}});
+  del.addEventListener('click',async()=>{if(!confirm('Hapus dokumentasi Last Tournament?'))return;del.disabled=true;try{const r=await fetch(API_BASE+'/me/last-tournament',{method:'DELETE',headers:authHeaders});const d=await r.json();if(!r.ok)throw new Error(d.error||'Gagal menghapus');form.reset();render(null);show('Dokumentasi dihapus','success');window.dispatchEvent(new Event('3spada:profile-refresh'));}catch(error){show(error.message,'error');}finally{del.disabled=false;}});
 }
 
 function closeProfilePhotoCrop() {
@@ -104,6 +104,7 @@ document.getElementById('profile-photo-crop-save')?.addEventListener('click', as
       avatar.replaceChildren(img);
     }
     closeProfilePhotoCrop();
+    window.dispatchEvent(new Event('3spada:profile-refresh'));
   } catch (error) {
     if (message) { message.textContent = error.message || 'Gagal mengunggah foto.'; message.className = 'form-msg error'; }
   } finally {
@@ -200,6 +201,7 @@ async function handleProfileSubmit(e, authHeaders) {
     if (identityRank) identityRank.textContent = 'RANK ' + (body.rank || 'UNRANKED');
     const identityCard = document.getElementById('profile-identity');
     if (identityCard && _currentBannerUrl) identityCard.style.backgroundImage = 'url("' + _currentBannerUrl.replace(/["\\\\]/g, '') + '")';
+    window.dispatchEvent(new Event('3spada:profile-refresh'));
     setTimeout(() => setProfileEditModal(false), 650);
     const identityName = document.getElementById('identity-name');
     if (identityName) identityName.textContent = body.full_name;
@@ -292,6 +294,7 @@ if (profileForm) {
             _currentBannerUrl = url;
             const card = document.getElementById('profile-identity');
             if (card) card.style.backgroundImage = 'url("' + url.replace(/["\\\\]/g, '') + '")';
+            window.dispatchEvent(new Event('3spada:profile-refresh'));
           } catch (err) { alert(err.message || 'Gagal mengunggah banner profil.'); }
           this.value = '';
         });
