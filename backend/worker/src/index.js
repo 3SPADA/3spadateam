@@ -1924,6 +1924,89 @@ export default {
         return json({ managed: rows.length > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
       }
 
+      // Member-managed Last Tournament showcase. One current entry per member.
+      if (url.pathname === "/api/me/last-tournament" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        const row = await db.prepare("SELECT name, organizer, event_date, game_title, team_name, result, caption, image_url, updated_at FROM member_last_tournaments WHERE user_id=?").bind(actor.id).first();
+        return json({ tournament: row || null }, 200, origin);
+      }
+      if (url.pathname === "/api/me/last-tournament" && request.method === "DELETE") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        const previous = await db.prepare("SELECT image_url FROM member_last_tournaments WHERE user_id=?").bind(actor.id).first();
+        await db.prepare("DELETE FROM member_last_tournaments WHERE user_id=?").bind(actor.id).run();
+        if (previous?.image_url && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+          try {
+            const old = new URL(previous.image_url);
+            const bucket = env.SUPABASE_PROFILE_BUCKET || "profile-staging";
+            const prefix = "/storage/v1/object/public/" + bucket + "/";
+            const path = old.pathname.startsWith(prefix) ? decodeURIComponent(old.pathname.slice(prefix.length)) : "";
+            if (old.origin === new URL(env.SUPABASE_URL).origin && !old.search && !old.hash &&
+                new RegExp("^users/" + actor.id + "/tournaments/last-[0-9]+-[0-9a-f-]+\\\\.(jpg|png|webp)$","i").test(path)) {
+              const encoded = path.split("/").map(encodeURIComponent).join("/");
+              await fetch(env.SUPABASE_URL.replace(/\\/$/,"") + "/storage/v1/object/" + bucket + "/" + encoded,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
+            }
+          } catch (error) { console.warn("Last Tournament image cleanup skipped:", String(error?.message||error).slice(0,120)); }
+        }
+        return json({ message: "Dokumentasi Last Tournament dihapus" }, 200, origin);
+      }
+      if (url.pathname === "/api/me/last-tournament" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "Konfigurasi Supabase Storage belum dipasang di Worker" }, 503, origin);
+        const requestBytes = await readLimitedBody(request, 2 * 1024 * 1024 + 96 * 1024);
+        if (!requestBytes) return json({ error: "Ukuran upload maksimal 2 MB" }, 413, origin);
+        let form;
+        try { form = await new Response(requestBytes,{headers:{"Content-Type":request.headers.get("Content-Type")||""}}).formData(); }
+        catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
+        const file=form.get("file");
+        if (!(file instanceof File) || file.size<1 || file.size>2*1024*1024) return json({error:"Dokumentasi gambar wajib dipilih, maksimal 2 MB"},400,origin);
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        let mime=null,extension=null;
+        if(bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff){mime="image/jpeg";extension="jpg";}
+        else if(bytes.length>=8&&[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((v,i)=>bytes[i]===v)){mime="image/png";extension="png";}
+        else if(bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP"){mime="image/webp";extension="webp";}
+        if(!mime)return json({error:"File harus JPG, PNG, atau WebP"},415,origin);
+        const imageValidation=await validateImageBytes(bytes,mime);
+        if(!imageValidation.valid)return json({error:"Gambar tidak valid atau melewati batas 4096 × 4096 dan 8 megapiksel"},400,origin);
+        const name=String(form.get("name")||"").trim().slice(0,120);
+        const organizer=String(form.get("organizer")||"").trim().slice(0,120);
+        const eventDate=String(form.get("event_date")||"");
+        const gameTitle=String(form.get("game_title")||"").trim().slice(0,80);
+        const teamName=String(form.get("team_name")||"").trim().slice(0,100);
+        const result=String(form.get("result")||"").trim().slice(0,100);
+        const caption=String(form.get("caption")||"").trim().slice(0,500);
+        if(name.length<2)return json({error:"Nama turnamen wajib diisi"},400,origin);
+        if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(eventDate)||Number.isNaN(Date.parse(eventDate+"T00:00:00Z")))return json({error:"Tanggal turnamen tidak valid"},400,origin);
+        const bucket=env.SUPABASE_PROFILE_BUCKET||"profile-staging";
+        const objectPath="users/"+actor.id+"/tournaments/last-"+Date.now()+"-"+crypto.randomUUID()+"."+extension;
+        const encoded=objectPath.split("/").map(encodeURIComponent).join("/");
+        const uploadUrl=env.SUPABASE_URL.replace(/\\/$/,"")+"/storage/v1/object/"+bucket+"/"+encoded;
+        const uploaded=await fetch(uploadUrl,{method:"POST",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,"Content-Type":mime,"Cache-Control":"public, max-age=31536000"},body:bytes});
+        if(!uploaded.ok){console.error("Last Tournament upload failed:",uploaded.status);return json({error:"Supabase Storage gagal menerima dokumentasi"},502,origin);}
+        const imageUrl=env.SUPABASE_URL.replace(/\\/$/,"")+"/storage/v1/object/public/"+bucket+"/"+encoded;
+        const previous=await db.prepare("SELECT image_url FROM member_last_tournaments WHERE user_id=?").bind(actor.id).first();
+        try {
+          await db.prepare("INSERT INTO member_last_tournaments (user_id,name,organizer,event_date,game_title,team_name,result,caption,image_url,updated_at) VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,organizer=excluded.organizer,event_date=excluded.event_date,game_title=excluded.game_title,team_name=excluded.team_name,result=excluded.result,caption=excluded.caption,image_url=excluded.image_url,updated_at=CURRENT_TIMESTAMP")
+            .bind(actor.id,name,organizer||null,eventDate,gameTitle||null,teamName||null,result||null,caption||null,imageUrl).run();
+        } catch(error) {
+          try { await fetch(uploadUrl,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}}); } catch {}
+          throw error;
+        }
+        if(previous?.image_url&&previous.image_url!==imageUrl){
+          try{
+            const old=new URL(previous.image_url),expected=new URL(env.SUPABASE_URL).origin,prefix="/storage/v1/object/public/"+bucket+"/";
+            const oldPath=old.pathname.startsWith(prefix)?decodeURIComponent(old.pathname.slice(prefix.length)):"";
+            if(old.origin===expected&&!old.search&&!old.hash&&new RegExp("^users/"+actor.id+"/tournaments/last-[0-9]+-[0-9a-f-]+\\\\.(jpg|png|webp)$","i").test(oldPath)){
+              const encodedOld=oldPath.split("/").map(encodeURIComponent).join("/");
+              await fetch(env.SUPABASE_URL.replace(/\\/$/,"")+"/storage/v1/object/"+bucket+"/"+encodedOld,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
+            }
+          }catch(error){console.warn("Previous Last Tournament cleanup skipped:",String(error?.message||error).slice(0,120));}
+        }
+        return json({message:"Last Tournament berhasil disimpan",tournament:{name,organizer,event_date:eventDate,game_title:gameTitle,team_name:teamName,result,caption,image_url:imageUrl}},200,origin);
+      }
+
       // Public member profile: explicit allowlist only; never expose account/security fields.
       const publicProfileMatch = url.pathname.match(/^\/api\/public\/profile\/([a-zA-Z0-9._-]{2,40})(?:\/(followers|following|follow|visit))?$/);
       if (publicProfileMatch) {
@@ -1996,7 +2079,8 @@ export default {
               joined_at: target.joined_at, visitors_count: counts?.visitors_count || 0,
               followers_count: counts?.followers_count || 0, following_count: counts?.following_count || 0,
               is_following: following,
-              team_history: [], competition_history: [], achievements: [], last_tournament: null
+              team_history: [], competition_history: [], achievements: [],
+              last_tournament: await db.prepare("SELECT name, organizer, event_date AS date, game_title, team_name, result, caption, image_url, updated_at FROM member_last_tournaments WHERE user_id=?").bind(target.id).first()
             }
           }, 200, origin);
         }
