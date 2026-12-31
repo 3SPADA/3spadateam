@@ -39,7 +39,7 @@
   const avatar=photo?'<img class="pp-avatar" src="'+esc(photo)+'" alt="Foto profil">':'<div class="pp-avatar-placeholder" aria-hidden="true">'+esc((name.trim()[0]||'3').toUpperCase())+'</div>';
   const editAvatar=ownerMode?'<button class="pp-avatar-edit" type="button" data-owner-edit="photo" aria-label="Ubah foto profil" title="Ubah foto profil">+</button>':'';
   const followLabel=p.is_following?'Following':'Follow';
-  const topActions=ownerMode?'<button class="pp-action primary" type="button" data-owner-edit="profile">Edit Profil</button><button class="pp-action" type="button" data-share>Bagikan Profil</button>':'<button class="pp-action primary" type="button" id="pp-follow">'+followLabel+'</button><button class="pp-action" type="button" data-share>Bagikan Profil</button>';
+  const topActions=ownerMode?'<button class="pp-action primary" type="button" data-owner-edit="profile">Edit Profil</button><button class="pp-action" type="button" data-owner-edit="tournament">Kelola Showcase</button><button class="pp-action" type="button" data-share>Bagikan Profil</button>':'<button class="pp-action primary" type="button" id="pp-follow">'+followLabel+'</button><button class="pp-action" type="button" data-share>Bagikan Profil</button>';
   root.innerHTML=
    '<div class="pp-profile-topbar"><div class="pp-profile-handle">'+esc(p.username||username)+'</div><div class="pp-profile-top-actions">'+topActions+'</div></div>'+
    '<section class="pp-profile-head"><div class="pp-avatar-wrap">'+avatar+editAvatar+'</div><div class="pp-profile-summary">'+
@@ -67,7 +67,7 @@
   root.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{currentTab=el.dataset.tab;updateGrid();}));
   updateGrid();
   root.querySelectorAll('[data-share]').forEach(el=>el.addEventListener('click',share));
-  root.querySelectorAll('[data-owner-edit]').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.ownerEdit==='profile')ownerAction('#profile-edit-open');if(el.dataset.ownerEdit==='photo')ownerAction('#profile-photo-edit');}));
+  root.querySelectorAll('[data-owner-edit]').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.ownerEdit==='profile')ownerAction('#profile-edit-open');if(el.dataset.ownerEdit==='photo')ownerAction('#profile-photo-edit');if(el.dataset.ownerEdit==='tournament'){const panel=document.querySelector('.pp-owner-management');if(panel){panel.open=true;panel.scrollIntoView({behavior:'smooth',block:'start'});}}}));
   const follow=document.getElementById('pp-follow');
   follow?.addEventListener('click',async()=>{
    if(!token()){location.href='../login/';return;}
