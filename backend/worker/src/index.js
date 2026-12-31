@@ -1274,7 +1274,7 @@ export default {
         if (bracketUrl.length > 2048) return json({ error: "URL bracket terlalu panjang" }, 400, origin);
         const normalizedBracketUrl = bracketUrl ? normalizeChallongeUrl(bracketUrl) : "";
         if (bracketUrl && !normalizedBracketUrl) {
-          return json({ error: "Gunakan URL HTTPS turnamen Challonge yang valid tanpa parameter tambahan." }, 400, origin);
+          return json({ error: "Gunakan URL HTTPS turnamen Challonge yang valid." }, 400, origin);
         }
         await db.prepare("INSERT INTO site_content (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
           .bind("community_bracket_url", normalizedBracketUrl).run();
