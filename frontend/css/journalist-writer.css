@@ -215,3 +215,13 @@ html,body{background:#e8eaed!important}
  .blocks{padding:26px 18px 60px!important;min-height:560px!important}
  .block-actions{right:-12px!important}
 }
+
+/* Interaction repair: keep the writing surface editable; drag only from its handle. */
+.rich-editor{position:relative!important;z-index:1!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;cursor:text!important;min-height:72px!important;}
+.block-card{user-select:text!important;-webkit-user-select:text!important;}
+.block-kind{display:flex!important;align-items:center!important;gap:8px!important;}
+.drag-handle{display:inline-flex!important;align-items:center!important;cursor:grab!important;opacity:.35!important;font-size:10px!important;}
+.block-card:hover .drag-handle,.block-card:focus-within .drag-handle{opacity:1!important;}
+.block-top{pointer-events:none!important;}
+.drag-handle{pointer-events:auto!important;}
+.editorial-toolbar button,.block-tools button{pointer-events:auto!important;}
