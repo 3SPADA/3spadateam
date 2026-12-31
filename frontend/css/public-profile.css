@@ -198,3 +198,19 @@
  #public-profile .pp-profile-identity .profile-social-stats strong{font-size:22px}
  #public-profile .pp-profile-identity>.profile-identity-actions{grid-area:actions}
 }
+
+
+/* Team history — chronological career timeline */
+.pp-team-timeline{grid-column:1/-1;display:grid;gap:0;max-width:900px;margin:0 auto;padding:22px 0 26px}
+.pp-team-entry{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;padding:0 0 22px}
+.pp-team-entry:not(:last-child):before{content:"";position:absolute;left:9px;top:18px;bottom:-2px;width:1px;background:linear-gradient(#6d3442,#38313a)}
+.pp-team-marker{position:relative;z-index:1;width:19px;height:19px;margin-top:17px;border:1px solid #74606a;border-radius:50%;background:#17171d;box-shadow:inset 0 0 0 5px #17171d}
+.pp-team-entry.is-current .pp-team-marker{border-color:#ff3155;background:#ff3155;box-shadow:0 0 0 4px #ff31551c}
+.pp-team-card{min-width:0;padding:19px 21px;background:linear-gradient(145deg,#1c1b22,#121217);border:1px solid #39323b;border-left:3px solid #65505a}
+.pp-team-entry.is-current .pp-team-card{border-color:#713142;border-left-color:#ff3155;background:linear-gradient(145deg,#281820,#151319)}
+.pp-team-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pp-team-card-top small{color:#ff8295;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.12em}
+.pp-team-index{color:#8e8994;font:9px 'IBM Plex Mono',monospace;letter-spacing:.08em}
+.pp-team-card h3{margin:8px 0 5px;color:#fff;font:700 clamp(22px,3vw,29px)/1.05 'Big Shoulders Display';overflow-wrap:anywhere}
+.pp-team-card p{margin:0;color:#bcb5c0;font:12px/1.65 'IBM Plex Sans',sans-serif;overflow-wrap:anywhere}
+@media(max-width:700px){.pp-team-timeline{padding:17px 0}.pp-team-entry{grid-template-columns:22px minmax(0,1fr);gap:10px;padding-bottom:15px}.pp-team-entry:not(:last-child):before{left:8px}.pp-team-marker{width:17px;height:17px}.pp-team-card{padding:15px}.pp-team-card h3{font-size:23px}.pp-team-card p{font-size:11px}}
