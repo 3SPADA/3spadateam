@@ -1925,7 +1925,7 @@ export default {
       }
 
       // Public member profile: explicit allowlist only; never expose account/security fields.
-      const publicProfileMatch = url.pathname.match(/^\\/api\\/public\\/profile\\/([a-zA-Z0-9._-]{2,40})(?:\\/(followers|following|follow|visit))?$/);
+      const publicProfileMatch = url.pathname.match(/^\/api\/public\/profile\/([a-zA-Z0-9._-]{2,40})(?:\/(followers|following|follow|visit))?$/);
       if (publicProfileMatch) {
         const profileUsername = publicProfileMatch[1].toLowerCase();
         const action = publicProfileMatch[2] || "";
