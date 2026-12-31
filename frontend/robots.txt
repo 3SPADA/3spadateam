@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /login/
+Disallow: /register/
+Disallow: /account-security/
+Disallow: /attendance/
+Disallow: /performance/
+Disallow: /reports/
+Disallow: /staff-stats/
+Disallow: /strategy/
+
+Sitemap: https://3spada.my.id/sitemap.xml
