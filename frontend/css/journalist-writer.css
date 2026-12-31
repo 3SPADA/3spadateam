@@ -84,3 +84,16 @@ body{min-height:100vh}
  #article-form>.row:last-of-type{grid-template-columns:1fr!important}
  #article-form>.row:last-of-type .field:first-child{max-width:none}
 }
+
+/* Inline typography controls */
+.rich-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 8px;margin:0 0 9px;background:#f8f9fa;border:1px solid #dadce0;border-radius:7px}
+.rich-tools select{width:auto;min-width:70px;max-width:145px;padding:7px 8px!important;background:#fff!important;color:#3c4043!important;border:1px solid #dadce0!important;border-radius:5px!important;font:11px Arial,sans-serif!important}
+.rich-tools button{min-width:30px;height:29px;padding:4px 9px;background:#fff!important;color:#3c4043!important;border:1px solid #dadce0!important;border-radius:5px!important;font:14px Arial,sans-serif!important;cursor:pointer}
+.rich-tools button:hover{background:#e8eaed!important;border-color:#bdc1c6!important}
+.rich-editor{min-height:110px;padding:9px 3px;color:#202124!important;font-family:Georgia,serif;font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;border-bottom:1px solid #f0f1f2}
+.rich-editor:focus{border-bottom-color:#8ab4f8}
+.rich-editor:empty:before{content:attr(data-placeholder);color:#aeb4ba;pointer-events:none}
+.rich-editor b,.rich-editor strong{font-weight:700}
+.rich-editor i,.rich-editor em{font-style:italic}
+.rich-editor u{text-decoration:underline}
+@media(max-width:560px){.rich-tools{gap:4px;padding:6px}.rich-tools select{min-width:58px;max-width:112px;font-size:10px!important}.rich-tools button{min-width:28px;height:28px;padding:3px 7px!important}}
