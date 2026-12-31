@@ -1007,7 +1007,7 @@ export default {
       const communityStoriesPath = url.pathname.match(/^\/api\/admin\/community-stories(?:\/(\d+))?$/);
       if (url.pathname === "/api/admin/community-stories/members" && request.method === "GET") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
-        return json(await all(db, "SELECT id, full_name, role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') ORDER BY full_name COLLATE NOCASE"), 200, origin);
+        return json(await all(db, "SELECT id, full_name, CASE WHEN is_journalist=1 THEN 'journalist' ELSE role END AS role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') OR is_journalist=1 ORDER BY full_name COLLATE NOCASE"), 200, origin);
       }
       if (communityStoriesPath) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
@@ -2035,7 +2035,7 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/dashboard/analytics") {
         const requestedMonths = Number(url.searchParams.get("months") || 6);
         const months = requestedMonths === 12 ? 12 : 6;
-        const totals = await db.prepare("SELECT SUM(CASE WHEN role IN ('player','staff') THEN 1 ELSE 0 END) AS total_members, SUM(CASE WHEN role = 'player' THEN 1 ELSE 0 END) AS total_players, SUM(CASE WHEN role = 'staff' THEN 1 ELSE 0 END) AS total_staff, SUM(CASE WHEN role = 'community' THEN 1 ELSE 0 END) AS total_community FROM users").first();
+        const totals = await db.prepare("SELECT SUM(CASE WHEN role IN ('player','staff') THEN 1 ELSE 0 END) AS total_members, SUM(CASE WHEN role = 'player' THEN 1 ELSE 0 END) AS total_players, SUM(CASE WHEN role = 'staff' THEN 1 ELSE 0 END) AS total_staff, SUM(CASE WHEN role = 'community' AND is_journalist=0 THEN 1 ELSE 0 END) AS total_community FROM users").first();
         const divisions = await db.prepare("SELECT COUNT(*) AS active_divisions FROM divisions WHERE status = 'active'").first();
         const growthRows = await all(db, "SELECT substr(COALESCE(joined_at, created_at), 1, 7) AS month, role, COUNT(*) AS total FROM users WHERE role IN ('player','staff') AND substr(COALESCE(joined_at, created_at), 1, 7) >= strftime('%Y-%m', 'now', 'start of month', ? || ' months') GROUP BY month, role ORDER BY month ASC", String(-(months - 1)));
         const monthKeys = [];
@@ -2070,7 +2070,7 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/community-stories") {
         const rows = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured FROM community_stories s JOIN users u ON u.id = s.user_id WHERE s.is_published = 1 ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
         // Do not reveal whether unpublished/draft stories exist.
-        return json({ managed: rows.length > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
+        return json({ managed: rows.length > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : row.role === "journalist" ? "journalist" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
       }
 
       // Member-managed Last Tournament showcase. One current entry per member.
