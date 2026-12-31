@@ -1,21 +1,82 @@
-.public-profile{max-width:1180px;margin:34px auto 70px;padding:0 20px;color:#f5f4f6}.pp-hero{position:relative;min-height:300px;border:1px solid #52303b;border-radius:16px;overflow:hidden;background:linear-gradient(90deg,#0b0b10 0%,#171018 55%,#25111b 100%);background-size:cover;background-position:center}.pp-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,7,11,.93),rgba(7,7,11,.55) 58%,rgba(7,7,11,.12))}.pp-hero-content{position:relative;z-index:1;display:flex;align-items:end;gap:22px;min-height:300px;padding:28px}.pp-avatar{width:124px;height:124px;border:3px solid #ed294b;border-radius:50%;object-fit:cover;background:#222;box-shadow:0 10px 32px #0009}.pp-person{min-width:0;flex:1}.pp-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#ff647d;text-transform:uppercase}.pp-name{font:800 clamp(32px,5vw,52px) 'Big Shoulders Display',sans-serif;line-height:1;margin:5px 0}.pp-handle,.pp-meta{color:#c1bdc5;font-size:13px}.pp-actions{display:flex;gap:9px;align-items:center}.pp-btn{min-height:40px;padding:10px 18px;border:1px solid #e52a4b;border-radius:7px;background:#e52a4b;color:white;font-weight:700;cursor:pointer}.pp-btn.secondary{background:#191920;border-color:#454550}.pp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:14px 0;background:#30303a;border:1px solid #30303a;border-radius:12px;overflow:hidden}.pp-stat{padding:18px;text-align:center;background:#14141b}.pp-stat strong{display:block;font:800 27px 'Big Shoulders Display',sans-serif}.pp-stat span{font:10px 'IBM Plex Mono',monospace;color:#aaa;text-transform:uppercase;letter-spacing:.08em}.pp-tabs{display:flex;gap:6px;overflow:auto;border-bottom:1px solid #30303a;margin:18px 0}.pp-tab{padding:12px 15px;color:#aaa;text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;font-size:12px}.pp-tab.active{color:#ff647d;border-color:#ed294b}.pp-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.pp-card{min-width:0;padding:19px;background:linear-gradient(145deg,#191920,#101015);border:1px solid #30303a;border-radius:12px}.pp-card h2{font:700 23px 'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:0 0 13px}.pp-card.wide{grid-column:1/-1}.pp-muted{color:#aaa;font-size:12px}.pp-social{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}.pp-social a{padding:7px 10px;border:1px solid #58303b;border-radius:30px;color:#ffd6de;text-decoration:none;font-size:11px}.pp-record{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #30303a}.pp-record:first-of-type{border-top:0}.pp-record img{width:58px;height:58px;object-fit:cover;border-radius:8px;background:#24242c}.pp-record strong{display:block;font-size:13px}.pp-record small{color:#aaa;font-size:11px}.pp-empty{padding:18px;border:1px dashed #454550;border-radius:9px;color:#aaa;font-size:12px}.pp-loading{padding:60px 20px;text-align:center;color:#aaa}.pp-error{max-width:620px;margin:70px auto;padding:28px;text-align:center;background:#15151c;border:1px solid #38303a;border-radius:12px}.pp-follow-list{display:grid;gap:10px}.pp-follow-user{display:flex;align-items:center;gap:10px;padding:10px;background:#202027;border-radius:8px}.pp-follow-user img{width:38px;height:38px;border-radius:50%;object-fit:cover}.pp-follow-user span{font-size:12px}
-@media(max-width:720px){.public-profile{margin:18px auto 50px;padding:0 12px}.pp-hero,.pp-hero-content{min-height:270px}.pp-hero-content{align-items:end;flex-wrap:wrap;padding:18px;gap:12px}.pp-avatar{width:82px;height:82px}.pp-person{flex-basis:calc(100% - 100px)}.pp-name{font-size:34px}.pp-actions{width:100%}.pp-btn{flex:1}.pp-stats{margin:10px 0}.pp-stat{padding:13px 6px}.pp-stat strong{font-size:23px}.pp-stat span{font-size:8px}.pp-grid{grid-template-columns:1fr}.pp-card.wide{grid-column:auto}.pp-card{padding:15px}.pp-tab{padding:11px 12px;font-size:11px}}
-
-/* Shared profile surface: owner and visitor use the same public-profile layout. */
-.legacy-profile-management{display:none!important}
-.pp-owner-mode{margin-top:28px}
-.pp-owner-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.pp-owner-actions button,.pp-owner-management button{min-height:38px;padding:9px 13px;border:1px solid #e52a4b;border-radius:7px;background:#e52a4b;color:#fff;font:600 11px 'IBM Plex Mono',monospace;cursor:pointer}
-.pp-owner-actions button.secondary,.pp-owner-management button.secondary{background:#191920;border-color:#454550;color:#eee}
-.pp-owner-media{position:absolute;z-index:3;right:18px;top:18px;display:flex;gap:7px}
-.pp-owner-media button{border:1px solid #ffffff55;background:#15151dcc;color:#fff;border-radius:7px;padding:8px 10px;cursor:pointer}
-.pp-hero{position:relative}
-.pp-stat{border:0;color:inherit;cursor:pointer}
-.pp-owner-management{margin:18px 0 28px;border:1px solid #38303a;border-radius:10px;background:#14141b;color:#eee}
+/* Shared Instagram-inspired profile surface for owner and visitors. */
+.profile-social-page .section-head{display:none!important}
+.profile-social-page .dashboard-wrap{max-width:1040px}
+.profile-social-page .public-profile{max-width:900px;margin:24px auto 70px;padding:0 18px;color:#f5f4f6}
+.profile-social-page .pp-loading{padding:70px 20px;text-align:center;color:#aaa}
+.pp-profile-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+.pp-profile-handle{font:600 18px/1.2 'IBM Plex Sans',sans-serif;color:#f8f6f8;overflow-wrap:anywhere}
+.pp-profile-top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pp-action{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 15px;border:1px solid #44434b;border-radius:7px;background:#24242c;color:#fff;text-decoration:none;font:600 12px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.pp-action.primary{background:#e52a4b;border-color:#e52a4b}
+.pp-action:disabled{opacity:.55;cursor:wait}
+.pp-profile-head{display:grid;grid-template-columns:190px minmax(0,1fr);gap:36px;align-items:center;padding:12px 0 26px}
+.pp-avatar-wrap{position:relative;display:grid;place-items:center}
+.pp-avatar{display:block;width:150px;height:150px;object-fit:cover;border-radius:50%;border:3px solid #3b3038;background:#202027}
+.pp-avatar-placeholder{display:grid;place-items:center;width:150px;height:150px;border-radius:50%;background:#24242c;border:3px solid #3b3038;color:#bcb8c0;font:700 42px 'IBM Plex Sans',sans-serif}
+.pp-avatar-edit{position:absolute;right:12px;bottom:4px;width:34px;height:34px;padding:0;border:2px solid #0e0e12;border-radius:50%;background:#e52a4b;color:#fff;cursor:pointer}
+.pp-profile-summary{min-width:0}
+.pp-profile-stats{display:flex;align-items:center;gap:34px;margin:0 0 18px;padding:0;list-style:none}
+.pp-profile-stats li{display:flex;align-items:baseline;gap:6px;color:#c8c5cc;font-size:13px}
+.pp-profile-stats strong{color:#fff;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.pp-profile-name{margin:0 0 5px;color:#fff;font:700 17px/1.3 'IBM Plex Sans',sans-serif;overflow-wrap:anywhere}
+.pp-profile-meta{margin:0 0 7px;color:#c4c0c8;font-size:13px;line-height:1.5}
+.pp-profile-bio{margin:0;color:#e2dfe5;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.pp-social{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.pp-social a{color:#ff879a;text-decoration:none;font-size:12px;font-weight:600}
+.pp-highlights{display:flex;gap:25px;overflow-x:auto;padding:18px 0 25px;border-bottom:1px solid #33323a}
+.pp-highlight{flex:0 0 82px;display:grid;justify-items:center;gap:8px;padding:0;border:0;background:transparent;color:#eee;cursor:pointer}
+.pp-highlight-ring{display:grid;place-items:center;width:68px;height:68px;border:1px solid #69616a;border-radius:50%;background:#17171e;box-shadow:inset 0 0 0 4px #0d0d12;color:#ff7189;font-size:23px}
+.pp-highlight-label{font-size:11px;text-align:center;white-space:nowrap}
+.pp-content-tabs{display:flex;justify-content:center;gap:42px;border-bottom:1px solid #33323a}
+.pp-content-tab{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9d99a2;font:600 11px 'IBM Plex Sans',sans-serif;letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+.pp-content-tab.active{border-bottom-color:#f4f1f4;color:#fff}
+.pp-content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-top:4px}
+.pp-content-tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;aspect-ratio:1/1;overflow:hidden;padding:14px;background:linear-gradient(145deg,#29212a,#121218 72%);border:1px solid #302a34;color:#fff;text-align:left}
+.pp-content-tile:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 75% 18%,#e52a4b33,transparent 42%)}
+.pp-content-tile>*{position:relative}
+.pp-tile-kind{margin-bottom:auto;color:#ff879a;font:600 9px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+.pp-tile-title{font:700 clamp(13px,2vw,19px)/1.2 'IBM Plex Sans',sans-serif;overflow-wrap:anywhere}
+.pp-tile-meta{margin-top:6px;color:#bdb7c0;font-size:10px;line-height:1.4}
+.pp-tile-icon{position:absolute;right:12px;top:12px;color:#ffffff55;font-size:24px}
+.pp-content-empty{grid-column:1/-1;padding:48px 18px;text-align:center;color:#aaa;font-size:13px}
+.pp-list-panel{margin:14px 0;padding:14px;border:1px solid #34313a;border-radius:9px;background:#15151c}
+.pp-follow-list{display:grid;gap:9px}
+.pp-follow-user{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2d2b33}
+.pp-follow-user:last-child{border-bottom:0}
+.pp-follow-user img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#24242c}
+.pp-follow-user span{font-size:12px;line-height:1.5}
+.pp-empty{padding:18px;color:#aaa;font-size:12px;text-align:center}
+.pp-error{max-width:620px;margin:60px auto;padding:28px;text-align:center;background:#15151c;border:1px solid #38303a;border-radius:12px;color:#fff}
+.pp-owner-management{display:none;margin:18px 0 28px;border:1px solid #38303a;border-radius:10px;background:#14141b;color:#eee}
+.pp-owner-management[open]{display:block;padding:0 18px 18px}
 .pp-owner-management summary{padding:15px 18px;cursor:pointer;font:600 12px 'IBM Plex Mono',monospace;color:#ff8b9d}
-.pp-owner-management[open]{padding:0 18px 18px}
 .pp-owner-management[open] summary{margin:0 -18px 14px;border-bottom:1px solid #30303a}
 .pp-owner-management .profile-extra-card{padding:0;background:transparent;border:0}
 .pp-owner-management .profile-extra-kicker{display:none}
 .pp-owner-management h2{font:700 23px 'Big Shoulders Display',sans-serif}
-@media(max-width:720px){.pp-owner-media{right:10px;top:10px}.pp-owner-media button{font-size:10px;padding:7px}.pp-owner-actions button{flex:1}}
+.pp-owner-management button{min-height:38px;padding:9px 13px;border:1px solid #e52a4b;border-radius:7px;background:#e52a4b;color:#fff;font:600 11px 'IBM Plex Mono',monospace;cursor:pointer}
+@media(max-width:680px){
+ .profile-social-page .public-profile{margin:14px auto 50px;padding:0 12px}
+ .pp-profile-topbar{margin-bottom:16px}
+ .pp-profile-head{grid-template-columns:104px minmax(0,1fr);gap:16px;padding:8px 0 20px}
+ .pp-avatar,.pp-avatar-placeholder{width:94px;height:94px}
+ .pp-avatar-placeholder{font-size:30px}
+ .pp-avatar-edit{right:0;bottom:0;width:29px;height:29px}
+ .pp-profile-stats{justify-content:space-between;gap:8px;margin-bottom:12px}
+ .pp-profile-stats li{display:grid;gap:2px;font-size:10px}
+ .pp-profile-stats strong{font-size:15px}
+ .pp-profile-name{font-size:14px}
+ .pp-profile-meta,.pp-profile-bio{font-size:11px}
+ .pp-highlights{gap:15px;padding:15px 0 20px}
+ .pp-highlight{flex-basis:68px}
+ .pp-highlight-ring{width:58px;height:58px;font-size:20px}
+ .pp-content-tabs{gap:clamp(12px,5vw,30px)}
+ .pp-content-tab{min-height:46px;font-size:9px;letter-spacing:.03em}
+ .pp-content-tab .pp-tab-label{display:none}
+ .pp-content-grid{gap:3px}
+ .pp-content-tile{padding:9px}
+ .pp-tile-kind{font-size:8px}
+ .pp-tile-title{font-size:12px}
+ .pp-tile-meta{font-size:9px}
+}
+@media(max-width:380px){.pp-profile-head{grid-template-columns:82px minmax(0,1fr);gap:12px}.pp-avatar,.pp-avatar-placeholder{width:76px;height:76px}.pp-profile-stats{gap:5px}}
