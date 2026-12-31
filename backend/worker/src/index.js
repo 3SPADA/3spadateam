@@ -327,7 +327,7 @@ async function buildPerformanceReports(db) {
     "SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END) AS izin,",
     "SUM(CASE WHEN status = 'alpha' THEN 1 ELSE 0 END) AS alpha, COUNT(*) AS total_sesi",
     "FROM attendance GROUP BY user_id) a ON a.user_id = u.id",
-    "WHERE u.role IN ('player', 'community') AND u.is_journalist=0 AND u.is_journalist=0 ORDER BY u.full_name ASC"
+    "WHERE u.role IN ('player', 'community') AND u.is_journalist=0 ORDER BY u.full_name ASC"
   ].join(" "));
 
   return rows.map(row => {
@@ -692,7 +692,7 @@ export default {
           }
           const defense = Number(b.defense);
           if (!Number.isInteger(defense) || defense < 0 || defense > 9999) return json({ error: "Jumlah aksi defense tidak valid" }, 400, origin);
-          const targetUser = await db.prepare("SELECT id, game_role FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          const targetUser = await db.prepare("SELECT id, game_role FROM users WHERE id = ? AND role IN ('player','community') AND is_journalist=0").bind(userId).first();
           if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
           const rating = calculateMatchRating({ role: targetUser.game_role, goals: Number(b.goals), assists: Number(b.assists), passes: Number(b.passes), defense, result: b.result });
           const result = await db.prepare("UPDATE match_stats SET user_id = ?, match_date = ?, opponent = ?, result = ?, goals = ?, assists = ?, passes = ?, defense = ?, rating = ? WHERE id = ?")
@@ -2015,7 +2015,7 @@ export default {
         const leaders = await all(db,
           "SELECT u.id, u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating " +
           "FROM users u JOIN match_stats m ON m.user_id = u.id " +
-          "WHERE u.role IN ('player', 'community') " +
+          "WHERE u.role IN ('player', 'community') AND u.is_journalist=0 " +
           "GROUP BY u.id, u.full_name, u.ign, u.game_role " +
           "ORDER BY avg_rating DESC, total_matches DESC, u.id ASC LIMIT 10"
         );
