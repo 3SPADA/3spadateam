@@ -168,7 +168,14 @@ body.bracket-embed #tournament .section-head{display:none!important}
 body.bracket-embed #tournament .tourney-top{display:none!important}
 body.bracket-embed #tournament .tourney-shell{max-width:none!important;border:0!important;box-shadow:none!important}
 body.bracket-embed #tournament .tourney-content{padding:18px!important}
-</style><script>if(new URLSearchParams(location.search).has('bracket-embed'))document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('bracket-embed'));</script>
+</style><script>
+  const conceptParams = new URLSearchParams(location.search);
+  if (!conceptParams.has('bracket-embed')) {
+    location.replace('./');
+  } else {
+    document.addEventListener('DOMContentLoaded', () => document.body.classList.add('bracket-embed'));
+  }
+</script>
 <style>
 @media(max-width:680px){
  .native-bracket-scroll{overflow-x:auto!important;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
