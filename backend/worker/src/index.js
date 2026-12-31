@@ -327,7 +327,7 @@ async function buildPerformanceReports(db) {
     "SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END) AS izin,",
     "SUM(CASE WHEN status = 'alpha' THEN 1 ELSE 0 END) AS alpha, COUNT(*) AS total_sesi",
     "FROM attendance GROUP BY user_id) a ON a.user_id = u.id",
-    "WHERE u.role IN ('player', 'community') ORDER BY u.full_name ASC"
+    "WHERE u.role IN ('player', 'community') AND u.is_journalist=0 AND u.is_journalist=0 ORDER BY u.full_name ASC"
   ].join(" "));
 
   return rows.map(row => {
