@@ -6,7 +6,7 @@
  const safeUrl=v=>{try{const u=new URL(v,location.origin);return u.protocol==='https:'?u.href:''}catch{return ''}};
  const empty=t=>'<div class="pp-empty">'+esc(t)+'</div>';
  const token=()=>{try{return localStorage.getItem('3spada_token')||''}catch{return ''}};
- const api=(window.API_BASE||'https://api.3spada.my.id/api')+'/public/profile/'+encodeURIComponent(username);
+ const api=(typeof API_BASE!=='undefined'?API_BASE:'https://api.3spada.my.id/api')+'/public/profile/'+encodeURIComponent(username);
  const headers=()=>token()?{Authorization:'Bearer '+token(),'Content-Type':'application/json'}:{'Content-Type':'application/json'};
  const visit=async()=>{try{let key=localStorage.getItem('3spada_profile_visitor_key');if(!key){key=crypto.randomUUID().replace(/-/g,'')+crypto.randomUUID().replace(/-/g,'');localStorage.setItem('3spada_profile_visitor_key',key);}await fetch(api+'/visit',{method:'POST',headers:headers(),body:JSON.stringify({visit_key:key})});}catch{}};
  const render=p=>{
