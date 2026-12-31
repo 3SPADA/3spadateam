@@ -34,7 +34,7 @@
   root.innerHTML=
    '<section class="profile-identity pp-profile-identity" id="profile-identity" aria-label="Identitas pemain"'+(banner?' style="background-image:url(\''+esc(banner)+'\')"':'')+'>'+
     '<div class="profile-avatar-wrap"><div class="profile-avatar" id="identity-avatar">'+avatar+'</div></div>'+
-    '<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA PLAYER CARD</div><div class="profile-identity-name" id="identity-name">'+esc(name)+'</div>'+
+    '<div class="profile-identity-main"><div class="profile-identity-kicker">3SPADA '+(p.role==='journalist'?'JOURNALIST':p.role==='player'?'PLAYER':'COMMUNITY')+' PROFILE</div><div class="profile-identity-name" id="identity-name">'+esc(name)+'</div>'+
     '<div class="profile-social-stats" aria-label="Statistik profil">'+(owner?'<span data-social-list="recent-visitors" role="button" tabindex="0" aria-label="Lihat pengunjung terbaru">':'<span>')+'<strong>'+esc(Number(p.visitors_count||0).toLocaleString('id-ID'))+'</strong> Visitors</span><span data-social-list="followers" role="button" tabindex="0" aria-label="Lihat followers"><strong>'+esc(Number(p.followers_count||0).toLocaleString('id-ID'))+'</strong> Followers</span><span data-social-list="following" role="button" tabindex="0" aria-label="Lihat following"><strong>'+esc(Number(p.following_count||0).toLocaleString('id-ID'))+'</strong> Following</span></div>'+
     '<div class="profile-identity-bio">'+esc(p.bio||'')+'</div><div class="profile-identity-links"'+(links?'':' hidden')+'>'+links+'</div>'+
     '<div class="profile-identity-meta"><div class="profile-identity-meta-account"><span>@'+esc(p.username||username)+'</span></div>'+
