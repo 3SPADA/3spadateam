@@ -258,6 +258,29 @@ if (profileForm) {
       const publicProfileLink = document.getElementById("profile-public-open");
       if (publicProfileLink && me.username) publicProfileLink.href = "../u/?username=" + encodeURIComponent(me.username);
       else if (publicProfileLink) publicProfileLink.hidden = true;
+      if (me.username) {
+        const statsRoot = document.getElementById('profile-social-stats');
+        fetch(API_BASE + '/public/profile/' + encodeURIComponent(me.username), { headers: authHeaders })
+          .then(async response => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Gagal memuat statistik profil');
+            const profile = data.profile || data;
+            const values = {
+              'profile-visitors-count': profile.visitors_count ?? 0,
+              'profile-followers-count': profile.followers_count ?? 0,
+              'profile-following-count': profile.following_count ?? 0
+            };
+            for (const [id, value] of Object.entries(values)) {
+              const node = document.getElementById(id);
+              if (node) node.textContent = Number(value).toLocaleString('id-ID');
+            }
+            if (statsRoot) statsRoot.hidden = false;
+          })
+          .catch(() => {
+            const statsRoot = document.getElementById('profile-social-stats');
+            if (statsRoot) statsRoot.hidden = true;
+          });
+      }
       if (profileForm) {
         document.getElementById('profile-name').value = me.full_name || '';
         document.getElementById('profile-ign').value = me.ign || '';
