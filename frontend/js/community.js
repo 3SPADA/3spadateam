@@ -215,7 +215,7 @@ function renderCommunityCard(member, index) {
     : '<span class="community-avatar-initials" style="background:' + commAvatarColorFor(member.id) + ';">' + initials + '</span>';
   const searchable = [member.full_name, member.ign, member.game_role, member.rank].filter(Boolean).join(' ').toLowerCase();
   return `
-    <article class="community-member-card" data-role="${role}" data-search="${commEscapeHtml(searchable)}">
+    <article class="community-member-card" data-role="${role}" data-search="${commEscapeHtml(searchable)}" data-profile-url="${member.username ? '../u/?username=' + encodeURIComponent(member.username) : ''}" tabindex="${member.username ? '0' : '-1'}" role="${member.username ? 'link' : 'article'}" aria-label="${member.username ? 'Buka profil ' + name : name}">
       <div class="community-card-top">
         <span class="community-member-code">MEMBER / ${String(index + 1).padStart(3, '0')}</span>
         <span class="community-member-status">OPEN COMMUNITY</span>
@@ -266,6 +266,19 @@ function setupCommunityControls() {
   document.querySelectorAll('.community-filter').forEach(button => {
     button.addEventListener('click', () => setCommunityFilter(button.dataset.role || 'all'));
   });
+  const directory = document.getElementById('roster-community');
+  if (directory) {
+    directory.addEventListener('click', event => {
+      if (event.target.closest('a,button,input')) return;
+      const card = event.target.closest('.community-member-card[data-profile-url]');
+      if (card && card.dataset.profileUrl) window.location.href = card.dataset.profileUrl;
+    });
+    directory.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const card = event.target.closest('.community-member-card[data-profile-url]');
+      if (card && card.dataset.profileUrl) { event.preventDefault(); window.location.href = card.dataset.profileUrl; }
+    });
+  }
   const reset = document.getElementById('community-reset');
   if (reset) reset.addEventListener('click', () => {
     communityQuery = '';
