@@ -24,3 +24,39 @@
 .strategy-access-gate-card strong { color: #ff2e4d; font: 700 18px 'IBM Plex Mono', monospace; letter-spacing: .08em; }
 .strategy-access-gate-card p { color: #c5c5cc; line-height: 1.7; margin: 14px 0 22px; }
 .strategy-access-gate-card .strategy-primary { display: inline-flex; align-items: center; justify-content: center; border: 0; cursor: pointer; text-decoration: none; }
+
+
+/* Standalone module cards: clearer separation and less empty grid space. */
+.strategy-module-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  background:transparent;
+  border:0;
+}
+.strategy-module{
+  position:relative;
+  min-height:230px;
+  padding:26px 28px;
+  border:1px solid var(--line);
+  background:linear-gradient(145deg,var(--ink-2),var(--ink));
+  transition:border-color .2s ease,transform .2s ease,background .2s ease;
+}
+.strategy-module:hover{
+  border-color:rgba(255,46,77,.55);
+  background:linear-gradient(145deg,#17171d,var(--ink));
+  transform:translateY(-3px);
+}
+.strategy-module .module-icon{margin:20px 0 12px}
+.strategy-module p{max-width:52ch;margin:12px 0 20px}
+.strategy-module .module-state{display:inline-flex;align-items:center;min-height:24px}
+@media(max-width:900px){
+  .strategy-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .strategy-module-grid{grid-template-columns:1fr;gap:12px}
+  .strategy-module{min-height:0;padding:22px}
+}
+@media(prefers-reduced-motion:reduce){
+  .strategy-module{transition:none}
+  .strategy-module:hover{transform:none}
+}
