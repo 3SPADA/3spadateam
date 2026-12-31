@@ -2086,16 +2086,34 @@ export default {
         if (!target) return json({ error: "Profil tidak ditemukan" }, 404, origin);
 
         if (action === "visit" && request.method === "POST") {
-          const parsed = await readBody();
-          if (parsed.error) return parsed.error;
-          const visitKey = String(parsed.body?.visit_key || "");
-          if (!/^[a-zA-Z0-9_-]{20,120}$/.test(visitKey)) return json({ error: "Visitor key tidak valid" }, 400, origin);
-          const digest = await crypto.subtle.digest("SHA-256", encoder.encode("3spada-profile-visitor:" + visitKey));
-          const visitorHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+          if (!env.JWT_SECRET) return json({ error: "Pencatatan kunjungan belum dikonfigurasi" }, 503, origin);
+          const visitor = await getAuthUser(request, env);
+          if (visitor?.id === target.id) {
+            return json({ message: "Kunjungan profil sendiri tidak dihitung" }, 200, origin);
+          }
+
+          // Never trust a client-generated visitor key: it can be reset to inflate
+          // unique visits. Use a keyed digest so raw IP addresses are never stored.
+          const visitorIdentity = visitor
+            ? "user:" + visitor.id
+            : "ip:" + (request.headers.get("CF-Connecting-IP") || "unknown");
+          const key = await crypto.subtle.importKey(
+            "raw",
+            encoder.encode(env.JWT_SECRET),
+            { name: "HMAC", hash: "SHA-256" },
+            false,
+            ["sign"]
+          );
+          const digest = await crypto.subtle.sign(
+            "HMAC",
+            key,
+            encoder.encode("3spada-profile-visitor:v1:" + visitorIdentity)
+          );
+          const visitorHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+
           await db.prepare("INSERT INTO profile_visits (profile_user_id, visitor_hash, first_seen_at, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(profile_user_id, visitor_hash) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP")
             .bind(target.id, visitorHash).run();
-          const visitor = await getAuthUser(request, env);
-          if (visitor && visitor.id !== target.id) {
+          if (visitor) {
             await db.prepare("INSERT INTO profile_recent_visitors (profile_user_id, visitor_user_id, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(profile_user_id, visitor_user_id) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP")
               .bind(target.id, visitor.id).run();
           }
