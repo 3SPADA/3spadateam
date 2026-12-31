@@ -1106,7 +1106,19 @@ export default {
           const articleType = String(b.article_type || "news").trim(), status = String(b.status || "draft").trim();
           const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
           const validCover = !cover || (/^https:\/\//i.test(cover) && cover.length <= 1000);
-          if (!title || title.length > 180 || !validSlug || summary.length > 500 || !body || body.length > 20000 || category.length > 60 ||
+          let validBody = body.length > 0 && body.length <= 60000;
+          if (validBody && body.startsWith("{\"format\":\"3spada-blocks\"")) {
+            try {
+              const document = JSON.parse(body);
+              validBody = Array.isArray(document.blocks) && document.blocks.length > 0 && document.blocks.length <= 80 && document.blocks.every(block => {
+                if (!block || !["paragraph","heading","image","quote"].includes(block.type)) return false;
+                if (block.type === "image") return typeof block.url === "string" && /^https:\/\//i.test(block.url) && block.url.length <= 2000 && ["left","center","right","wide"].includes(block.align || "center");
+                if (block.type === "quote") return typeof block.text === "string" && block.text.length <= 3000 && ["left","center","right"].includes(block.align || "left");
+                return typeof block.text === "string" && block.text.length <= 10000 && ["left","center","right","justify"].includes(block.align || "left");
+              });
+            } catch { validBody = false; }
+          }
+          if (!title || title.length > 180 || !validSlug || summary.length > 500 || !validBody || category.length > 60 ||
               !["news","journal","tips"].includes(articleType) || !["draft","published","archived"].includes(status) || !validCover) {
             return json({ error: "Artikel tidak valid. Periksa judul, slug, ringkasan, isi, jenis, status, dan URL cover HTTPS." }, 400, origin);
           }
@@ -1571,6 +1583,37 @@ export default {
         return json({ message: "Gambar berhasil diunggah", url: publicUrl, type: kind }, 201, origin);
       }
 
+      // Journalist article image upload. Server validates bytes and chooses the object path.
+      if (url.pathname === "/api/journalist/media" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        if (actor.role !== "journalist") return json({ error: "Upload khusus Jurnalis" }, 403, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "Konfigurasi media belum tersedia" }, 503, origin);
+        const requestBytes = await readLimitedBody(request, 2 * 1024 * 1024 + 64 * 1024);
+        if (!requestBytes) return json({ error: "Ukuran upload maksimal 2 MB" }, 413, origin);
+        let form;
+        try { form = await new Response(requestBytes, { headers: { "Content-Type": request.headers.get("Content-Type") || "" } }).formData(); }
+        catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
+        const file = form.get("file");
+        if (!(file instanceof File) || file.size < 1 || file.size > 2 * 1024 * 1024) return json({ error: "File gambar wajib dipilih dan maksimal 2 MB" }, 400, origin);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let mime = null, extension = null;
+        if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) { mime = "image/jpeg"; extension = "jpg"; }
+        else if (bytes.length >= 8 && [0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((v,i)=>bytes[i]===v)) { mime = "image/png"; extension = "png"; }
+        else if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP") { mime = "image/webp"; extension = "webp"; }
+        if (!mime) return json({ error: "Format gambar harus JPG, PNG, atau WebP" }, 415, origin);
+        const imageValidation = await validateImageBytes(bytes, mime);
+        if (!imageValidation.valid) return json({ error: "Gambar rusak atau dimensi melewati 4096 × 4096 dan 8 megapiksel" }, 400, origin);
+        const bucket = env.SUPABASE_PROFILE_BUCKET || "profile-staging";
+        const objectPath = "journalists/" + String(actor.id) + "/articles/" + crypto.randomUUID() + "." + extension;
+        const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+        const uploadUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath;
+        const uploaded = await fetch(uploadUrl, { method: "POST", headers: { "apikey": env.SUPABASE_SERVICE_ROLE_KEY, "Authorization": "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": mime, "Cache-Control": "public, max-age=31536000" }, body: bytes });
+        if (!uploaded.ok) { console.error("Journalist media upload failed:", uploaded.status); return json({ error: "Penyimpanan gambar gagal menerima file" }, 502, origin); }
+        const publicUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/" + bucket + "/" + encodedPath;
+        await writeAudit({ actor, action: "journalist_media_upload", entity: "journalist_media", summary: "Jurnalis mengunggah gambar artikel" });
+        return json({ message: "Gambar berhasil diunggah", url: publicUrl }, 201, origin);
+      }
       if (url.pathname === "/api/training/players" && request.method === "GET") {
         const manager = await requireManager();
         if (manager.error) return manager.error;
@@ -2062,6 +2105,10 @@ export default {
         }, 200, origin);
       }
 
+      if (request.method === "GET" && url.pathname === "/api/journalist/rankings") {
+        const rows = await all(db, "SELECT ROW_NUMBER() OVER (ORDER BY COUNT(n.id) DESC, MAX(n.published_at) DESC, COALESCE(NULLIF(u.full_name,''),u.username) ASC) AS rank, u.id, u.username, u.full_name, u.photo_url, COUNT(n.id) AS published_count, SUM(CASE WHEN n.article_type='news' THEN 1 ELSE 0 END) AS news_count, SUM(CASE WHEN n.article_type='journal' THEN 1 ELSE 0 END) AS journal_count, SUM(CASE WHEN n.article_type='tips' THEN 1 ELSE 0 END) AS tips_count, MAX(n.published_at) AS last_published_at FROM users u JOIN news_articles n ON n.author_user_id=u.id WHERE u.is_journalist=1 AND n.status='published' AND n.published_at IS NOT NULL GROUP BY u.id ORDER BY published_count DESC, last_published_at DESC, COALESCE(NULLIF(u.full_name,''),u.username) ASC LIMIT 10");
+        return json(rows.map(row => ({ ...row, rank_title: Number(row.published_count)>=30 ? "Senior Editor" : Number(row.published_count)>=15 ? "Senior Reporter" : Number(row.published_count)>=5 ? "Reporter" : "Contributor" })), 200, origin);
+      }
       if (request.method === "GET" && url.pathname === "/api/news") {
         const rows = await all(db, "SELECT n.id, n.title, n.slug, n.summary, n.body, n.cover_url, n.category, n.article_type, n.published_at, u.username AS author_username, u.full_name AS author_name, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS author_role FROM news_articles n LEFT JOIN users u ON u.id=n.author_user_id WHERE n.status='published' AND n.published_at IS NOT NULL ORDER BY n.published_at DESC, n.id DESC LIMIT 50");
         return json(rows, 200, origin);
