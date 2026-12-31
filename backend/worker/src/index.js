@@ -2021,7 +2021,7 @@ export default {
         const result=String(form.get("result")||"").trim().slice(0,100);
         const caption=String(form.get("caption")||"").trim().slice(0,500);
         if(name.length<2)return json({error:"Nama turnamen wajib diisi"},400,origin);
-        if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(eventDate)||Number.isNaN(Date.parse(eventDate+"T00:00:00Z")))return json({error:"Tanggal turnamen tidak valid"},400,origin);
+        if(!validDate(eventDate))return json({error:"Tanggal turnamen tidak valid"},400,origin);
         const bucket=env.SUPABASE_PROFILE_BUCKET||"profile-staging";
         const objectPath="users/"+actor.id+"/tournaments/last-"+Date.now()+"-"+crypto.randomUUID()+"."+extension;
         const encoded=objectPath.split("/").map(encodeURIComponent).join("/");
