@@ -225,3 +225,5 @@ html,body{background:#e8eaed!important}
 .block-top{pointer-events:none!important;}
 .drag-handle{pointer-events:auto!important;}
 .editorial-toolbar button,.block-tools button{pointer-events:auto!important;}
+
+.block-actions{pointer-events:auto!important;}
