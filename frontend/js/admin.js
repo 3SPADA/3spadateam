@@ -636,6 +636,7 @@ async function loadAccounts(authHeaders, offset = _accountsOffset) {
               <option value="community" ${r.role === 'community' ? 'selected' : ''}>Komunitas</option>
               <option value="player" ${r.role === 'player' ? 'selected' : ''}>Player</option>
               <option value="staff" ${r.role === 'staff' ? 'selected' : ''}>Staff</option>
+              <option value="journalist" ${r.role === 'journalist' ? 'selected' : ''}>Jurnalis</option>
             </select>
           </td>
           <td>${escapeHtml(r.game_role || '-')}</td>
@@ -669,7 +670,7 @@ async function loadAccounts(authHeaders, offset = _accountsOffset) {
 async function handleRoleChange(select, authHeaders) {
   const { id, name } = select.dataset;
   const newRole = select.value;
-  const roleLabel = { community: 'Komunitas', player: 'Player', staff: 'Staff' };
+  const roleLabel = { community: 'Komunitas', player: 'Player', staff: 'Staff', journalist: 'Jurnalis' };
   const msg = document.getElementById('accounts-msg');
 
   if (!(await showAdminConfirm(`Ubah status "${name}" jadi ${roleLabel[newRole]}?`, { title: 'Ubah role anggota', confirmText: 'Ubah role' }))) {
