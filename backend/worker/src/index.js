@@ -2075,7 +2075,6 @@ export default {
           const actor = await getAuthUser(request, env);
           if (!actor) return json({ error: "Login diperlukan untuk mengikuti profil" }, 401, origin);
           if (actor.id === target.id) return json({ error: "Kamu tidak dapat mengikuti profil sendiri" }, 400, origin);
-          if (!["player", "community"].includes(actor.role)) return json({ error: "Akun ini tidak dapat menggunakan Follow" }, 403, origin);
           if (request.method === "POST") {
             await db.prepare("INSERT INTO profile_follows (follower_user_id, followed_user_id) VALUES (?, ?) ON CONFLICT(follower_user_id, followed_user_id) DO NOTHING")
               .bind(actor.id, target.id).run();
@@ -2096,7 +2095,7 @@ export default {
           const join = action === "followers" ? "followed_user_id" : "follower_user_id";
           const rows = await all(db,
             "SELECT u.username, u.ign, u.full_name, u.photo_url FROM profile_follows f JOIN users u ON u.id=f." + relation +
-            " WHERE f." + join + "=? AND u.role IN ('player','community') ORDER BY f.created_at DESC LIMIT ? OFFSET ?",
+            " WHERE f." + join + "=? ORDER BY f.created_at DESC LIMIT ? OFFSET ?",
             target.id, limit, cursor);
           return json({ users: rows, limit, offset: cursor }, 200, origin);
         }
