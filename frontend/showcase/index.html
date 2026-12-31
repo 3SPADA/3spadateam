@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Showcase — 3SPADA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/showcase.css?v=20261231-1">
+</head>
+<body>
+<header><div class="navbar"><a class="brand" href="../"><span class="brand-name">3<span>SPADA</span></span></a><nav class="menu" id="menu"><a href="../">Home</a><a href="../team/">Team</a><a href="../community/">Komunitas</a><a href="../about/">About Us</a><a href="#" id="btn-logout" class="cta-link">Logout</a></nav><button class="burger" id="burger" aria-label="Buka menu"><span></span><span></span><span></span></button></div></header>
+<div id="dashboard-root" class="dashboard-shell">
+<aside class="dashboard-sidebar">
+<a class="sidebar-brand" href="../">♠ 3SPADA<small>MEMBER PORTAL</small></a>
+<div class="sidebar-label">MENU UTAMA</div>
+<a class="side-link" href="../dashboard/">▦ Dashboard</a>
+<a class="side-link" href="../attendance/">▣ Absensi</a>
+<a class="side-link" href="../performance/">◫ Performa Saya</a>
+<a class="side-link active" href="./">✦ Showcase</a>
+<a class="side-link staff-only" id="side-stats" href="../staff-stats/" style="display:none">＋ Input Statistik</a>
+<a class="side-link staff-only" id="side-announcements" href="../announcements/" style="display:none">▤ Kelola Pengumuman</a>
+<a class="side-link staff-only" id="side-reports" href="../reports/" style="display:none">▥ Laporan Tim</a>
+<div class="sidebar-spacer"></div>
+<a class="side-link" href="../profile/">◎ Profil Saya</a>
+<a class="side-link" href="../account-security/">◇ Keamanan Akun</a>
+<button class="side-link" id="sidebar-logout">↪ Keluar</button>
+</aside>
+<main class="dashboard-main"><section class="section showcase-page"><div class="wrap dashboard-wrap">
+<div class="section-head"><div><div class="section-num">MEMBER DEVELOPMENT / SHOWCASE</div><h2 id="dash-name">Showcase</h2><p id="dash-role" style="margin-top:6px">Memuat akun...</p></div></div>
+<section class="showcase-hero"><div><span class="eyebrow">YOUR JOURNEY. YOUR PROGRESS.</span><h1>SHOWCASE</h1><p>Pusat perkembangan anggota 3SPADA. Pantau performa resmi, kelola perjalanan latihan, dan temukan arahan strategi.</p></div><div class="showcase-hero-mark">3S<span>+</span></div></section>
+<nav class="showcase-tabs" aria-label="Bagian Showcase"><a href="#performance">01 / PERFORMANCE</a><a href="#training">02 / TRAINING CENTER</a><a href="#meta">03 / META & STRATEGY</a></nav>
+<section class="showcase-section" id="performance"><div class="showcase-section-head"><div><span class="section-num">01 / OFFICIAL RECORD</span><h2>Performance Statistics</h2><p>Statistik pertandingan dan kedisiplinan berdasarkan catatan resmi 3SPADA. Angka ini bersifat read-only untuk anggota.</p></div><a class="showcase-text-link" href="../performance/">Buka detail performa ↗</a></div>
+<div class="showcase-kpis" id="showcase-performance"><div class="showcase-kpi"><small>SKOR KESELURUHAN</small><strong>—</strong><span>Memuat data resmi</span></div><div class="showcase-kpi"><small>RATA-RATA RATING</small><strong>—</strong><span>Memuat data resmi</span></div><div class="showcase-kpi"><small>PERTANDINGAN</small><strong>—</strong><span>Memuat data resmi</span></div><div class="showcase-kpi"><small>KEHADIRAN</small><strong>—</strong><span>Memuat data resmi</span></div></div>
+<div class="showcase-subpanel"><div class="showcase-subpanel-head"><h3>Riwayat Pertandingan Terbaru</h3><a href="../performance/">Lihat semua</a></div><div class="showcase-table-wrap"><table class="showcase-table"><thead><tr><th>Tanggal</th><th>Lawan</th><th>Hasil</th><th>Rating</th></tr></thead><tbody id="showcase-match-rows"><tr><td colspan="4">Memuat riwayat pertandingan...</td></tr></tbody></table></div></div>
+</section>
+<section class="showcase-section" id="training"><div class="showcase-section-head"><div><span class="section-num">02 / PERSONAL DEVELOPMENT</span><h2>Training Center</h2><p>Ruang untuk memantau jadwal dan progres latihan. Jadwal pribadi tidak otomatis dipublikasikan ke profil publik.</p></div><a class="showcase-text-link" href="../dashboard/#training-panel">Kelola latihan ↗</a></div>
+<div class="showcase-training-grid"><article class="showcase-feature-card"><span class="showcase-feature-index">TRAINING LOG</span><h3>Jadwal Latihan Saya</h3><div id="showcase-training-list" class="showcase-training-list"><p>Memuat jadwal latihan...</p></div></article><article class="showcase-feature-card showcase-training-note"><span class="showcase-feature-index">YOUR SPACE</span><h3>Latihan adalah progres</h3><p>Gunakan Dashboard untuk membuat jadwal mandiri, melihat instruksi Manager, memperbarui status latihan, dan mengatur pengingat.</p><a class="showcase-action-link" href="../dashboard/#training-panel">Buka Training Center di Dashboard ↗</a><small>Catatan latihan dan jadwal tetap mengikuti izin akses akun.</small></article></div>
+</section>
+<section class="showcase-section" id="meta"><div class="showcase-section-head"><div><span class="section-num">03 / GAME KNOWLEDGE</span><h2>Meta & Strategy Intelligence</h2><p>Referensi strategi yang nantinya disusun berdasarkan game, role, patch, dan sumber yang dapat diverifikasi.</p></div></div>
+<div class="showcase-coming-soon"><div class="showcase-coming-icon">◎</div><div><span class="showcase-feature-index">DATA VALIDATION IN PROGRESS</span><h3>Strategic Intelligence sedang disiapkan</h3><p>Belum ada rekomendasi meta yang ditampilkan karena sumber dan validitas datanya belum terintegrasi. Kami tidak akan menampilkan analisis seolah-olah data live tanpa sumber yang jelas.</p></div><span class="showcase-status">COMING SOON</span></div>
+</section>
+<p class="showcase-privacy-note">Kontrol privasi: data di halaman ini adalah ruang anggota. Data tidak otomatis ditampilkan di Public Profile. Publikasi informasi tetap mengikuti pengaturan visibilitas profil.</p>
+</div></section></main></div>
+<footer><div class="wrap"><p>&copy; 2026 3SPADA Esport Community. Sambas, Kalimantan Barat.</p></div></footer>
+<script src="../js/config.js"></script><script src="../js/main.js"></script><script src="../js/auth-core.js"></script><script src="../js/member-showcase.js?v=20261231-1"></script><script src="../js/member-core.js?v=20261231-showcase1"></script>
+</body></html>
