@@ -69,6 +69,7 @@ if (dashRoot) {
       if ($('announcements-list') && typeof loadAnnouncements === 'function') await loadAnnouncements(authHeaders);
       if ($('rep-overall') && typeof loadPerformanceReport === 'function') await loadPerformanceReport(authHeaders);
       if ($('role-dashboard') && typeof loadRoleDashboard === 'function') await loadRoleDashboard(me, authHeaders);
+      if (typeof window.initMemberShowcase === 'function') await window.initMemberShowcase(authHeaders, me);
       if (typeof window.initMemberTraining === 'function') await window.initMemberTraining(authHeaders, me);
       if (typeof window.initMemberAttendancePage === 'function') await window.initMemberAttendancePage(authHeaders);
       if (typeof window.initMemberPerformancePage === 'function') await window.initMemberPerformancePage(authHeaders);
