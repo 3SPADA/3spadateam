@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - "frontend/js/**"
+      - "frontend/admin/**/*.html"
       - ".github/workflows/validate-frontend-js.yml"
   workflow_dispatch:
 
