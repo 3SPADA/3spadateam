@@ -1284,7 +1284,7 @@ export default {
           entity: "site_content",
           summary: bracketUrl ? "Sumber live bracket komunitas diperbarui" : "Sumber live bracket komunitas dikosongkan"
         });
-        return json({ message: bracketUrl ? "Sumber bracket berhasil diperbarui" : "Sumber bracket berhasil dihapus", url: bracketUrl }, 200, origin);
+        return json({ message: normalizedBracketUrl ? "Sumber bracket berhasil diperbarui" : "Sumber bracket berhasil dihapus", url: normalizedBracketUrl }, 200, origin);
       }
 
       if (url.pathname === "/api/content" && request.method === "PUT") {
