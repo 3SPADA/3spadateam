@@ -1146,38 +1146,50 @@ footer p{ font-size:13px; margin:0; }
 /* Personal training dashboard responsive layout */
 @media(max-width:680px){#training-form{grid-template-columns:1fr!important}#training-form .field{grid-column:1/-1}#training-panel .dash-grid{grid-template-columns:1fr}}
 
-/* Strategy Hub is a distinct primary destination, separated from the regular nav. */
+/* Strategy Hub: anchored to the far top-right on desktop, safely stacked in mobile menu. */
+.navbar{position:relative}
+nav.menu{padding-right:184px}
 nav.menu a.strategy-nav-link{
+  position:absolute;
+  right:24px;
+  top:50%;
+  z-index:3;
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  margin-left:22px;
-  padding:10px 18px;
+  margin:0;
+  padding:11px 20px;
   border:1px solid #ff2e4d;
   background:#ff2e4d;
   color:#fff;
   font-weight:700;
   letter-spacing:.025em;
   clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
-  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+  transform:translateY(-50%);
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
 nav.menu a.strategy-nav-link::after{display:none}
 nav.menu a.strategy-nav-link:hover{
   color:#fff;
   border-color:#ff536c;
   background:#e51f40;
-  transform:translateY(-1px);
+  box-shadow:0 0 20px rgba(255,46,77,.22);
 }
 nav.menu a.strategy-nav-link.active{color:#fff}
 @media(max-width:860px){
+  nav.menu{padding-right:0}
   nav.menu.open a.strategy-nav-link{
+    position:static;
     align-self:stretch;
+    display:flex;
+    width:100%;
+    box-sizing:border-box;
     margin:8px 0 0;
     padding:12px 18px;
     text-align:center;
+    transform:none;
   }
 }
 @media(prefers-reduced-motion:reduce){
   nav.menu a.strategy-nav-link{transition:none}
-  nav.menu a.strategy-nav-link:hover{transform:none}
 }
