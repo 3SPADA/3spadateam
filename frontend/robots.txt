@@ -9,6 +9,8 @@ Disallow: /attendance/
 Disallow: /performance/
 Disallow: /reports/
 Disallow: /staff-stats/
-Disallow: /strategy/\nDisallow: /announcements/\nDisallow: /admin/\nDisallow: /dashboard/\nDisallow: /profile/\nDisallow: /performance/\nDisallow: /attendance/\nDisallow: /reports/
+Disallow: /strategy/
+Disallow: /announcements/
+Disallow: /profile/
 
 Sitemap: https://3spada.my.id/sitemap.xml
