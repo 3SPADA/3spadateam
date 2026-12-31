@@ -20,7 +20,7 @@
  };
  const render=p=>{
   currentProfile=p;
-  const owner=Boolean(p.is_owner);
+  const owner=Boolean(p.is_owner); root.dataset.profileOwner=owner?"true":"false";
   const photo=safeUrl(p.photo_url),banner=safeUrl(p.banner_url);
   const name=p.full_name||p.ign||p.username||username;
   const links=(Array.isArray(p.profile_links)?p.profile_links:[]).map(x=>{const href=safeUrl(x.url);return href?'<a class="profile-social-link" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(x.platform||'Link')+'</a>':''}).join('');
@@ -33,7 +33,7 @@
     '<div class="profile-identity-bio">'+esc(p.bio||'')+'</div><div class="profile-identity-links"'+(links?'':' hidden')+'>'+links+'</div>'+
     '<div class="profile-identity-meta"><div class="profile-identity-meta-account"><span>@'+esc(p.username||username)+'</span></div>'+
     '<div class="profile-identity-meta-competitive"><span data-label="POSISI">'+esc(p.game_role||'BELUM DIATUR')+'</span><span data-label="DIVISI">'+esc(p.division_name||'BELUM ADA DIVISI')+'</span><span data-label="RANK">'+esc(p.rank||'UNRANKED')+'</span></div></div></div>'+
-    '<div class="profile-social-stats" aria-label="Statistik profil"><span><strong>'+esc(Number(p.visitors_count||0).toLocaleString('id-ID'))+'</strong> Visitors</span><span><strong>'+esc(Number(p.followers_count||0).toLocaleString('id-ID'))+'</strong> Followers</span><span><strong>'+esc(Number(p.following_count||0).toLocaleString('id-ID'))+'</strong> Following</span></div>'+
+    '<div class="profile-social-stats" aria-label="Statistik profil"><span data-social-list="recent-visitors" role="button" tabindex="0" aria-label="Lihat pengunjung terbaru"><strong>'+esc(Number(p.visitors_count||0).toLocaleString('id-ID'))+'</strong> Visitors</span><span data-social-list="followers" role="button" tabindex="0" aria-label="Lihat followers"><strong>'+esc(Number(p.followers_count||0).toLocaleString('id-ID'))+'</strong> Followers</span><span data-social-list="following" role="button" tabindex="0" aria-label="Lihat following"><strong>'+esc(Number(p.following_count||0).toLocaleString('id-ID'))+'</strong> Following</span></div>'+
     '<div class="profile-identity-actions">'+actions+'</div></section>'+
    '<section class="pp-profile-content"><div class="pp-highlights" aria-label="Sorotan profil">'+
     '<button type="button" class="pp-highlight" data-tab="teams"><span>TEAM</span></button><button type="button" class="pp-highlight" data-tab="tournaments"><span>TOURNAMENT</span></button><button type="button" class="pp-highlight" data-tab="achievements"><span>ACHIEVEMENT</span></button><button type="button" class="pp-highlight" data-tab="showcase"><span>SHOWCASE</span></button></div>'+

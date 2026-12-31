@@ -2049,7 +2049,7 @@ export default {
       }
 
       // Public member profile: explicit allowlist only; never expose account/security fields.
-      const publicProfileMatch = url.pathname.match(/^\/api\/public\/profile\/([a-zA-Z0-9._-]{2,40})(?:\/(followers|following|follow|visit))?$/);
+      const publicProfileMatch = url.pathname.match(/^\/api\/public\/profile\/([a-zA-Z0-9._-]{2,40})(?:\/(followers|following|follow|visit|recent-visitors))?$/);
       if (publicProfileMatch) {
         const profileUsername = publicProfileMatch[1].toLowerCase();
         const action = publicProfileMatch[2] || "";
@@ -2068,6 +2068,11 @@ export default {
           const visitorHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
           await db.prepare("INSERT INTO profile_visits (profile_user_id, visitor_hash, first_seen_at, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(profile_user_id, visitor_hash) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP")
             .bind(target.id, visitorHash).run();
+          const visitor = await getAuthUser(request, env);
+          if (visitor && visitor.id !== target.id) {
+            await db.prepare("INSERT INTO profile_recent_visitors (profile_user_id, visitor_user_id, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(profile_user_id, visitor_user_id) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP")
+              .bind(target.id, visitor.id).run();
+          }
           return json({ message: "Kunjungan tercatat" }, 200, origin);
         }
 
@@ -2085,6 +2090,16 @@ export default {
           const counts = await db.prepare("SELECT (SELECT COUNT(*) FROM profile_follows WHERE followed_user_id=?) AS followers_count, (SELECT COUNT(*) FROM profile_follows WHERE follower_user_id=?) AS following_count")
             .bind(target.id, target.id).first();
           return json({ following: request.method === "POST", ...counts }, 200, origin);
+        }
+
+        if (action === "recent-visitors" && request.method === "GET") {
+          const actor = await getAuthUser(request, env);
+          if (!actor || actor.id !== target.id) return json({ error: "Daftar pengunjung hanya dapat dilihat pemilik profil" }, 403, origin);
+          const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 30));
+          const rows = await all(db,
+            "SELECT u.username, u.ign, u.full_name, u.photo_url, u.role, v.last_seen_at FROM profile_recent_visitors v JOIN users u ON u.id=v.visitor_user_id WHERE v.profile_user_id=? ORDER BY v.last_seen_at DESC LIMIT ?",
+            target.id, limit);
+          return json({ users: rows, limit }, 200, origin);
         }
 
         if ((action === "followers" || action === "following") && request.method === "GET") {
