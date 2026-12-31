@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feat/premium-public-profile-ui
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/deploy-worker-staging.yml"
   workflow_dispatch:
 
 permissions:
