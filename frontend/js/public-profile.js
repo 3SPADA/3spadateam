@@ -13,7 +13,12 @@
  const tilesFor=p=>{
   const tiles=[],last=p.last_tournament;
   if(last)tiles.push({tab:'tournaments',kind:'LAST TOURNAMENT',title:last.name||'Dokumentasi Turnamen',meta:[last.organizer,last.game_title,last.team_name,last.result,last.date].filter(Boolean).join(' · '),image:last.image_url});
-  (Array.isArray(p.team_history)?p.team_history:[]).forEach(t=>tiles.push({tab:'teams',kind:t.is_current?'CURRENT TEAM':'TEAM HISTORY',title:t.team_name||'Tim',meta:[t.from_team&&t.to_team?t.from_team+' → '+t.to_team:'',t.date,t.note].filter(Boolean).join(' · ')}));
+  const teamHistory=(Array.isArray(p.team_history)?p.team_history:[]).slice().sort((a,b)=>{
+   const ac=Boolean(a.is_current),bc=Boolean(b.is_current);
+   if(ac!==bc)return ac?-1:1;
+   return String(b.date||'').localeCompare(String(a.date||''));
+  });
+  teamHistory.forEach(t=>tiles.push({tab:'teams',kind:t.is_current?'CURRENT TEAM':'PREVIOUS TEAM',title:t.team_name||'Tim',meta:[t.from_team&&t.to_team?t.from_team+' → '+t.to_team:'',t.date,t.note].filter(Boolean).join(' · '),current:Boolean(t.is_current)}));
   (Array.isArray(p.competition_history)?p.competition_history:[]).forEach(c=>tiles.push({tab:'tournaments',kind:c.event_type||'COMPETITION',title:c.name||'Kompetisi',meta:[c.team_name,c.result,c.date,c.description].filter(Boolean).join(' · ')}));
   (Array.isArray(p.achievements)?p.achievements:[]).forEach(a=>tiles.push({tab:'achievements',kind:'ACHIEVEMENT',title:a.title||'Achievement',meta:[a.date,a.description].filter(Boolean).join(' · ')}));
   return tiles;
@@ -59,7 +64,7 @@
    grid.hidden=isShowcase;
    if(!isShowcase){
     const selected=tiles.filter(t=>t.tab===activeTab);
-    grid.innerHTML=selected.length?selected.map(t=>'<article class="pp-tile">'+(safeUrl(t.image)?'<img class="pp-tile-image" src="'+esc(safeUrl(t.image))+'" alt="" loading="lazy">':'')+'<div class="pp-tile-copy"><small>'+esc(t.kind)+'</small><strong>'+esc(t.title)+'</strong><span>'+esc(t.meta||'')+'</span></div></article>').join(''):empty(activeTab==='teams'?'Belum ada riwayat tim.':activeTab==='tournaments'?'Belum ada dokumentasi turnamen.':'Belum ada achievement.');
+    grid.innerHTML=selected.length?(activeTab==='teams'?'<div class="pp-team-timeline">'+selected.map((t,i)=>'<article class="pp-team-entry'+(t.current?' is-current':'')+'"><span class="pp-team-marker" aria-hidden="true"></span><div class="pp-team-card"><div class="pp-team-card-top"><small>'+(t.current?'CURRENT TEAM':'PREVIOUS TEAM')+'</small><span class="pp-team-index">'+(t.current?'ACTIVE':'HISTORY '+String(i).padStart(2,'0'))+'</span></div><h3>'+esc(t.title)+'</h3>'+(t.meta?'<p>'+esc(t.meta)+'</p>':'')+'</div></article>').join('')+'</div>':selected.map(t=>'<article class="pp-tile">'+(safeUrl(t.image)?'<img class="pp-tile-image" src="'+esc(safeUrl(t.image))+'" alt="" loading="lazy">':'')+'<div class="pp-tile-copy"><small>'+esc(t.kind)+'</small><strong>'+esc(t.title)+'</strong><span>'+esc(t.meta||'')+'</span></div></article>').join('')):empty(activeTab==='teams'?'Belum ada riwayat tim.':activeTab==='tournaments'?'Belum ada dokumentasi turnamen.':'Belum ada achievement.');
    }
    root.querySelectorAll('.pp-tabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));
   };
