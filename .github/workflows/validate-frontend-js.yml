@@ -1,0 +1,38 @@
+name: Validate Frontend JavaScript
+
+on:
+  push:
+    branches:
+      - feat/premium-public-profile-ui
+    paths:
+      - "frontend/js/**"
+      - ".github/workflows/validate-frontend-js.yml"
+  pull_request:
+    paths:
+      - "frontend/js/**"
+      - ".github/workflows/validate-frontend-js.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check frontend JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          checked=0
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+            checked=$((checked + 1))
+          done < <(find frontend/js -type f -name '*.js' -print0)
+          echo "Validated syntax for $checked frontend JavaScript files."
