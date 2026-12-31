@@ -35,17 +35,37 @@
     '<div class="profile-identity-meta-competitive"><span data-label="POSISI">'+esc(p.game_role||'BELUM DIATUR')+'</span><span data-label="DIVISI">'+esc(p.division_name||'BELUM ADA DIVISI')+'</span><span data-label="RANK">'+esc(p.rank||'UNRANKED')+'</span></div></div></div>'+
     '<div class="profile-social-stats" aria-label="Statistik profil"><span data-social-list="recent-visitors" role="button" tabindex="0" aria-label="Lihat pengunjung terbaru"><strong>'+esc(Number(p.visitors_count||0).toLocaleString('id-ID'))+'</strong> Visitors</span><span data-social-list="followers" role="button" tabindex="0" aria-label="Lihat followers"><strong>'+esc(Number(p.followers_count||0).toLocaleString('id-ID'))+'</strong> Followers</span><span data-social-list="following" role="button" tabindex="0" aria-label="Lihat following"><strong>'+esc(Number(p.following_count||0).toLocaleString('id-ID'))+'</strong> Following</span></div>'+
     '<div class="profile-identity-actions">'+actions+'</div></section>'+
-   '<section class="pp-profile-content"><div class="pp-highlights" aria-label="Sorotan profil">'+
-    '<button type="button" class="pp-highlight" data-tab="teams"><span>TEAM</span></button><button type="button" class="pp-highlight" data-tab="tournaments"><span>TOURNAMENT</span></button><button type="button" class="pp-highlight" data-tab="achievements"><span>ACHIEVEMENT</span></button><button type="button" class="pp-highlight" data-tab="showcase"><span>SHOWCASE</span></button></div>'+
+   '<section class="pp-profile-content">'+
     '<nav class="pp-tabs" aria-label="Konten profil"><button type="button" data-tab="showcase" class="active">SHOWCASE</button><button type="button" data-tab="teams">TEAM HISTORY</button><button type="button" data-tab="tournaments">TOURNAMENT</button><button type="button" data-tab="achievements">ACHIEVEMENT</button></nav>'+
+    '<section class="pp-showcase-panel" id="pp-showcase-panel" hidden><nav class="pp-showcase-tabs" aria-label="Bagian Showcase"><button type="button" data-showcase-tab="performance" class="active">PERFORMANCE</button><button type="button" data-showcase-tab="training">TRAINING CENTER</button><button type="button" data-showcase-tab="meta">META &amp; STRATEGY</button></nav><div id="pp-showcase-content" class="pp-showcase-content"></div></section>'+
     '<section class="pp-grid" id="pp-grid"></section></section>';
   const grid=document.getElementById('pp-grid'),tiles=tilesFor(p);
+  const showcasePanel=document.getElementById('pp-showcase-panel');
+  const showcaseContent=document.getElementById('pp-showcase-content');
+  let activeShowcaseTab='performance';
+  const showcaseCopy={
+   performance:['Performance Statistics','Statistik pertandingan resmi belum ditampilkan di profil publik. Angka performa hanya boleh muncul setelah tersedia endpoint publik dengan data yang memang diizinkan untuk dibagikan.'],
+   training:['Training Center','Jadwal, target, dan catatan latihan adalah data personal. Bagian ini belum menampilkan data latihan ke pengunjung profil; anggota dapat mengelolanya melalui menu latihan di akun.'],
+   meta:['Meta & Strategy Intelligence','Rekomendasi meta belum terhubung ke sumber analisis yang tervalidasi. Bagian ini akan menampilkan rekomendasi setelah tersedia data game, role, patch, dan sumber pembaruan yang jelas.']
+  };
+  const updateShowcase=()=>{
+   const item=showcaseCopy[activeShowcaseTab]||showcaseCopy.performance;
+   showcaseContent.innerHTML='<article class="pp-showcase-empty"><small>SHOWCASE / '+esc(activeShowcaseTab.toUpperCase())+'</small><h3>'+esc(item[0])+'</h3><p>'+esc(item[1])+'</p></article>';
+   showcasePanel.querySelectorAll('[data-showcase-tab]').forEach(b=>b.classList.toggle('active',b.dataset.showcaseTab===activeShowcaseTab));
+  };
   const update=()=>{
-   const selected=activeTab==='showcase'?tiles:tiles.filter(t=>t.tab===activeTab);
-   grid.innerHTML=selected.length?selected.map(t=>'<article class="pp-tile">'+(safeUrl(t.image)?'<img class="pp-tile-image" src="'+esc(safeUrl(t.image))+'" alt="" loading="lazy">':'')+'<div class="pp-tile-copy"><small>'+esc(t.kind)+'</small><strong>'+esc(t.title)+'</strong><span>'+esc(t.meta||'')+'</span></div></article>').join(''):empty(activeTab==='teams'?'Belum ada riwayat tim.':activeTab==='tournaments'?'Belum ada dokumentasi turnamen.':activeTab==='achievements'?'Belum ada achievement.':'Belum ada dokumentasi showcase.');
+   const isShowcase=activeTab==='showcase';
+   showcasePanel.hidden=!isShowcase;
+   grid.hidden=isShowcase;
+   if(!isShowcase){
+    const selected=tiles.filter(t=>t.tab===activeTab);
+    grid.innerHTML=selected.length?selected.map(t=>'<article class="pp-tile">'+(safeUrl(t.image)?'<img class="pp-tile-image" src="'+esc(safeUrl(t.image))+'" alt="" loading="lazy">':'')+'<div class="pp-tile-copy"><small>'+esc(t.kind)+'</small><strong>'+esc(t.title)+'</strong><span>'+esc(t.meta||'')+'</span></div></article>').join(''):empty(activeTab==='teams'?'Belum ada riwayat tim.':activeTab==='tournaments'?'Belum ada dokumentasi turnamen.':'Belum ada achievement.');
+   }
    root.querySelectorAll('.pp-tabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));
   };
-  root.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.tab;update();}));
+  root.querySelectorAll('.pp-tabs [data-tab]').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.tab;update();}));
+  showcasePanel.querySelectorAll('[data-showcase-tab]').forEach(b=>b.addEventListener('click',()=>{activeShowcaseTab=b.dataset.showcaseTab;updateShowcase();}));
+  updateShowcase();
   root.querySelectorAll('[data-share]').forEach(b=>b.addEventListener('click',share));
   const follow=document.getElementById('pp-follow');
   follow?.addEventListener('click',async()=>{if(!token()){location.href='../login/';return;}follow.disabled=true;try{const method=p.is_following?'DELETE':'POST';const r=await fetch(profileApi+'/follow',{method,headers:headers()});const d=await r.json();if(!r.ok)throw new Error(d.error||'Gagal memperbarui Follow');p.is_following=Boolean(d.following);p.followers_count=d.followers_count;follow.textContent=p.is_following?'Following':'Follow';const count=root.querySelector('.profile-social-stats span:nth-child(2) strong');if(count)count.textContent=Number(p.followers_count||0).toLocaleString('id-ID');}catch(e){alert(e.message||'Gagal memperbarui Follow');}finally{follow.disabled=false;}});

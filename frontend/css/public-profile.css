@@ -146,3 +146,16 @@
  #public-profile .pp-profile-identity .profile-identity-meta-competitive{grid-template-columns:minmax(0,1fr)}
  #public-profile .pp-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Showcase has its own nested navigation and isolated content area. */
+#public-profile .pp-showcase-panel{width:100%;min-width:0;padding:18px 0 8px}
+#public-profile .pp-showcase-panel[hidden],#public-profile .pp-grid[hidden]{display:none!important}
+#public-profile .pp-showcase-tabs{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 14px;border-bottom:1px solid #33323a}
+#public-profile .pp-showcase-tabs button{min-height:36px;padding:8px 12px;border:1px solid #39343d;border-radius:5px;background:#17171d;color:#aaa2ad;font:600 9px 'IBM Plex Mono',monospace;letter-spacing:.06em;cursor:pointer}
+#public-profile .pp-showcase-tabs button.active{border-color:#ff3155;background:#29151d;color:#fff}
+#public-profile .pp-showcase-content{padding-top:16px}
+#public-profile .pp-showcase-empty{max-width:820px;min-height:150px;padding:24px;border:1px solid #34303a;background:linear-gradient(135deg,#19171e,#111116);display:grid;align-content:center;gap:10px}
+#public-profile .pp-showcase-empty small{color:#ff8295;font:600 9px 'IBM Plex Mono',monospace;letter-spacing:.12em}
+#public-profile .pp-showcase-empty h3{margin:0;color:#fff;font:700 23px 'Big Shoulders Display',sans-serif;text-transform:uppercase}
+#public-profile .pp-showcase-empty p{max-width:680px;margin:0;color:#aaa4ae;font:12px/1.7 'IBM Plex Sans',sans-serif}
+@media(max-width:700px){#public-profile .pp-showcase-tabs{gap:6px}#public-profile .pp-showcase-tabs button{font-size:8px;padding:8px 9px}#public-profile .pp-showcase-empty{padding:18px;min-height:130px}}
