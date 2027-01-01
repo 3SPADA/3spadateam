@@ -227,3 +227,7 @@ html,body{background:#e8eaed!important}
 .editorial-toolbar button,.block-tools button{pointer-events:auto!important;}
 
 .block-actions{pointer-events:auto!important;}
+
+/* Native hidden must win over .cover-preview display rules. */
+#cover-preview[hidden]{display:none!important;}
+#cover-preview:not([hidden]){display:block!important;}
