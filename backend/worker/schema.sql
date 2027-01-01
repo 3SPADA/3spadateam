@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
   token_version INTEGER NOT NULL DEFAULT 0,
   full_name TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'player' CHECK(role IN ('player','staff','admin','community')),
+  is_journalist INTEGER NOT NULL DEFAULT 0 CHECK (is_journalist IN (0, 1)),
   staff_level TEXT NOT NULL DEFAULT 'staff' CHECK(staff_level IN ('staff','manager')),
   game_role TEXT,
   age INTEGER,
@@ -178,3 +179,21 @@ CREATE TABLE IF NOT EXISTS community_stories (
 );
 CREATE INDEX IF NOT EXISTS idx_community_stories_public_order
   ON community_stories(is_published, is_featured DESC, sort_order, id);
+
+CREATE TABLE IF NOT EXISTS news_articles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  summary TEXT,
+  body TEXT NOT NULL,
+  cover_url TEXT,
+  category TEXT NOT NULL DEFAULT 'Berita',
+  article_type TEXT NOT NULL DEFAULT 'news' CHECK (article_type IN ('news', 'journal', 'tips')),
+  author_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
+  published_at TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_news_articles_public
+  ON news_articles(status, published_at DESC);

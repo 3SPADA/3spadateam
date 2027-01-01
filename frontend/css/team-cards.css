@@ -54,3 +54,8 @@
 .tc25-social-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tc25-social-link{display:inline-flex;align-items:center;min-height:25px;padding:5px 8px;border:1px solid #7b2638;border-radius:999px;background:#21151b;color:#ffd7df;text-decoration:none;font:600 9px 'IBM Plex Mono',monospace;position:relative;z-index:5}
 .tc25-social-link:hover{background:#43202c;border-color:#ff3155;color:#fff}
+
+/* Public profile navigation */
+.tc25-card-wrap{display:block;color:inherit;text-decoration:none;cursor:pointer;}
+.tc25-card-wrap:focus-visible{outline:2px solid #ff3155;outline-offset:5px;border-radius:8px;}
+.tc25-card-wrap[aria-disabled="true"]{cursor:default;}

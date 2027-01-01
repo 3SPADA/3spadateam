@@ -1,6 +1,12 @@
 name: Deploy Worker to Staging
 
 on:
+  push:
+    branches:
+      - feat/premium-public-profile-ui
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/deploy-worker-staging.yml"
   workflow_dispatch:
 
 permissions:
@@ -12,7 +18,7 @@ concurrency:
 
 jobs:
   deploy-staging:
-    if: github.ref == 'refs/heads/chore/clean-code-optimization' || github.ref == 'refs/heads/staging/integrate-profile-crop-bio' || github.ref == 'refs/heads/feat/personal-training-reminders'
+    if: github.ref == 'refs/heads/chore/clean-code-optimization' || github.ref == 'refs/heads/staging/integrate-profile-crop-bio' || github.ref == 'refs/heads/feat/personal-training-reminders' || github.ref == 'refs/heads/feat/premium-public-profile-ui'
     runs-on: ubuntu-latest
     environment:
       name: staging

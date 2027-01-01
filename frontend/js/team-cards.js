@@ -56,12 +56,12 @@
     plate.append(el('small','',((p.game_role||(p.role==='staff'?'STAFF':'PLAYER'))+'').toUpperCase()));
     inner.append(corner,brand,country);
     if(pop) inner.append(pop);
-    inner.append(photoArea,plate,el('div','tc25-card-hint','CLICK TO REVEAL PROFILE'));
+    inner.append(photoArea,plate,el('div','tc25-card-hint','OPEN PLAYER PROFILE'));
     face.append(inner);return face;
   }
   window.TeamCards={
     create(p){
-      const wrap=el('div','tc25-card-wrap');wrap.tabIndex=0;wrap.dataset.playerName=p.full_name||'pemain';wrap.setAttribute('role','button');wrap.setAttribute('aria-label','Buka profil '+(p.full_name||'pemain'));wrap.setAttribute('aria-pressed','false');
+      const wrap=el('a','tc25-card-wrap');wrap.href=p.username?'../u/?username='+encodeURIComponent(p.username):'#';wrap.tabIndex=0;wrap.dataset.playerName=p.full_name||'pemain';wrap.setAttribute('aria-label','Buka profil '+(p.full_name||'pemain'));if(!p.username){wrap.removeAttribute('href');wrap.setAttribute('aria-disabled','true');}
       const card=el('div','tc25-card');card.append(faceFront(p),faceBack(p));
       wrap.append(card);
       return wrap;

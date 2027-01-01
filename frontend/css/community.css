@@ -275,3 +275,7 @@
  .community-story-content,.community-story-card.is-featured .community-story-content{padding:14px}
  .community-bracket-top{flex-direction:column}
 }
+
+/* Community directory cards open the member's public profile. */
+.community-member-card[data-profile-url]{cursor:pointer;}
+.community-member-card[data-profile-url]:focus-visible{outline:2px solid #ff3155;outline-offset:5px;}

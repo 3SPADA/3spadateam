@@ -36,7 +36,7 @@ async function getAuthUser(request, env) {
   if (!header.startsWith("Bearer ") || !env.JWT_SECRET) return null;
   try {
     const payload = await verifyToken(header.slice(7), env.JWT_SECRET);
-    const user = await env.DB.prepare("SELECT id, username, role, staff_level, token_version, division_id FROM users WHERE id = ?").bind(payload.id).first();
+    const user = await env.DB.prepare("SELECT id, username, CASE WHEN is_journalist = 1 THEN 'journalist' ELSE role END AS role, is_journalist, staff_level, token_version, division_id FROM users WHERE id = ?").bind(payload.id).first();
     if (!user || Number(user.token_version || 0) !== Number(payload.ver || 0)) return null;
     return user;
   } catch { return null; }
@@ -82,6 +82,26 @@ function allowedOrigin(request, env) {
   const origin = request.headers.get("Origin") || "";
   const allowed = (env.CORS_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
   return !origin || allowed.includes(origin) ? (origin || "*") : null;
+}
+
+function normalizeChallongeUrl(value, { allowLegacyHttp = false } = {}) {
+  try {
+    const parsed = new URL(String(value || "").trim());
+    const secureProtocol = parsed.protocol === "https:" || (allowLegacyHttp && parsed.protocol === "http:");
+    if (!secureProtocol || !/(^|\.)challonge\.com$/i.test(parsed.hostname) ||
+        parsed.username || parsed.password || !parsed.pathname.split("/").filter(Boolean).length) {
+      return "";
+    }
+    const slug = parsed.pathname.split("/").filter(Boolean).pop();
+    if (!slug || slug.toLowerCase() === "id") return "";
+    // Strip query strings and fragments so credentials cannot leak to public clients.
+    parsed.protocol = "https:";
+    parsed.search = "";
+    parsed.hash = "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
 }
 
 async function readLimitedBody(request, maxBytes) {
@@ -307,7 +327,7 @@ async function buildPerformanceReports(db) {
     "SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END) AS izin,",
     "SUM(CASE WHEN status = 'alpha' THEN 1 ELSE 0 END) AS alpha, COUNT(*) AS total_sesi",
     "FROM attendance GROUP BY user_id) a ON a.user_id = u.id",
-    "WHERE u.role IN ('player', 'community') ORDER BY u.full_name ASC"
+    "WHERE u.role IN ('player', 'community') AND u.is_journalist=0 ORDER BY u.full_name ASC"
   ].join(" "));
 
   return rows.map(row => {
@@ -384,7 +404,7 @@ async function closeAttendanceThroughDate(env, scheduledTime) {
         INSERT INTO attendance (user_id, session_date, status, note)
         SELECT u.id, ?, 'alpha', 'Otomatis: tidak ada HADIR atau IZIN sampai sesi ditutup.'
         FROM users u
-        WHERE u.role IN ('player','community')
+        WHERE u.role IN ('player','community') AND u.is_journalist=0
           AND date(u.created_at) <= ?
           AND NOT EXISTS (
             SELECT 1 FROM attendance a
@@ -633,7 +653,7 @@ export default {
         if (request.method === "GET" && target === "all") {
           const managerAuth = await requireManager();
           if (managerAuth.error) return managerAuth.error;
-          return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.defense, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
+          return json(await all(db, "SELECT m.id, m.user_id, m.match_date, m.opponent, m.result, m.goals, m.assists, m.passes, m.defense, m.rating, u.full_name FROM match_stats m JOIN users u ON u.id = m.user_id WHERE u.role IN ('player','community') AND u.is_journalist=0 ORDER BY m.match_date DESC, m.id DESC LIMIT 500"), 200, origin);
         }
         if (request.method === "POST" && !target) {
           const parsed = await readStaffBody(); if (parsed.error) return parsed.error;
@@ -646,7 +666,7 @@ export default {
           }
           const defense = Number(b.defense);
           if (!Number.isInteger(defense) || defense < 0 || defense > 9999) return json({ error: "Jumlah aksi defense tidak valid" }, 400, origin);
-          const targetUser = await db.prepare("SELECT id, game_role, division_id FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          const targetUser = await db.prepare("SELECT id, game_role, division_id FROM users WHERE id = ? AND role IN ('player','community') AND is_journalist=0").bind(userId).first();
           if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
           if (auth.actor.role === "staff" && auth.actor.staff_level !== "manager" &&
               (auth.actor.division_id == null || Number(targetUser.division_id) !== Number(auth.actor.division_id))) {
@@ -672,7 +692,7 @@ export default {
           }
           const defense = Number(b.defense);
           if (!Number.isInteger(defense) || defense < 0 || defense > 9999) return json({ error: "Jumlah aksi defense tidak valid" }, 400, origin);
-          const targetUser = await db.prepare("SELECT id, game_role FROM users WHERE id = ? AND role IN ('player','community')").bind(userId).first();
+          const targetUser = await db.prepare("SELECT id, game_role FROM users WHERE id = ? AND role IN ('player','community') AND is_journalist=0").bind(userId).first();
           if (!targetUser) return json({ error: "Player/anggota komunitas tidak ditemukan" }, 404, origin);
           const rating = calculateMatchRating({ role: targetUser.game_role, goals: Number(b.goals), assists: Number(b.assists), passes: Number(b.passes), defense, result: b.result });
           const result = await db.prepare("UPDATE match_stats SET user_id = ?, match_date = ?, opponent = ?, result = ?, goals = ?, assists = ?, passes = ?, defense = ?, rating = ? WHERE id = ?")
@@ -838,7 +858,7 @@ export default {
         if (!user) return json({ error: "Belum login" }, 401, origin);
         const requestedRole = String(url.searchParams.get("role") || "").toUpperCase();
         if (requestedRole && !VALID_GAME_ROLES.includes(requestedRole)) return json({ error: "Role tidak valid" }, 400, origin);
-        const leaders = await all(db, "SELECT u.id, u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating, SUM(m.goals) AS total_goals, SUM(m.assists) AS total_assists, SUM(m.passes) AS total_passes, SUM(m.defense) AS total_defense FROM users u JOIN match_stats m ON m.user_id = u.id WHERE u.role IN ('player','community') AND (? = '' OR u.game_role = ?) GROUP BY u.id, u.full_name, u.ign, u.game_role ORDER BY avg_rating DESC, total_matches DESC, u.id ASC LIMIT 3", requestedRole, requestedRole);
+        const leaders = await all(db, "SELECT u.id, u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating, SUM(m.goals) AS total_goals, SUM(m.assists) AS total_assists, SUM(m.passes) AS total_passes, SUM(m.defense) AS total_defense FROM users u JOIN match_stats m ON m.user_id = u.id WHERE u.role IN ('player','community') AND u.is_journalist=0 AND (? = '' OR u.game_role = ?) GROUP BY u.id, u.full_name, u.ign, u.game_role ORDER BY avg_rating DESC, total_matches DESC, u.id ASC LIMIT 3", requestedRole, requestedRole);
         return json(leaders, 200, origin);
       }
 
@@ -876,7 +896,7 @@ export default {
         }
         const count = await db.prepare("SELECT COUNT(*) AS total FROM users WHERE role <> 'admin'").first();
         const total = Number(count?.total || 0);
-        const users = await all(db, "SELECT id, username, full_name, role, staff_level, in_game_player_id, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name COLLATE NOCASE ASC, id ASC LIMIT ? OFFSET ?", limit, offset);
+        const users = await all(db, "SELECT id, username, full_name, CASE WHEN is_journalist = 1 THEN 'journalist' ELSE role END AS role, is_journalist, ign, staff_level, in_game_player_id, game_role, rank_tier AS rank, age FROM users WHERE role <> 'admin' ORDER BY full_name COLLATE NOCASE ASC, id ASC LIMIT ? OFFSET ?", limit, offset);
         return json({ rows: users, total, limit, offset, has_more: offset + users.length < total }, 200, origin);
       }
 
@@ -927,23 +947,35 @@ export default {
         if (!promotionAllowed) return json({ error: "Terlalu banyak perubahan role. Coba lagi nanti." }, 429, origin);
         let body; try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const nextRole = String(body.role || "");
-        if (!["community", "player", "staff"].includes(nextRole)) return json({ error: "Role tujuan tidak valid" }, 400, origin);
+        if (!["community", "player", "staff", "journalist"].includes(nextRole)) return json({ error: "Role tujuan tidak valid" }, 400, origin);
         const targetId = Number(roleMatch[1]);
-        const target = await db.prepare("SELECT id, role, staff_level, division_id FROM users WHERE id = ?").bind(targetId).first();
+        const target = await db.prepare("SELECT id, role, is_journalist, staff_level, division_id FROM users WHERE id = ?").bind(targetId).first();
         if (!target) return json({ error: "Akun tidak ditemukan" }, 404, origin);
         if (target.role === "admin") return json({ error: "Role admin tidak dapat diubah melalui endpoint ini" }, 403, origin);
-        // A manager level must never survive a transition out of the staff role.
-        // Re-entering staff is always staff-level unless Admin explicitly promotes it later.
-        const nextStaffLevel = target.role === "staff" && nextRole === "staff" ? target.staff_level : "staff";
-        if (nextRole === "community" && target.division_id != null) {
-          await db.batch([
-            db.prepare("UPDATE users SET role = ?, staff_level = ?, division_id = NULL, token_version = token_version + 1 WHERE id = ?").bind(nextRole, nextStaffLevel, targetId),
-            db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi community")
-          ]);
+        // Jurnalis uses a dedicated role overlay to preserve the existing users.role
+        // CHECK constraint and the dependent foreign-key graph.
+        const previousEffectiveRole = target.is_journalist ? "journalist" : target.role;
+        if (nextRole === "journalist") {
+          if (!target.is_journalist && target.division_id != null) {
+            await db.batch([
+              db.prepare("UPDATE users SET role='community', is_journalist=1, staff_level='staff', division_id=NULL, token_version=token_version+1 WHERE id=?").bind(targetId),
+              db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi journalist")
+            ]);
+          } else {
+            await db.prepare("UPDATE users SET is_journalist=1, role='community', staff_level='staff', token_version=token_version+1 WHERE id=?").bind(targetId).run();
+          }
         } else {
-          await db.prepare("UPDATE users SET role = ?, staff_level = ?, token_version = token_version + 1 WHERE id = ?").bind(nextRole, nextStaffLevel, targetId).run();
+          const nextStaffLevel = target.role === "staff" && nextRole === "staff" && !target.is_journalist ? target.staff_level : "staff";
+          if (nextRole === "community" && target.division_id != null) {
+            await db.batch([
+              db.prepare("UPDATE users SET role=?, is_journalist=0, staff_level=?, division_id=NULL, token_version=token_version+1 WHERE id=?").bind(nextRole, nextStaffLevel, targetId),
+              db.prepare("INSERT INTO division_membership_history (member_id, from_division_id, to_division_id, changed_by, note) VALUES (?, ?, NULL, ?, ?)").bind(targetId, target.division_id, admin.id, "Role diubah menjadi community")
+            ]);
+          } else {
+            await db.prepare("UPDATE users SET role=?, is_journalist=0, staff_level=?, token_version=token_version+1 WHERE id=?").bind(nextRole, nextStaffLevel, targetId).run();
+          }
         }
-        await writeAudit({ actor: admin, action: "role_change", entity: "user", entityId: targetId, summary: "Role anggota diubah", details: { from: target.role, to: nextRole, previous_staff_level: target.staff_level, next_staff_level: nextStaffLevel } });
+        await writeAudit({ actor: admin, action: "role_change", entity: "user", entityId: targetId, summary: "Role anggota diubah", details: { from: previousEffectiveRole, to: nextRole, previous_staff_level: target.staff_level, next_staff_level: nextRole === "staff" ? target.staff_level : "staff" } });
         return json({ message: "Role akun diperbarui" }, 200, origin);
       }
 
@@ -975,20 +1007,20 @@ export default {
       const communityStoriesPath = url.pathname.match(/^\/api\/admin\/community-stories(?:\/(\d+))?$/);
       if (url.pathname === "/api/admin/community-stories/members" && request.method === "GET") {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
-        return json(await all(db, "SELECT id, full_name, role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') ORDER BY full_name COLLATE NOCASE"), 200, origin);
+        return json(await all(db, "SELECT id, full_name, CASE WHEN is_journalist=1 THEN 'journalist' ELSE role END AS role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') OR is_journalist=1 ORDER BY full_name COLLATE NOCASE"), 200, origin);
       }
       if (communityStoriesPath) {
         const auth = await requireAdmin(); if (auth.error) return auth.error;
         const storyId = communityStoriesPath[1] ? Number(communityStoriesPath[1]) : null;
         if (request.method === "GET" && !storyId) {
-          const stories = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS resolved_photo_url, s.photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured, s.is_published FROM community_stories s JOIN users u ON u.id = s.user_id ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
-          return json({ stories: stories.map(row => ({ ...row, is_featured: Boolean(row.is_featured), is_published: Boolean(row.is_published) })), members: await all(db, "SELECT id, full_name, role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') ORDER BY full_name COLLATE NOCASE") }, 200, origin);
+          const stories = await all(db, "SELECT s.id, s.user_id, u.full_name, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS resolved_photo_url, s.photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured, s.is_published FROM community_stories s JOIN users u ON u.id = s.user_id ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
+          return json({ stories: stories.map(row => ({ ...row, is_featured: Boolean(row.is_featured), is_published: Boolean(row.is_published) })), members: await all(db, "SELECT id, full_name, CASE WHEN is_journalist=1 THEN 'journalist' ELSE role END AS role, ign, photo_url FROM users WHERE role IN ('community','player','staff','admin') OR is_journalist=1 ORDER BY full_name COLLATE NOCASE") }, 200, origin);
         }
         if (request.method === "POST" || request.method === "PUT") {
           if ((request.method === "POST" && storyId) || (request.method === "PUT" && !storyId)) return json({ error: "Rute cerita tidak valid" }, 400, origin);
           const parsed = await readBody(); if (parsed.error) return parsed.error;
           const b = parsed.body || {}, userId = Number(b.user_id), sortOrder = Number(b.sort_order || 0);
-          const member = await db.prepare("SELECT id FROM users WHERE id = ? AND role IN ('community','player','staff','admin')").bind(userId).first();
+          const member = await db.prepare("SELECT id FROM users WHERE id = ? AND (role IN ('community','player','staff','admin') OR is_journalist=1)").bind(userId).first();
           const storyText = String(b.story_text || "").trim(), quote = String(b.story_quote || "").trim(), photo = String(b.photo_url || "").trim(), roleLabel = String(b.role_label || "").trim();
           const validUrl = value => !value || (/^https:\/\//i.test(value) && value.length <= 1000);
           if (!member || !storyText || storyText.length > 1600 || quote.length > 500 || roleLabel.length > 80 || !validUrl(photo) || !Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) return json({ error: "Data cerita tidak valid. Periksa profil, narasi, URL foto HTTPS, dan urutan." }, 400, origin);
@@ -1011,6 +1043,107 @@ export default {
           await writeAudit({ actor: auth.actor, action: "community_story_delete", entity: "community_story", entityId: storyId, summary: "Cerita komunitas dihapus" });
           return json({ message: "Cerita komunitas dihapus" }, 200, origin);
         }
+      }
+      // News CMS: only admins may create or change articles; public reads are published-only.
+      const newsAdminPath = url.pathname.match(/^\/api\/admin\/news(?:\/(\d+))?$/);
+      if (newsAdminPath) {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const articleId = newsAdminPath[1] ? Number(newsAdminPath[1]) : null;
+        if (request.method === "GET" && !articleId) {
+          const articles = await all(db, "SELECT n.id, n.title, n.slug, n.summary, n.body, n.cover_url, n.category, n.article_type, n.status, n.published_at, n.author_user_id, u.full_name AS author_name, n.created_at, n.updated_at FROM news_articles n LEFT JOIN users u ON u.id=n.author_user_id ORDER BY n.updated_at DESC, n.id DESC");
+          return json({ articles }, 200, origin);
+        }
+        if (request.method === "POST" || request.method === "PUT") {
+          if ((request.method === "POST" && articleId) || (request.method === "PUT" && !articleId)) return json({ error: "Rute artikel tidak valid" }, 400, origin);
+          const parsed = await readBody(); if (parsed.error) return parsed.error;
+          const b = parsed.body || {};
+          const title = String(b.title || "").trim(), slug = String(b.slug || "").trim().toLowerCase();
+          const summary = String(b.summary || "").trim(), body = String(b.body || "").trim();
+          const cover = String(b.cover_url || "").trim(), category = String(b.category || "Berita").trim();
+          const status = String(b.status || "draft").trim(), articleType = String(b.article_type || "news").trim();
+          const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+          const validCover = !cover || (/^https:\/\//i.test(cover) && cover.length <= 1000);
+          if (!title || title.length > 180 || !validSlug || summary.length > 500 || !body || body.length > 20000 || category.length > 60 || !["news","journal","tips"].includes(articleType) || !["draft","published","archived"].includes(status) || !validCover) return json({ error: "Artikel tidak valid. Periksa judul, slug, ringkasan, isi, kategori, status, dan URL cover HTTPS." }, 400, origin);
+          const duplicate = await db.prepare("SELECT id FROM news_articles WHERE slug = ? AND id != ?").bind(slug, articleId || 0).first();
+          if (duplicate) return json({ error: "Slug artikel sudah digunakan." }, 409, origin);
+          const publishedAt = status === "published" ? (b.published_at || new Date().toISOString()) : null;
+          if (request.method === "POST") {
+            const result = await db.prepare("INSERT INTO news_articles (title, slug, summary, body, cover_url, category, article_type, status, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(title, slug, summary || null, body, cover || null, category, articleType, status, publishedAt).run();
+            await writeAudit({ actor: auth.actor, action: "news_article_create", entity: "news_article", entityId: result.meta.last_row_id, summary: "Artikel berita dibuat" });
+            return json({ id: result.meta.last_row_id, message: "Artikel berhasil dibuat." }, 201, origin);
+          }
+          const result = await db.prepare("UPDATE news_articles SET title=?, slug=?, summary=?, body=?, cover_url=?, category=?, article_type=?, status=?, published_at=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(title, slug, summary || null, body, cover || null, category, articleType, status, publishedAt, articleId).run();
+          if (!result.meta.changes) return json({ error: "Artikel tidak ditemukan." }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "news_article_update", entity: "news_article", entityId: articleId, summary: "Artikel berita diperbarui" });
+          return json({ message: "Artikel berhasil diperbarui." }, 200, origin);
+        }
+        if (request.method === "DELETE" && articleId) {
+          const result = await db.prepare("DELETE FROM news_articles WHERE id=?").bind(articleId).run();
+          if (!result.meta.changes) return json({ error: "Artikel tidak ditemukan." }, 404, origin);
+          await writeAudit({ actor: auth.actor, action: "news_article_delete", entity: "news_article", entityId: articleId, summary: "Artikel berita dihapus" });
+          return json({ message: "Artikel berhasil dihapus." }, 200, origin);
+        }
+      }
+      // Journalist self-service editorial workspace. Every write is bound to the
+      // authenticated journalist's own user id; clients cannot choose an author.
+      const journalistArticlesPath = url.pathname.match(/^\/api\/journalist\/articles(?:\/(\d+))?$/);
+      if (journalistArticlesPath) {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        if (actor.role !== "journalist") return json({ error: "Dashboard khusus Jurnalis" }, 403, origin);
+        const articleId = journalistArticlesPath[1] ? Number(journalistArticlesPath[1]) : null;
+        if (request.method === "GET" && !articleId) {
+          const articles = await all(db, "SELECT id, title, slug, summary, body, cover_url, category, article_type, status, published_at, created_at, updated_at FROM news_articles WHERE author_user_id=? ORDER BY updated_at DESC, id DESC", actor.id);
+          return json({ articles }, 200, origin);
+        }
+        if (request.method === "POST" || request.method === "PUT") {
+          if ((request.method === "POST" && articleId) || (request.method === "PUT" && !articleId)) return json({ error: "Rute artikel tidak valid" }, 400, origin);
+          const parsed = await readBody(); if (parsed.error) return parsed.error;
+          const b = parsed.body || {};
+          const title = String(b.title || "").trim(), slug = String(b.slug || "").trim().toLowerCase();
+          const summary = String(b.summary || "").trim(), body = String(b.body || "").trim();
+          const cover = String(b.cover_url || "").trim(), category = String(b.category || "Berita").trim();
+          const articleType = String(b.article_type || "news").trim(), status = String(b.status || "draft").trim();
+          const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+          const validCover = !cover || (/^https:\/\//i.test(cover) && cover.length <= 1000);
+          let validBody = body.length > 0 && body.length <= 60000;
+          if (validBody && body.startsWith("{\"format\":\"3spada-blocks\"")) {
+            try {
+              const document = JSON.parse(body);
+              validBody = Array.isArray(document.blocks) && document.blocks.length > 0 && document.blocks.length <= 80 && document.blocks.every(block => {
+                if (!block || !["paragraph","heading","image","quote"].includes(block.type)) return false;
+                if (block.type === "image") return typeof block.url === "string" && /^https:\/\//i.test(block.url) && block.url.length <= 2000 && ["left","center","right","wide"].includes(block.align || "center");
+                if (block.type === "quote") return typeof block.text === "string" && block.text.length <= 3000 && ["left","center","right"].includes(block.align || "left");
+                return typeof block.text === "string" && block.text.length <= 10000 && ["left","center","right","justify"].includes(block.align || "left");
+              });
+            } catch { validBody = false; }
+          }
+          if (!title || title.length > 180 || !validSlug || summary.length > 500 || !validBody || category.length > 60 ||
+              !["news","journal","tips"].includes(articleType) || !["draft","published","archived"].includes(status) || !validCover) {
+            return json({ error: "Artikel tidak valid. Periksa judul, slug, ringkasan, isi, jenis, status, dan URL cover HTTPS." }, 400, origin);
+          }
+          const duplicate = await db.prepare("SELECT id FROM news_articles WHERE slug=? AND id!=?").bind(slug, articleId || 0).first();
+          if (duplicate) return json({ error: "Slug artikel sudah digunakan." }, 409, origin);
+          const publishedAt = status === "published" ? (b.published_at || new Date().toISOString()) : null;
+          if (request.method === "POST") {
+            const result = await db.prepare("INSERT INTO news_articles (author_user_id, title, slug, summary, body, cover_url, category, article_type, status, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+              .bind(actor.id, title, slug, summary || null, body, cover || null, category, articleType, status, publishedAt).run();
+            await writeAudit({ actor, action: "journalist_article_create", entity: "news_article", entityId: result.meta.last_row_id, summary: "Jurnalis membuat artikel" });
+            return json({ id: result.meta.last_row_id, message: "Artikel berhasil dibuat." }, 201, origin);
+          }
+          const result = await db.prepare("UPDATE news_articles SET title=?, slug=?, summary=?, body=?, cover_url=?, category=?, article_type=?, status=?, published_at=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND author_user_id=?")
+            .bind(title, slug, summary || null, body, cover || null, category, articleType, status, publishedAt, articleId, actor.id).run();
+          if (!result.meta.changes) return json({ error: "Artikel tidak ditemukan atau bukan milik akun ini." }, 404, origin);
+          await writeAudit({ actor, action: "journalist_article_update", entity: "news_article", entityId: articleId, summary: "Jurnalis memperbarui artikel" });
+          return json({ message: "Artikel berhasil diperbarui." }, 200, origin);
+        }
+        if (request.method === "DELETE" && articleId) {
+          const result = await db.prepare("DELETE FROM news_articles WHERE id=? AND author_user_id=?").bind(articleId, actor.id).run();
+          if (!result.meta.changes) return json({ error: "Artikel tidak ditemukan atau bukan milik akun ini." }, 404, origin);
+          await writeAudit({ actor, action: "journalist_article_delete", entity: "news_article", entityId: articleId, summary: "Jurnalis menghapus artikel" });
+          return json({ message: "Artikel berhasil dihapus." }, 200, origin);
+        }
+        return json({ error: "Metode tidak diizinkan" }, 405, origin);
       }
       // Division management API. Each user has one division_id at most.
       if (url.pathname === "/api/divisions" && request.method === "GET") {
@@ -1186,7 +1319,7 @@ export default {
         return json({ message: "Weekly Player Spotlight dipublikasikan", ...metadata }, 200, origin);
       }
 
-      function validDate(value) { return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")); }
+      function validDate(value) { if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const parsed = new Date(value + "T00:00:00Z"); return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value; }
       const adminCollections = {
         events: {
           table: "events", list: "SELECT id, event_date, name, location, tag FROM events ORDER BY event_date ASC",
@@ -1252,20 +1385,19 @@ export default {
         try { body = await request.json(); } catch { return json({ error: "Format JSON tidak valid" }, 400, origin); }
         const bracketUrl = String(body.url || "").trim();
         if (bracketUrl.length > 2048) return json({ error: "URL bracket terlalu panjang" }, 400, origin);
-        if (bracketUrl) {
-          let parsed;
-          try { parsed = new URL(bracketUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
-          if (!["http:", "https:"].includes(parsed.protocol)) return json({ error: "URL bracket harus menggunakan HTTP atau HTTPS" }, 400, origin);
+        const normalizedBracketUrl = bracketUrl ? normalizeChallongeUrl(bracketUrl) : "";
+        if (bracketUrl && !normalizedBracketUrl) {
+          return json({ error: "Gunakan URL HTTPS turnamen Challonge yang valid." }, 400, origin);
         }
         await db.prepare("INSERT INTO site_content (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-          .bind("community_bracket_url", bracketUrl).run();
+          .bind("community_bracket_url", normalizedBracketUrl).run();
         await writeAudit({
           actor: auth.actor,
           action: "community_bracket_update",
           entity: "site_content",
           summary: bracketUrl ? "Sumber live bracket komunitas diperbarui" : "Sumber live bracket komunitas dikosongkan"
         });
-        return json({ message: bracketUrl ? "Sumber bracket berhasil diperbarui" : "Sumber bracket berhasil dihapus", url: bracketUrl }, 200, origin);
+        return json({ message: normalizedBracketUrl ? "Sumber bracket berhasil diperbarui" : "Sumber bracket berhasil dihapus", url: normalizedBracketUrl }, 200, origin);
       }
 
       if (url.pathname === "/api/content" && request.method === "PUT") {
@@ -1451,14 +1583,45 @@ export default {
         return json({ message: "Gambar berhasil diunggah", url: publicUrl, type: kind }, 201, origin);
       }
 
+      // Journalist article image upload. Server validates bytes and chooses the object path.
+      if (url.pathname === "/api/journalist/media" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Belum login" }, 401, origin);
+        if (actor.role !== "journalist") return json({ error: "Upload khusus Jurnalis" }, 403, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "Konfigurasi media belum tersedia" }, 503, origin);
+        const requestBytes = await readLimitedBody(request, 2 * 1024 * 1024 + 64 * 1024);
+        if (!requestBytes) return json({ error: "Ukuran upload maksimal 2 MB" }, 413, origin);
+        let form;
+        try { form = await new Response(requestBytes, { headers: { "Content-Type": request.headers.get("Content-Type") || "" } }).formData(); }
+        catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
+        const file = form.get("file");
+        if (!(file instanceof File) || file.size < 1 || file.size > 2 * 1024 * 1024) return json({ error: "File gambar wajib dipilih dan maksimal 2 MB" }, 400, origin);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let mime = null, extension = null;
+        if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) { mime = "image/jpeg"; extension = "jpg"; }
+        else if (bytes.length >= 8 && [0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((v,i)=>bytes[i]===v)) { mime = "image/png"; extension = "png"; }
+        else if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP") { mime = "image/webp"; extension = "webp"; }
+        if (!mime) return json({ error: "Format gambar harus JPG, PNG, atau WebP" }, 415, origin);
+        const imageValidation = await validateImageBytes(bytes, mime);
+        if (!imageValidation.valid) return json({ error: "Gambar rusak atau dimensi melewati 4096 × 4096 dan 8 megapiksel" }, 400, origin);
+        const bucket = env.SUPABASE_PROFILE_BUCKET || "profile-staging";
+        const objectPath = "journalists/" + String(actor.id) + "/articles/" + crypto.randomUUID() + "." + extension;
+        const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+        const uploadUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/" + bucket + "/" + encodedPath;
+        const uploaded = await fetch(uploadUrl, { method: "POST", headers: { "apikey": env.SUPABASE_SERVICE_ROLE_KEY, "Authorization": "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": mime, "Cache-Control": "public, max-age=31536000" }, body: bytes });
+        if (!uploaded.ok) { console.error("Journalist media upload failed:", uploaded.status); return json({ error: "Penyimpanan gambar gagal menerima file" }, 502, origin); }
+        const publicUrl = env.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/" + bucket + "/" + encodedPath;
+        await writeAudit({ actor, action: "journalist_media_upload", entity: "journalist_media", summary: "Jurnalis mengunggah gambar artikel" });
+        return json({ message: "Gambar berhasil diunggah", url: publicUrl }, 201, origin);
+      }
       if (url.pathname === "/api/training/players" && request.method === "GET") {
         const manager = await requireManager();
         if (manager.error) return manager.error;
         const actor = manager.actor;
         if (actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
         const rows = actor.role === "admin"
-          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') ORDER BY full_name ASC")
-          : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND division_id=? ORDER BY full_name ASC", actor.division_id);
+          ? await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND is_journalist=0 ORDER BY full_name ASC")
+          : await all(db, "SELECT id, full_name, ign, role, division_id FROM users WHERE role IN ('player','community') AND is_journalist=0 AND division_id=? ORDER BY full_name ASC", actor.division_id);
         return json(rows, 200, origin);
       }
 
@@ -1496,7 +1659,7 @@ export default {
           return json({ error: "Jenis jadwal tidak valid" }, 400, origin);
         }
         if (!Number.isInteger(playerId) || playerId <= 0) return json({ error: "Pilih pemain/anggota yang valid" }, 400, origin);
-        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community')").bind(playerId).first();
+        const target = await db.prepare("SELECT id, role, division_id FROM users WHERE id=? AND role IN ('player','community') AND is_journalist=0").bind(playerId).first();
         if (!target) return json({ error: "Pemain/anggota tidak ditemukan" }, 404, origin);
         if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id == null) return json({ error: "Akun Manager belum memiliki divisi penugasan" }, 403, origin);
         if (scheduleType === "manager_assigned" && actor.role === "staff" && actor.division_id != null && Number(target.division_id) !== Number(actor.division_id)) return json({ error: "Manager hanya dapat menetapkan jadwal untuk anggota dalam divisinya" }, 403, origin);
@@ -1694,10 +1857,36 @@ export default {
         return json({ message: "Pengingat WhatsApp dinonaktifkan" }, 200, origin);
       }
 
+
+      // Strategy Hub access policy: authenticated Admin, Staff, Player, and Community only.
+      // Each future Strategy Hub data endpoint must enforce the same role/ownership policy server-side.
+      if (url.pathname === "/api/strategy/access" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Login diperlukan untuk mengakses Strategy Hub" }, 401, origin);
+        const allowedRoles = ["admin", "staff", "player", "community"];
+        if (!allowedRoles.includes(actor.role)) {
+          await writeAudit({ actor, action: "strategy_hub_access_denied", entity: "authorization", summary: "Akses Strategy Hub ditolak", status: "failed", details: { role: actor.role } });
+          return json({ error: "Role akun tidak memiliki akses ke Strategy Hub" }, 403, origin);
+        }
+        const isAdmin = actor.role === "admin";
+        return json({
+          role: actor.role,
+          capabilities: {
+            enter_strategy_hub: true,
+            view_character_database: isAdmin,
+            manage_character_database: isAdmin,
+            use_published_characters_in_builder: true,
+            create_strategy_board: true,
+            view_shared_boards: true,
+            create_team_plans: true
+          }
+        }, 200, origin);
+      }
+
       if (url.pathname === "/api/me" && request.method === "GET") {
         const user = await getAuthUser(request, env);
         if (!user) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
-        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, u.role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.profile_links, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
+        const profile = await db.prepare("SELECT u.id, u.username, u.full_name, CASE WHEN u.is_journalist = 1 THEN 'journalist' ELSE u.role END AS role, u.staff_level, u.game_role, u.ign, u.in_game_player_id, u.photo_url, u.banner_url, u.age, u.bio, u.profile_links, u.rank_tier AS rank, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id = u.division_id WHERE u.id = ?").bind(user.id).first();
         if (!profile) return json({ error: "User tidak ditemukan" }, 404, origin);
         try { profile.profile_links = JSON.parse(profile.profile_links || "[]"); } catch { profile.profile_links = []; }
         return json(profile, 200, origin);
@@ -1766,11 +1955,9 @@ export default {
 
       if (request.method === "GET" && url.pathname === "/api/community-bracket/data") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = ?").bind("community_bracket_url").first();
-        const sourceUrl = String(row?.value || "").trim();
+        const sourceUrl = normalizeChallongeUrl(row?.value, { allowLegacyHttp: true });
         if (!sourceUrl) return json({ url: "" }, 200, origin);
-        let source;
-        try { source = new URL(sourceUrl); } catch { return json({ error: "URL bracket tidak valid" }, 400, origin); }
-        if (!/(^|\.)challonge\.com$/i.test(source.hostname)) return json({ error: "Saat ini native bracket 3SPADA mendukung sumber Challonge." }, 422, origin);
+        const source = new URL(sourceUrl);
         if (!env.CHALLONGE_API_KEY) return json({ error: "Challonge API v1 key belum dikonfigurasi" }, 503, origin);
         const slug = source.pathname.split("/").filter(Boolean).pop();
         if (!slug || slug.toLowerCase() === "id") return json({ error: "ID turnamen Challonge tidak ditemukan" }, 400, origin);
@@ -1824,7 +2011,7 @@ export default {
           order: item.suggested_play_order || item.match_number || 0
         }));
         return json({
-          url: sourceUrl,
+          url: source.toString(),
           tournament: {
             name: tournament.name || "Community Tournament",
             state: tournament.state || "",
@@ -1838,7 +2025,7 @@ export default {
 
       if (request.method === "GET" && url.pathname === "/api/community-bracket") {
         const row = await db.prepare("SELECT value FROM site_content WHERE key = ?").bind("community_bracket_url").first();
-        return json({ url: row?.value || "" }, 200, origin);
+        return json({ url: normalizeChallongeUrl(row?.value, { allowLegacyHttp: true }) }, 200, origin);
       }
 
       if (request.method === "GET" && ["/api/site-content", "/api/content"].includes(url.pathname)) {
@@ -1871,7 +2058,7 @@ export default {
         const leaders = await all(db,
           "SELECT u.id, u.full_name, u.ign, u.game_role, COUNT(m.id) AS total_matches, ROUND(AVG(m.rating), 1) AS avg_rating " +
           "FROM users u JOIN match_stats m ON m.user_id = u.id " +
-          "WHERE u.role IN ('player', 'community') " +
+          "WHERE u.role IN ('player', 'community') AND u.is_journalist=0 " +
           "GROUP BY u.id, u.full_name, u.ign, u.game_role " +
           "ORDER BY avg_rating DESC, total_matches DESC, u.id ASC LIMIT 10"
         );
@@ -1891,7 +2078,7 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/dashboard/analytics") {
         const requestedMonths = Number(url.searchParams.get("months") || 6);
         const months = requestedMonths === 12 ? 12 : 6;
-        const totals = await db.prepare("SELECT SUM(CASE WHEN role IN ('player','staff') THEN 1 ELSE 0 END) AS total_members, SUM(CASE WHEN role = 'player' THEN 1 ELSE 0 END) AS total_players, SUM(CASE WHEN role = 'staff' THEN 1 ELSE 0 END) AS total_staff, SUM(CASE WHEN role = 'community' THEN 1 ELSE 0 END) AS total_community FROM users").first();
+        const totals = await db.prepare("SELECT SUM(CASE WHEN role IN ('player','staff') THEN 1 ELSE 0 END) AS total_members, SUM(CASE WHEN role = 'player' THEN 1 ELSE 0 END) AS total_players, SUM(CASE WHEN role = 'staff' THEN 1 ELSE 0 END) AS total_staff, SUM(CASE WHEN role = 'community' AND is_journalist=0 THEN 1 ELSE 0 END) AS total_community FROM users").first();
         const divisions = await db.prepare("SELECT COUNT(*) AS active_divisions FROM divisions WHERE status = 'active'").first();
         const growthRows = await all(db, "SELECT substr(COALESCE(joined_at, created_at), 1, 7) AS month, role, COUNT(*) AS total FROM users WHERE role IN ('player','staff') AND substr(COALESCE(joined_at, created_at), 1, 7) >= strftime('%Y-%m', 'now', 'start of month', ? || ' months') GROUP BY month, role ORDER BY month ASC", String(-(months - 1)));
         const monthKeys = [];
@@ -1918,10 +2105,258 @@ export default {
         }, 200, origin);
       }
 
+      if (request.method === "GET" && url.pathname === "/api/journalist/rankings") {
+        const rows = await all(db, "SELECT ROW_NUMBER() OVER (ORDER BY COUNT(n.id) DESC, MAX(n.published_at) DESC, COALESCE(NULLIF(u.full_name,''),u.username) ASC) AS rank, u.id, u.username, u.full_name, u.photo_url, COUNT(n.id) AS published_count, SUM(CASE WHEN n.article_type='news' THEN 1 ELSE 0 END) AS news_count, SUM(CASE WHEN n.article_type='journal' THEN 1 ELSE 0 END) AS journal_count, SUM(CASE WHEN n.article_type='tips' THEN 1 ELSE 0 END) AS tips_count, MAX(n.published_at) AS last_published_at FROM users u JOIN news_articles n ON n.author_user_id=u.id WHERE u.is_journalist=1 AND n.status='published' AND n.published_at IS NOT NULL GROUP BY u.id ORDER BY published_count DESC, last_published_at DESC, COALESCE(NULLIF(u.full_name,''),u.username) ASC LIMIT 10");
+        return json(rows.map(row => ({ ...row, rank_title: Number(row.published_count)>=30 ? "Senior Editor" : Number(row.published_count)>=15 ? "Senior Reporter" : Number(row.published_count)>=5 ? "Reporter" : "Contributor" })), 200, origin);
+      }
+      if (request.method === "GET" && url.pathname === "/api/news") {
+        const rows = await all(db, "SELECT n.id, n.title, n.slug, n.summary, n.body, n.cover_url, n.category, n.article_type, n.published_at, u.username AS author_username, u.full_name AS author_name, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS author_role FROM news_articles n LEFT JOIN users u ON u.id=n.author_user_id WHERE n.status='published' AND n.published_at IS NOT NULL ORDER BY n.published_at DESC, n.id DESC LIMIT 50");
+        return json(rows, 200, origin);
+      }
+
       if (request.method === "GET" && url.pathname === "/api/community-stories") {
         const rows = await all(db, "SELECT s.id, s.user_id, u.full_name, u.role, u.ign, COALESCE(NULLIF(s.photo_url, ''), u.photo_url) AS photo_url, s.role_label, s.story_text, s.story_quote, s.sort_order, s.is_featured FROM community_stories s JOIN users u ON u.id = s.user_id WHERE s.is_published = 1 ORDER BY s.is_featured DESC, s.sort_order ASC, s.id ASC");
         // Do not reveal whether unpublished/draft stories exist.
-        return json({ managed: rows.length > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
+        return json({ managed: rows.length > 0, stories: rows.map(row => ({ ...row, storyRole: row.role === "community" ? "community" : row.role === "player" ? "player" : row.role === "journalist" ? "journalist" : "staff", community_story: row.story_text, story_quote: row.story_quote, is_featured: Boolean(row.is_featured) })) }, 200, origin);
+      }
+
+      // Member-managed Last Tournament showcase. One current entry per member.
+      if (url.pathname === "/api/me/last-tournament" && request.method === "GET") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        const row = await db.prepare("SELECT name, organizer, event_date, game_title, team_name, result, caption, image_url, updated_at FROM member_last_tournaments WHERE user_id=?").bind(actor.id).first();
+        return json({ tournament: row || null }, 200, origin);
+      }
+      if (url.pathname === "/api/me/last-tournament" && request.method === "DELETE") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        const previous = await db.prepare("SELECT image_url FROM member_last_tournaments WHERE user_id=?").bind(actor.id).first();
+        await db.prepare("DELETE FROM member_last_tournaments WHERE user_id=?").bind(actor.id).run();
+        if (previous?.image_url && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+          try {
+            const old = new URL(previous.image_url);
+            const bucket = env.SUPABASE_PROFILE_BUCKET || "profile-staging";
+            const prefix = "/storage/v1/object/public/" + bucket + "/";
+            const path = old.pathname.startsWith(prefix) ? decodeURIComponent(old.pathname.slice(prefix.length)) : "";
+            if (old.origin === new URL(env.SUPABASE_URL).origin && !old.search && !old.hash &&
+                new RegExp("^users/" + actor.id + "/tournaments/last-[0-9]+-[0-9a-f-]+\\.(jpg|png|webp)$","i").test(path)) {
+              const encoded = path.split("/").map(encodeURIComponent).join("/");
+              await fetch(env.SUPABASE_URL.replace(/\/$/,"") + "/storage/v1/object/" + bucket + "/" + encoded,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
+            }
+          } catch (error) { console.warn("Last Tournament image cleanup skipped:", String(error?.message||error).slice(0,120)); }
+        }
+        return json({ message: "Dokumentasi Last Tournament dihapus" }, 200, origin);
+      }
+      if (url.pathname === "/api/me/last-tournament" && request.method === "POST") {
+        const actor = await getAuthUser(request, env);
+        if (!actor) return json({ error: "Sesi tidak valid, silakan login ulang" }, 401, origin);
+        if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "Konfigurasi Supabase Storage belum dipasang di Worker" }, 503, origin);
+        const requestBytes = await readLimitedBody(request, 2 * 1024 * 1024 + 96 * 1024);
+        if (!requestBytes) return json({ error: "Ukuran upload maksimal 2 MB" }, 413, origin);
+        let form;
+        try { form = await new Response(requestBytes,{headers:{"Content-Type":request.headers.get("Content-Type")||""}}).formData(); }
+        catch { return json({ error: "Format upload tidak valid" }, 400, origin); }
+        const file=form.get("file");
+        if (!(file instanceof File) || file.size<1 || file.size>2*1024*1024) return json({error:"Dokumentasi gambar wajib dipilih, maksimal 2 MB"},400,origin);
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        let mime=null,extension=null;
+        if(bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff){mime="image/jpeg";extension="jpg";}
+        else if(bytes.length>=8&&[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((v,i)=>bytes[i]===v)){mime="image/png";extension="png";}
+        else if(bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP"){mime="image/webp";extension="webp";}
+        if(!mime)return json({error:"File harus JPG, PNG, atau WebP"},415,origin);
+        const imageValidation=await validateImageBytes(bytes,mime);
+        if(!imageValidation.valid)return json({error:"Gambar tidak valid atau melewati batas 4096 × 4096 dan 8 megapiksel"},400,origin);
+        const name=String(form.get("name")||"").trim().slice(0,120);
+        const organizer=String(form.get("organizer")||"").trim().slice(0,120);
+        const eventDate=String(form.get("event_date")||"");
+        const gameTitle=String(form.get("game_title")||"").trim().slice(0,80);
+        const teamName=String(form.get("team_name")||"").trim().slice(0,100);
+        const result=String(form.get("result")||"").trim().slice(0,100);
+        const caption=String(form.get("caption")||"").trim().slice(0,500);
+        if(name.length<2)return json({error:"Nama turnamen wajib diisi"},400,origin);
+        if(!validDate(eventDate))return json({error:"Tanggal turnamen tidak valid"},400,origin);
+        const bucket=env.SUPABASE_PROFILE_BUCKET||"profile-staging";
+        const objectPath="users/"+actor.id+"/tournaments/last-"+Date.now()+"-"+crypto.randomUUID()+"."+extension;
+        const encoded=objectPath.split("/").map(encodeURIComponent).join("/");
+        const uploadUrl=env.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+encoded;
+        const uploaded=await fetch(uploadUrl,{method:"POST",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,"Content-Type":mime,"Cache-Control":"public, max-age=31536000"},body:bytes});
+        if(!uploaded.ok){console.error("Last Tournament upload failed:",uploaded.status);return json({error:"Supabase Storage gagal menerima dokumentasi"},502,origin);}
+        const imageUrl=env.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/public/"+bucket+"/"+encoded;
+        const previous=await db.prepare("SELECT image_url FROM member_last_tournaments WHERE user_id=?").bind(actor.id).first();
+        try {
+          await db.prepare("INSERT INTO member_last_tournaments (user_id,name,organizer,event_date,game_title,team_name,result,caption,image_url,updated_at) VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,organizer=excluded.organizer,event_date=excluded.event_date,game_title=excluded.game_title,team_name=excluded.team_name,result=excluded.result,caption=excluded.caption,image_url=excluded.image_url,updated_at=CURRENT_TIMESTAMP")
+            .bind(actor.id,name,organizer||null,eventDate,gameTitle||null,teamName||null,result||null,caption||null,imageUrl).run();
+        } catch(error) {
+          try { await fetch(uploadUrl,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}}); } catch {}
+          throw error;
+        }
+        if(previous?.image_url&&previous.image_url!==imageUrl){
+          try{
+            const old=new URL(previous.image_url),expected=new URL(env.SUPABASE_URL).origin,prefix="/storage/v1/object/public/"+bucket+"/";
+            const oldPath=old.pathname.startsWith(prefix)?decodeURIComponent(old.pathname.slice(prefix.length)):"";
+            if(old.origin===expected&&!old.search&&!old.hash&&new RegExp("^users/"+actor.id+"/tournaments/last-[0-9]+-[0-9a-f-]+\\.(jpg|png|webp)$","i").test(oldPath)){
+              const encodedOld=oldPath.split("/").map(encodeURIComponent).join("/");
+              await fetch(env.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+encodedOld,{method:"DELETE",headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY}});
+            }
+          }catch(error){console.warn("Previous Last Tournament cleanup skipped:",String(error?.message||error).slice(0,120));}
+        }
+        return json({message:"Last Tournament berhasil disimpan",tournament:{name,organizer,event_date:eventDate,game_title:gameTitle,team_name:teamName,result,caption,image_url:imageUrl}},200,origin);
+      }
+
+      // Admin-managed official career records. Members cannot self-assign verified history.
+      const careerAdminMatch = url.pathname.match(/^\/api\/admin\/member-career\/(\d+)\/(competitions|achievements)(?:\/(\d+))?$/);
+      if (careerAdminMatch && ["GET","POST","DELETE"].includes(request.method)) {
+        const auth = await requireAdmin(); if (auth.error) return auth.error;
+        const memberId = Number(careerAdminMatch[1]), kind = careerAdminMatch[2], recordId = careerAdminMatch[3] ? Number(careerAdminMatch[3]) : null;
+        const member = await db.prepare("SELECT id, role FROM users WHERE id=? AND role IN ('player','community') AND is_journalist=0").bind(memberId).first();
+        if (!member) return json({ error: "Anggota tidak ditemukan" }, 404, origin);
+        const table = kind === "competitions" ? "member_competition_history" : "member_achievements";
+        if (request.method === "GET") {
+          const rows = kind === "competitions"
+            ? await all(db, "SELECT id, name, event_type, event_date AS date, team_name, result, description FROM member_competition_history WHERE user_id=? ORDER BY event_date DESC, id DESC LIMIT 100", memberId)
+            : await all(db, "SELECT id, title, achievement_date AS date, description FROM member_achievements WHERE user_id=? ORDER BY achievement_date DESC, id DESC LIMIT 100", memberId);
+          return json({ rows }, 200, origin);
+        }
+        if (request.method === "DELETE") {
+          if (!recordId) return json({ error: "ID catatan wajib diisi" }, 400, origin);
+          const deleted = await db.prepare("DELETE FROM " + table + " WHERE id=? AND user_id=?").bind(recordId,memberId).run();
+          if (!Number(deleted.meta?.changes || 0)) return json({ error: "Catatan tidak ditemukan" }, 404, origin);
+          await writeAudit({actor:auth.actor,action:"member_career_record_delete",entity:kind,entityId:String(recordId),summary:"Riwayat karier resmi anggota dihapus",details:{member_id:memberId}});
+          return json({message:"Catatan riwayat dihapus"},200,origin);
+        }
+        const parsed = await readBody(); if(parsed.error)return parsed.error;
+        const b=parsed.body||{};
+        const name=String(kind==="competitions"?(b.name||""):(b.title||"")).trim().slice(0,160);
+        const date=String(b.date||"");
+        const team=String(b.team_name||"").trim().slice(0,120);
+        const result=String(b.result||"").trim().slice(0,120);
+        const description=String(b.description||"").trim().slice(0,1000);
+        if(name.length<2||!validDate(date))return json({error:"Nama dan tanggal yang valid wajib diisi"},400,origin);
+        if(kind==="competitions"){
+          const eventType=String(b.event_type||"Tournament").trim();
+          if (!["Tournament","League","Qualifier","Showmatch","Other"].includes(eventType)) return json({error:"Jenis event tidak valid"},400,origin);
+          await db.prepare("INSERT INTO member_competition_history (user_id,name,event_type,event_date,team_name,result,description,created_by) VALUES (?,?,?,?,?,?,?,?)")
+            .bind(memberId,name,eventType,date,team||null,result||null,description||null,auth.actor.id).run();
+        } else {
+          await db.prepare("INSERT INTO member_achievements (user_id,title,achievement_date,description,created_by) VALUES (?,?,?,?,?)")
+            .bind(memberId,name,date,description||null,auth.actor.id).run();
+        }
+        await writeAudit({actor:auth.actor,action:"member_career_record_create",entity:kind,summary:"Riwayat karier resmi anggota ditambahkan",details:{member_id:memberId,name,date}});
+        return json({message:"Riwayat resmi anggota berhasil ditambahkan"},201,origin);
+      }
+
+      // Public member profile: explicit allowlist only; never expose account/security fields.
+      const publicProfileMatch = url.pathname.match(/^\/api\/public\/profile\/([a-zA-Z0-9._-]{2,40})(?:\/(followers|following|follow|visit|recent-visitors))?$/);
+      if (publicProfileMatch) {
+        const profileUsername = publicProfileMatch[1].toLowerCase();
+        const action = publicProfileMatch[2] || "";
+        const target = await db.prepare(
+          "SELECT u.id, u.username, u.full_name, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS role, u.game_role, u.rank_tier, u.ign, u.photo_url, u.banner_url, u.bio, u.profile_links, u.joined_at, d.name AS division_name FROM users u LEFT JOIN divisions d ON d.id=u.division_id WHERE lower(u.username)=? AND (u.role IN ('player','community') OR u.is_journalist=1)"
+        ).bind(profileUsername).first();
+        // Uniform 404 for unavailable, ineligible, or non-public account types.
+        if (!target) return json({ error: "Profil tidak ditemukan" }, 404, origin);
+
+        if (action === "visit" && request.method === "POST") {
+          if (!env.JWT_SECRET) return json({ error: "Pencatatan kunjungan belum dikonfigurasi" }, 503, origin);
+          const visitor = await getAuthUser(request, env);
+          if (visitor?.id === target.id) {
+            return json({ message: "Kunjungan profil sendiri tidak dihitung" }, 200, origin);
+          }
+
+          // Never trust a client-generated visitor key: it can be reset to inflate
+          // unique visits. Use a keyed digest so raw IP addresses are never stored.
+          const visitorIdentity = visitor
+            ? "user:" + visitor.id
+            : "ip:" + (request.headers.get("CF-Connecting-IP") || "unknown");
+          const key = await crypto.subtle.importKey(
+            "raw",
+            encoder.encode(env.JWT_SECRET),
+            { name: "HMAC", hash: "SHA-256" },
+            false,
+            ["sign"]
+          );
+          const digest = await crypto.subtle.sign(
+            "HMAC",
+            key,
+            encoder.encode("3spada-profile-visitor:v1:" + visitorIdentity)
+          );
+          const visitorHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+
+          await db.prepare("INSERT INTO profile_visits (profile_user_id, visitor_hash, first_seen_at, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(profile_user_id, visitor_hash) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP")
+            .bind(target.id, visitorHash).run();
+          if (visitor) {
+            await db.prepare("INSERT INTO profile_recent_visitors (profile_user_id, visitor_user_id, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(profile_user_id, visitor_user_id) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP")
+              .bind(target.id, visitor.id).run();
+          }
+          return json({ message: "Kunjungan tercatat" }, 200, origin);
+        }
+
+        if (action === "follow" && (request.method === "POST" || request.method === "DELETE")) {
+          const actor = await getAuthUser(request, env);
+          if (!actor) return json({ error: "Login diperlukan untuk mengikuti profil" }, 401, origin);
+          if (actor.id === target.id) return json({ error: "Kamu tidak dapat mengikuti profil sendiri" }, 400, origin);
+          if (request.method === "POST") {
+            await db.prepare("INSERT INTO profile_follows (follower_user_id, followed_user_id) VALUES (?, ?) ON CONFLICT(follower_user_id, followed_user_id) DO NOTHING")
+              .bind(actor.id, target.id).run();
+          } else {
+            await db.prepare("DELETE FROM profile_follows WHERE follower_user_id=? AND followed_user_id=?")
+              .bind(actor.id, target.id).run();
+          }
+          const counts = await db.prepare("SELECT (SELECT COUNT(*) FROM profile_follows WHERE followed_user_id=?) AS followers_count, (SELECT COUNT(*) FROM profile_follows WHERE follower_user_id=?) AS following_count")
+            .bind(target.id, target.id).first();
+          return json({ following: request.method === "POST", ...counts }, 200, origin);
+        }
+
+        if (action === "recent-visitors" && request.method === "GET") {
+          const actor = await getAuthUser(request, env);
+          if (!actor || actor.id !== target.id) return json({ error: "Daftar pengunjung hanya dapat dilihat pemilik profil" }, 403, origin);
+          const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 30));
+          const rows = await all(db,
+            "SELECT u.username, u.ign, u.full_name, u.photo_url, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS role, v.last_seen_at FROM profile_recent_visitors v JOIN users u ON u.id=v.visitor_user_id WHERE v.profile_user_id=? ORDER BY v.last_seen_at DESC LIMIT ?",
+            target.id, limit);
+          return json({ users: rows, limit }, 200, origin);
+        }
+
+        if ((action === "followers" || action === "following") && request.method === "GET") {
+          const actor = await getAuthUser(request, env);
+          const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 30));
+          const cursor = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+          const relation = action === "followers" ? "follower_user_id" : "followed_user_id";
+          const join = action === "followers" ? "followed_user_id" : "follower_user_id";
+          const rows = await all(db,
+            "SELECT u.username, u.ign, u.full_name, u.photo_url, CASE WHEN u.is_journalist=1 THEN 'journalist' ELSE u.role END AS role FROM profile_follows f JOIN users u ON u.id=f." + relation +
+            " WHERE f." + join + "=? ORDER BY f.created_at DESC LIMIT ? OFFSET ?",
+            target.id, limit, cursor);
+          return json({ users: rows, limit, offset: cursor }, 200, origin);
+        }
+
+        if (!action && request.method === "GET") {
+          const actor = await getAuthUser(request, env);
+          const counts = await db.prepare(
+            "SELECT (SELECT COUNT(*) FROM profile_visits WHERE profile_user_id=?) AS visitors_count, (SELECT COUNT(*) FROM profile_follows WHERE followed_user_id=?) AS followers_count, (SELECT COUNT(*) FROM profile_follows WHERE follower_user_id=?) AS following_count"
+          ).bind(target.id, target.id, target.id).first();
+          const following = actor && actor.id !== target.id
+            ? Boolean(await db.prepare("SELECT 1 AS yes FROM profile_follows WHERE follower_user_id=? AND followed_user_id=?").bind(actor.id, target.id).first())
+            : false;
+          let links = [];
+          try { links = JSON.parse(target.profile_links || "[]"); } catch { links = []; }
+          return json({
+            profile: {
+              username: target.username, full_name: target.full_name, ign: target.ign,
+              role: target.role, game_role: target.game_role, rank: target.rank_tier,
+              photo_url: target.photo_url, banner_url: target.banner_url, bio: target.bio,
+              profile_links: Array.isArray(links) ? links : [], division_name: target.division_name,
+              joined_at: target.joined_at, visitors_count: counts?.visitors_count || 0,
+              followers_count: counts?.followers_count || 0, following_count: counts?.following_count || 0,
+              is_following: following, is_owner: Boolean(actor && actor.id === target.id),
+              team_history: [...(target.division_name ? [{team_name:target.division_name, date:null, note:"Saat ini", is_current:true}] : []), ...await all(db, "SELECT CASE WHEN h.to_division_id IS NULL THEN old_div.name ELSE new_div.name END AS team_name, old_div.name AS from_team, new_div.name AS to_team, h.changed_at AS date, h.note, 0 AS is_current FROM division_membership_history h LEFT JOIN divisions old_div ON old_div.id=h.from_division_id LEFT JOIN divisions new_div ON new_div.id=h.to_division_id WHERE h.member_id=? ORDER BY h.changed_at DESC, h.id DESC LIMIT 50", target.id)],
+              competition_history: await all(db, "SELECT name, event_type, event_date AS date, team_name, result, description FROM member_competition_history WHERE user_id=? ORDER BY event_date DESC, id DESC LIMIT 50", target.id),
+              achievements: await all(db, "SELECT title, achievement_date AS date, description FROM member_achievements WHERE user_id=? ORDER BY achievement_date DESC, id DESC LIMIT 50", target.id),
+              last_tournament: await db.prepare("SELECT name, organizer, event_date AS date, game_title, team_name, result, caption, image_url, updated_at FROM member_last_tournaments WHERE user_id=?").bind(target.id).first()
+            }
+          }, 200, origin);
+        }
+        return json({ error: "Metode tidak diizinkan" }, 405, origin);
       }
 
       const publicQueries = {
@@ -1930,8 +2365,8 @@ export default {
         "/api/matches": "SELECT id, match_date, opponent, score, result FROM team_matches ORDER BY match_date DESC",
         "/api/sponsors": "SELECT id, name, kind FROM sponsors ORDER BY id ASC",
         "/api/achievements": "SELECT id, title, description, year FROM achievements ORDER BY year DESC, id DESC",
-        "/api/roster": "SELECT u.id, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.profile_links, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
-        "/api/community-roster": "SELECT id, full_name, game_role, rank_tier AS rank, ign, photo_url, profile_links FROM users WHERE role = 'community' ORDER BY full_name ASC"
+        "/api/roster": "SELECT u.id, u.username, u.full_name, u.role, u.game_role, u.rank_tier AS rank, u.ign, u.photo_url, u.profile_links, u.division_id, d.name AS division_name, d.slug AS division_slug, d.color AS division_color FROM users u LEFT JOIN divisions d ON d.id = u.division_id AND d.status = 'active' WHERE u.role IN ('player','staff','admin') AND u.is_journalist=0 ORDER BY d.sort_order, d.name, u.role DESC, u.full_name ASC",
+        "/api/community-roster": "SELECT id, username, full_name, game_role, rank_tier AS rank, ign, photo_url, profile_links FROM users WHERE role = 'community' AND is_journalist=0 ORDER BY full_name ASC"
       };
       if (request.method === "GET" && publicQueries[url.pathname]) {
         return json(await all(db, publicQueries[url.pathname]), 200, origin);
